@@ -1,3 +1,0 @@
-# Allocation Method
-
-TBD.

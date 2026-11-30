@@ -1,3 +1,0 @@
-# Testing Strategy
-
-TBD.
