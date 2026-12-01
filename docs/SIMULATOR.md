@@ -77,12 +77,20 @@ frame each):
 So the simulator gives new layouts, real-time control and steering / throttle
 (C-1..C-3), but not the look of the mat (C-4). v0.2 closes part of the gap:
 
-### 4.1 Camera (v0.2)
-`fov` 110, `cam_offset_y` -0.2, `cam_offset_z` 1.0, `cam_rot_x` -8: low and
-wide, horizon about half way, as on the course video. (Lower without moving
-forward puts the car body in view; `offset_y` -0.5 is under the ground.)
+### 4.1 Onboard camera
 
-![simulator camera v0.2](img/sim_camera.jpg)
+Straight sections of `2026110811270800.mp4` show the lane converging near
+mid-height. The simulator approximates that view with a 72° vertical field
+of view and 1° downward pitch. The mount offsets (Y 0.35, Z 1.3) clear the
+body at the bottom of the frame. These are visual estimates in simulator units.
+
+The live overlay and recordings use the full 16:9 frame. The detector still
+uses the road trapezoid. Its vanishing point is at (0.5, 0.488) and its
+width is scaled by 0.76 for the lane geometry observed at the Warren start.
+On simulator turf, the colored-edge mask requires bright paint with local
+contrast. This keeps the yellow-green ground from merging with the lane edges.
+
+![Onboard camera at the Warren start](img/sim_camera.jpg)
 
 ### 4.2 Yellow → white (v0.2, `sim.recolor_yellow`)
 The simulator's look is built into the app, so the center lines cannot be made
@@ -90,7 +98,10 @@ white dashed there. `SimCapture` turns yellow paint white before the pipeline:
 yellow (hue 12-32, saturated) **and** brighter than its surroundings, then
 isolated specks removed. Yellow-green grass has the same hue but is not
 brighter than the grass around it (`warren`: 0.8% of the pixels change, the
-lines). Solid lines stay solid; dashes are not faked.
+lines). By default the solid stripe stays solid (`sim.dash_center = false`):
+it is a lane divider, so pairing it with the adjacent road edge gives the
+center of the lane the car is in. Optional dash conversion remains available
+for tracks whose stripe is the desired driving center.
 
 ![recolor: before / after](img/sim_recolor.jpg)
 
@@ -128,7 +139,7 @@ are unchanged (course videos still 88.8% / 91.6% center).
 |---|---|---|
 | 1 | The trapezoid was built around the car camera's vanishing point (row 185 of 360); the sim camera's is at row 194, so the trapezoid top was 15 rows from the horizon, the far road was hugely stretched and straight lines looked like curves -> oversteer | `move_trapezoid_to_vp`: the same trapezoid around the sim vanishing point (`sim.vp_x` 0.508, `vp_y` 0.538, measured on `waveshare`) |
 | 2 | The car starts on the checkered start line, sees no line, never moves | start creep: before ANY line was seen, 20% straight for at most 3 s (`sim.start_creep_*`; off for the car) |
-| 3 | The sim center line is solid; it was taken sometimes as the center and sometimes as an edge, two targets half a lane apart -> full left / full right swings | `recolor_yellow(dash=True)`: the yellow line is erased (inpaint) and drawn back as **white dashes**, equal length on the ground, like the mat |
+| 3 | The solid yellow stripe was alternately treated as a center cue or an edge, causing target jumps | Earlier fix: optionally convert it to white dashes (`recolor_yellow(dash=True)`). The simulator now defaults to keeping it solid and centering between it and the adjacent road edge; see §4.6, item 10 |
 | 4 | Steering at full lock swung the car (the sim car turns sharper) | `sim.steering_scale` 0.4, `throttle_max` 0.25 |
 | 5 | Sunlit patches between tree shadows passed as paint | sim paint is V >= 220 after the recolor: `sim.paint_v_min` 210 keeps 100% of the paint and 6% of that noise |
 
@@ -142,6 +153,10 @@ instead of 0.33 on the CPU-only build machine (`sim.quality_args`, `img_w/h`).
 | 6 | One sim lane is ~460 px in the bird's-eye view (the mat's: 140): one edge line put the center far too close to it, and both edges were never in view | `widen_trapezoid` by `sim.lane_scale` 3.3: the lane comes out at the mat's width |
 | 7 | A single edge line got the wrong side when the previous estimate drifted | `detector.edge_side_from_car` (also on the car, see ALGORITHM v0.6: the course got better) |
 | 8 | `generated_track` changes its road texture per load (tan, grey, pinkish); a light road failed the dark-mat check and nothing was detected | `sim.road_check` false (the car keeps the check) |
+| 9 | The far edge of the simulator ROI ended well below the horizon | `sim.roi_top_gap` brings the ROI closer to the horizon so it sees a little farther ahead; the car ROI and calibrated lane width are unchanged |
+| 10 | The solid yellow divider was followed as the lane center, pulling the car toward the neighboring lane | Keep it solid and pair it with the nearest road edge; their midpoint is the driven lane center (`sim.dash_center` false, simulator-only `detector.solid_center` false) |
+| 11 | Planning looked only 90% of the bird's-eye view ahead | `sim.lookahead_far_frac` extends the planning point to 96%; the car keeps its 90% setting |
+| 12 | The camera pointed 8° upward while the ROI vanishing point was calibrated for a different scene | Set `sim.cam_rot_x` to 0° and align the sim ROI vanishing point at the image center (`sim.vp_x`, `sim.vp_y` = 0.5, 0.5) |
 
 Closed-loop runs on `generated_track` after these fixes (first frame where
 |cte| > 3, i.e. off the road):
@@ -153,11 +168,15 @@ Closed-loop runs on `generated_track` after these fixes (first frame where
 | 0.7 / 0.25 | 90 frames | |
 | **0.6 / 0.15** | **149 frames (7.4 s)** | the default now |
 
-**Status: no full lap yet.** The straights are now driven correctly, centered
-between both edges; the first sharp curve is still where the car leaves the
-road. Each run is noisy (the track texture changes per load) and takes about
-10 minutes on the CPU-only build machine; on a computer with a GPU the
-simulator runs in real time.
+**Status (Mac, 2026-12-01):** the simulator lap counter recorded laps at
+`real_time_factor` 1.0. On `warren`, three runs completed one lap under 60 s
+with |cte| well below 3: 38.61 s (max |cte| 0.48), 38.68 s (0.51) and
+41.79 s (1.35). Other `warren` runs also counted a lap under 60 s but |cte|
+went above 3. On `generated_track` (`outputs/run_20261201_184455`) the counter
+recorded two laps, 30.99 s and 26.89 s, mean |cte| 1.087, but |cte| went
+above 3 on 131 frames (max 4.069). The table above treated |cte| > 3 as off
+the road; the off-lane rule is still open (REQ-18, §7). Not yet tested on
+the physical car.
 
 ## 5. Real time needs a fast enough computer
 The simulator advances its clock by 0.05 s per rendered frame. On a computer
@@ -168,7 +187,7 @@ wall-clock second; `run.py` warns below 0.8.
 
 On the CPU-only build machine (2 cores, no GPU) it rendered about 0.2-0.4 fps
 (`real_time_factor` 0.011): good for checking the protocol, not for driving.
-The class laptop has to be measured (TBD).
+On this Mac it measured `real_time_factor` 1.0. The class laptop is still TBD.
 
 ## 6. Tests
 `tests/test_sim_link.py` runs against a fake simulator that speaks the same
@@ -179,11 +198,12 @@ Run against the real simulator: `generated_road` and `warren` loaded, frames
 went through the pipeline and the commands were applied.
 
 ## 7. Open points (TBD)
-1. **Closed loop in the simulator (§4.4)**: calibrate the ROI trapezoid for the
-   simulator camera, tune the steering on it, and make the road check reject
-   sand / grass beside the road. Owner: Haim (ToDo 5).
+1. **Closed loop in the simulator (§4.4 / §4.6)**: on this Mac, `warren`
+   completed laps under 60 s, including three with |cte| below 3. `generated_track`
+   recorded two laps, but |cte| went above 3. Still open: stay under the
+   off-lane rule on every lap, other scenes, and the physical car. Owner: Haim (ToDo 5).
 2. C-4 decided 2026-12-01 (Haim): recolor in the sim link + detector by
    contrast (done, §4.2-4.3). The simulator still draws most center lines solid.
-3. Measure `real_time_factor` on the class laptop.
+3. On this Mac, `real_time_factor` is 1.0. Measure it on the class laptop.
 4. Match `sim.throttle_max` to the real car's speed (Speed 100 % = ? m/s).
 5. Off-lane rule for the benchmark (REQ-18): what |cte| counts as leaving the lane.

@@ -42,6 +42,18 @@ def test_straight_ahead_full_speed(cfg):
     assert plan.speed_plan == pytest.approx(cfg.controller.speed_straight_max)
 
 
+def test_simulator_uses_farther_lookahead(cfg):
+    from mobilcar.pipeline import apply_sim_settings
+
+    det = Detection(CENTER, parabola(cfg, 100.0))
+    car_plan = ctl_for(cfg).plan_ahead(det)
+    apply_sim_settings(cfg)
+    sim_plan = ctl_for(cfg).plan_ahead(det)
+
+    assert sim_plan.far_y < car_plan.far_y
+    assert sim_plan.far_y == pytest.approx(cfg.roi.bird_height * (1.0 - cfg.sim.lookahead_far_frac))
+
+
 @pytest.mark.parametrize("curve,label", [(300.0, CURVE_RIGHT), (-300.0, CURVE_LEFT)])
 def test_curve_ahead_detected_with_direction(cfg, curve, label):
     plan, _ = plan_of(cfg, curve)
@@ -75,6 +87,55 @@ def test_curve_seen_on_edge_line(cfg):
     det = Detection(CENTER, np.array([0.0, 0.0, w / 2]), support_top=int(0.6 * h),
                     right_poly=parabola(cfg, 300.0) + np.array([0, 0, 140.0]), right_top=0)
     assert ctl_for(cfg).plan_ahead(det).ahead == CURVE_RIGHT
+
+
+def test_slanted_linear_fit_still_detects_curve_and_slows(cfg):
+    """When only a slanted far segment is visible (degree-1 fit), plan_ahead must
+    still detect the turn direction and reduce speed instead of reporting STRAIGHT."""
+    w, h = cfg.roi.bird_width, cfg.roi.bird_height
+    # Straight slanted line pointing ~27 deg right (dx/dy = -0.5)
+    poly = np.array([0.0, -0.5, w / 2.0 + 0.5 * h])
+    det = Detection(CENTER, poly)
+    plan = ctl_for(cfg).plan_ahead(det)
+    assert plan.ahead == CURVE_RIGHT
+    assert plan.severity > 0.0
+    assert plan.speed_plan < cfg.controller.speed_straight_max
+
+
+def test_left_curve_shifts_into_adjacent_left_lane_when_outer_edge_visible(cfg):
+    """When curve_use_inner_lane is enabled and a left curve is detected with the
+    adjacent left lane's outer white edge visible, target_path moves across the
+    divider into the left lane (staying inside outer_left_poly) for a sharper turn."""
+    from mobilcar.pipeline import apply_sim_settings
+
+    apply_sim_settings(cfg)
+    assert cfg.controller.curve_use_inner_lane is True
+    h = cfg.roi.bird_height
+    hl = float(cfg.detector.half_lane_px)
+    center = parabola(cfg, -300.0)
+    left_div = center - np.array([0.0, 0.0, hl])
+    right_edge = center + np.array([0.0, 0.0, hl])
+    outer_left = center - np.array([0.0, 0.0, 3.0 * hl])
+    det = Detection(
+        CENTER, center, left_poly=left_div, right_poly=right_edge,
+        half_lane=hl, outer_left_poly=outer_left,
+    )
+    ctl = ctl_for(cfg)
+    plan = ctl.plan_ahead(det)
+    target = ctl.target_path(det, plan)
+    y = 0.7 * h
+    xt = float(np.polyval(target, y))
+    x_div = float(np.polyval(left_div, y))
+    x_outer = float(np.polyval(outer_left, y))
+    assert plan.ahead == CURVE_LEFT and plan.severity > 0.5
+    assert x_outer < xt < x_div  # crossed divider into the left lane, safely inside outer white edge
+
+    # When already mid-turn (wheel outside 40..60), do NOT initiate a new lane change
+    ctl_mid = ctl_for(cfg)
+    ctl_mid.last_wheel = 72.0
+    plan_mid = ctl_mid.plan_ahead(det)
+    target_mid = ctl_mid.target_path(det, plan_mid)
+    assert float(np.polyval(target_mid, y)) > x_div  # stays inside right lane
 
 
 # ---------------- inner-line hugging ----------------

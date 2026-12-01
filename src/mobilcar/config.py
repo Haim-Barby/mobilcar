@@ -65,6 +65,7 @@ class DetectorConfig:
                                    # any color: white on the mat, yellow in the simulator
     tophat_size: int = 31        # paint lines are thinner than this (bird's-eye pixels)
     tophat_min: int = 50         # a line pixel is at least this much brighter than its surroundings
+    curb_requires_contrast: bool = False  # use for bright paint on simulator turf
     curb_s_min: int = 90         # red / yellow curb pixels: saturation above this
     curb_v_min: int = 90         # ... and brightness above this
     min_blob_area: int = 25      # ignore smaller blobs (noise), bird's-eye pixels
@@ -73,10 +74,17 @@ class DetectorConfig:
     dash_max_angle_deg: float = 60.0    # a dash points "ahead": at most this far from vertical
     line_max_thickness_px: float = 25.0  # paint lines are thinner (area / length) than this
     solid_min_length_px: float = 170    # a solid edge line is longer than this (bird's-eye pixels)
+    solid_max_angle_deg: float = 65.0   # ignore horizontal/cross-road markings (start/stop lines)
     center_gate_px: int = 60     # dashes farther than this from the expected center are ignored
+    dashed_center: bool = True   # True: white dashes are the lane center (real mat); False: dashes are lane boundaries (sim)
     solid_center: bool = True    # v0.5: a solid line where the center is expected is the center line
+    yellow_divider: bool = False  # True (sim): yellow paint is unambiguously the left lane divider (never right edge)
     edge_side_from_car: bool = True  # v0.6: with no dashes, an edge's side (left / right) is taken
                                      # relative to the car, not to the previous center estimate
+    boundary_min_span_px: float = 85.0   # minimum vertical span (bird px) of a chained lane boundary
+    boundary_memory_frames: int = 8      # frames to keep a boundary's left/right identity during occlusion
+    boundary_match_px: float = 65.0      # max lateral distance (bird px) to match a boundary to its previous fit
+    single_edge_ambiguity_px: float = 0.0  # reject an unanchored lone boundary within this px of car center (0 = off)
     half_lane_px: int = 140      # REQ-06: distance edge line -> center line, bird's-eye pixels
     smoothing: float = 0.5       # 0 = no smoothing, 0.9 = very smooth (uses previous frames)
     memory_frames: int = 3       # reuse the previous path for this many frames in a dash gap
@@ -98,6 +106,8 @@ class ControllerConfig:
     plan_smoothing: float = 0.7       # 0..1, weight of the previous frame's curve estimate (less flicker)
     inner_hug_offset: float = 0.5     # in a full curve, move the target this fraction of the way
                                       # from the center line to the inner solid line (0 = off)
+    curve_use_inner_lane: bool = False  # on a left curve (when in right lane) shift into the adjacent
+                                        # left lane if its outer white boundary is detected (enabled in sim)
     # --- speed planning ---
     speed_straight_max: float = 80    # Speed % on a long, fully visible straight
     speed_curve_min: float = 35       # Speed % in / just before a sharp curve
@@ -117,6 +127,36 @@ class ControllerConfig:
     start_creep_speed: float = 0.0   # v0.6: before ANY line was seen since the start, drive straight
     start_creep_s: float = 2.0       # at this Speed for at most this long (off for the car: 0;
                                      # the simulator starts the car on a checkered start line)
+    lost_creep_speed: float = 0.0    # after a line-lost stop, creep straight at this Speed until a lane is seen (0 = stay stopped, enabled in sim)
+    # --- obstacle avoidance (bird's-eye pixels, seconds, Speed %) ---
+    avoidance_enabled: bool = False        # enabled in simulator profile first
+    vehicle_width_px: float = 90.0         # calibrated vehicle width in bird's-eye pixels
+    vehicle_length_px: float = 130.0       # calibrated vehicle length in bird's-eye pixels
+    obstacle_safety_margin_px: float = 15.0  # lateral safety margin per side (bird's-eye pixels)
+    avoid_speed_max: float = 35.0          # max Speed % during an avoidance maneuver
+    avoid_detect_dist_px: float = 540.0    # max distance ahead (bird's-eye px) to react to an obstacle
+    avoid_stop_dist_px: float = 150.0      # minimum distance ahead (bird's-eye px) for safe stop
+    avoid_max_lateral_slope: float = 0.65  # max |dx / dy| entry slope steerable at avoid_speed_max
+    avoid_rear_clear_s: float = 0.8        # hold lateral offset after obstacle exits bottom so rear clears (s)
+    avoid_return_s: float = 1.0            # gradual return duration back to original lane center (s)
+
+
+@dataclass
+class ObstacleConfig:
+    """Camera-space obstacle (cone) detection and ground-plane projection parameters."""
+    enabled: bool = False            # enabled in simulator profile first
+    h_low_max: int = 15              # OpenCV HSV hue upper bound for orange-red cones (0..179); excludes yellow-orange paint
+    h_high_min: int = 170            # OpenCV HSV hue lower bound for red wrap-around (0..179)
+    s_min: int = 95                  # minimum HSV saturation (0..255); rejects white paint and shadows
+    v_min: int = 65                  # minimum HSV brightness (0..255); rejects dark shadows
+    min_area_px: int = 40            # minimum connected component area (camera px^2)
+    min_height_px: int = 8           # minimum bounding box height (camera px)
+    max_aspect_ratio: float = 2.5    # max width/height in camera frame; rejects flat road stripes
+    min_width_bird_px: float = 12.0  # minimum projected base width (bird's-eye px)
+    max_width_bird_px: float = 180.0  # maximum projected base width (bird's-eye px)
+    confirm_frames: int = 2          # consecutive frames required to confirm an obstacle
+    match_dist_bird_px: float = 45.0  # max bird's-eye distance (px) to match tracks across frames
+    track_memory_frames: int = 2     # frames to tolerate a brief single-frame dropout
 
 
 @dataclass
@@ -144,21 +184,21 @@ class SimConfig:
     frame_timeout_s: float = 2.0    # no frame for this long = stream "dropped" (REQ-24)
     img_w: int = 320                # camera image size sent by the sim; the pipeline resizes it to
     img_h: int = 180                # 640x360. Half size renders and transfers much faster.
-    # camera matched by eye to a course frame (2026-12-01): low, wide, horizon
-    # about half way. The offsets are in simulator units, from the car center.
-    fov: float = 110                # camera field of view, degrees (0 = sim default)
-    cam_offset_y: float = -0.2      # lower than the sim default (the real camera is very low)
-    cam_offset_z: float = 1.0       # forward, past the front bumper (lower = car body in view)
-    cam_rot_x: float = -8.0         # tilted up, so the horizon is about half way like the car's
+    # Forward camera, compared with straight sections of 2026110811270800.mp4.
+    fov: float = 72                 # vertical field of view in degrees
+    cam_offset_y: float = 0.35      # clears the body at the bottom of the FPV frame
+    cam_offset_z: float = 1.3       # forward of the bumper
+    cam_rot_x: float = 1.0          # slight downward pitch
+    crop_enabled: bool = False      # show and record the full onboard view
     steering_sign: float = 1.0      # +1: Wheel > 50 % turns right in the sim
     steering_scale: float = 0.6     # sim steering at Wheel 0 / 100 % - TUNE (best so far, see
                                     # SIMULATOR.md 4.6: 0.4 cannot turn in curves, 1.0 swings)
     throttle_max: float = 0.15      # sim throttle at Speed 100 % (sim throttle is 0..1) - TUNE
     min_lap_s: float = 3.0          # ignore start-line contacts closer than this (not a lap)
-    recolor_yellow: bool = True     # yellow road paint -> white before the pipeline (the mat's
-                                    # lines are white; the simulator's center lines are yellow)
-    dash_center: bool = True        # also cut the (yellow, solid) center line into dashes, like the
-                                    # mat's: a solid center line is mistaken for an edge line
+    recolor_yellow: bool = False    # keep yellow divider color so the detector never confuses it with white road edges
+    dash_center: bool = False       # the yellow stripe divides lanes; keep it solid so it can be
+                                    # paired with the road edge to find the driven lane's center
+    horizon_auto: bool = False      # camera is fixed; color changes must not cut off far lane lines
     adaptive_horizon: bool = True   # sim runs set roi.horizon_adaptive (grey asphalt is not the mat)
     road_check: bool = False        # sim runs set detector.road_check: the sim road is not the dark
                                     # mat (tan, grey or pinkish; generated_track changes it per load)
@@ -167,11 +207,12 @@ class SimConfig:
                                     # shadows are "brighter than around" but less bright
     start_creep_speed: float = 20.0  # sim runs set controller.start_creep_speed / _s
     start_creep_s: float = 3.0
-    lane_scale: float = 3.3         # a sim lane is 3.3x wider in the bird's-eye view than the mat's
-                                    # (460 vs 140 px, generated_track); sim runs widen the trapezoid
-    vp_x: float = 0.508             # vanishing point of a straight road in the sim camera (fraction of
-    vp_y: float = 0.538             # width / height), measured on waveshare; sim runs move the
-                                    # trapezoid to it (the car camera's is 0.5 / 0.514)
+    lane_scale: float = 2.20        # projects the full 2-lane Warren road (both white edges + yellow center) into BEV
+    curve_use_inner_lane: bool = True  # shift into adjacent left lane on left curves (disable on narrow walled tracks)
+    roi_top_gap: float = 0.035      # keep the far edge of the ROI just below the sim horizon
+    lookahead_far_frac: float = 0.96  # plan using the road farther ahead than the car-camera default
+    vp_x: float = 0.5               # normalized vanishing point in the onboard frame
+    vp_y: float = 0.488
     quality_args: str = "-screen-quality Fastest"   # simulator started by run.py (exe_path):
                                     # low graphics quality = no soft shadows, 7x faster on a CPU
 
@@ -186,6 +227,7 @@ class Config:
     video: VideoConfig = field(default_factory=VideoConfig)
     roi: RoiConfig = field(default_factory=RoiConfig)
     detector: DetectorConfig = field(default_factory=DetectorConfig)
+    obstacle: ObstacleConfig = field(default_factory=ObstacleConfig)
     controller: ControllerConfig = field(default_factory=ControllerConfig)
     car: CarConfig = field(default_factory=CarConfig)
     sim: SimConfig = field(default_factory=SimConfig)

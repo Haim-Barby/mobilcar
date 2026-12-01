@@ -51,6 +51,47 @@ def test_solid_center_between_two_edges(cfg):
     assert res.detection.source == CENTER and center_error(cfg, res, -10.0) < 12
 
 
+def test_sim_lane_center_is_between_yellow_divider_and_road_edge(cfg):
+    """The solid yellow divider is one edge of the driven lane, not its center."""
+    from mobilcar.lane_detector import EDGES, LaneDetector
+    from mobilcar.pipeline import apply_sim_settings
+
+    apply_sim_settings(cfg)
+    # The yellow-green turf also falls in the colored-curb hue range.
+    bird = bird_road(cfg, road=(40, 125, 140), shift=-100.0, center_paint=YELLOW_PAINT,
+                     left=False, right=True, solid_center=True)
+    det = LaneDetector(cfg.detector, cfg.roi.bird_width, cfg.roi.bird_height).detect(bird)
+
+    assert not cfg.detector.solid_center
+    assert det.source == EDGES
+    expected_mid = (cfg.roi.bird_width / 2.0 - 100.0) + cfg.detector.half_lane_px / 2.0
+    assert float(np.polyval(det.poly, cfg.roi.bird_height - 1)) == pytest.approx(expected_mid, abs=5.0)
+
+
+def test_yellow_divider_never_assigned_as_right_edge_even_when_car_drifts_left(cfg):
+    """When recolor_yellow is off (sim default), the yellow divider stays yellow and is
+    unambiguously assigned as the LEFT boundary of the right lane — never paired as a
+    right edge with the far-left white outer road edge."""
+    import cv2
+    from mobilcar.lane_detector import LaneDetector
+    from mobilcar.pipeline import apply_sim_settings
+
+    apply_sim_settings(cfg)
+    assert cfg.detector.yellow_divider is True
+    w, h = cfg.roi.bird_width, cfg.roi.bird_height
+    bird = np.full((h, w, 3), (40, 125, 140), np.uint8)
+    # Far-left white outer edge at x=20, yellow dashed divider to the RIGHT of the car at x=210
+    cv2.line(bird, (20, 40), (20, h - 1), (240, 240, 240), 8)
+    for y in range(60, h - 40, 110):
+        cv2.line(bird, (210, y), (210, y + 55), YELLOW_PAINT, 8)
+
+    det = LaneDetector(cfg.detector, w, h).detect(bird)
+    assert det.source == ONE_EDGE
+    assert det.left_poly is not None and det.right_poly is None
+    assert abs(float(np.polyval(det.left_poly, 0.85 * h)) - 210.0) < 12.0
+    assert float(np.polyval(det.poly, 0.85 * h)) > 210.0  # steers back right into the right lane
+
+
 def test_single_solid_line_is_not_the_center(cfg):
     """One solid line near the middle, no dashes: an edge line, never the
     center (on the mat that steered onto an edge line)."""

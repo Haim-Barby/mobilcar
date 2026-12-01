@@ -57,16 +57,17 @@ def trapezoid_vp(cfg: RoiConfig) -> tuple[float, float]:
     return cfg.top_left_x + (vy - cfg.top_y) * dl, vy
 
 
-def move_trapezoid_to_vp(cfg: RoiConfig, vx: float, vy: float) -> None:
+def move_trapezoid_to_vp(cfg: RoiConfig, vx: float, vy: float,
+                         top_gap: float | None = None) -> None:
     """Move the trapezoid (in place) so its sides meet at another vanishing
     point, with the same side angles and the same gap from the vanishing point
-    to the top edge. For another camera (the simulator's) whose horizon is at
-    another row: a trapezoid top too close to the horizon stretches the far
-    road and turns straight lines into curves."""
+    to the top edge unless top_gap is given. For another camera (the
+    simulator's) whose horizon is at another row: a trapezoid top too close to
+    the horizon stretches the far road and turns straight lines into curves."""
     dl = (cfg.bottom_left_x - cfg.top_left_x) / (cfg.bottom_y - cfg.top_y)
     dr = (cfg.bottom_right_x - cfg.top_right_x) / (cfg.bottom_y - cfg.top_y)
     _, old_vy = trapezoid_vp(cfg)
-    gap = cfg.top_y - old_vy
+    gap = cfg.top_y - old_vy if top_gap is None else top_gap
     cfg.top_y = vy + gap
     cfg.top_left_x, cfg.top_right_x = vx + gap * dl, vx + gap * dr
     cfg.bottom_left_x = vx + (cfg.bottom_y - vy) * dl
@@ -179,6 +180,13 @@ class Roi:
             return np.zeros((0, 2), np.float32)
         pts = np.asarray(points, np.float32).reshape(-1, 1, 2)
         return cv2.perspectiveTransform(pts, self.to_frame).reshape(-1, 2)
+
+    def frame_to_bird(self, points: np.ndarray) -> np.ndarray:
+        """Convert Nx2 camera-frame points (ground plane) to bird's-eye points."""
+        if len(points) == 0:
+            return np.zeros((0, 2), np.float32)
+        pts = np.asarray(points, np.float32).reshape(-1, 1, 2)
+        return cv2.perspectiveTransform(pts, self.to_bird).reshape(-1, 2)
 
     def outline(self) -> np.ndarray:
         """Trapezoid corners in the camera frame (int, for drawing)."""

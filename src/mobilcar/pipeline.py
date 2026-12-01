@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import cv2
@@ -27,6 +27,7 @@ import numpy as np
 from .config import Config
 from .controller import Command, Controller
 from .lane_detector import Detection, LaneDetector
+from .obstacle_detector import Obstacle, ObstacleDetector
 from .overlay import draw_overlay
 from .recorder import Recorder, make_run_dir
 from .roi import Roi, crop_row
@@ -44,6 +45,7 @@ class StepResult:
     command: Command
     y0: int = 0              # first row of the crop in the resized (640x360) frame
     roi: Roi | None = None   # trapezoid in crop coordinates
+    obstacles: list[Obstacle] = field(default_factory=list)
 
 
 @dataclass
@@ -63,6 +65,8 @@ class LanePipeline:
         self.y0 = crop_row(r, v.work_height)     # fixed crop row (0 = no crop)
         self.roi = Roi.cropped(r, *self.size)    # the same trapezoid for every frame
         self.detector = LaneDetector(cfg.detector, r.bird_width, r.bird_height)
+        half_corr = 0.5 * cfg.controller.vehicle_width_px + cfg.controller.obstacle_safety_margin_px
+        self.obstacle_detector = ObstacleDetector(cfg.obstacle, vehicle_half_corridor_px=half_corr)
         self.controller = Controller(cfg.controller, r.bird_width, r.bird_height)
         self.last: StepResult | None = None
 
@@ -76,9 +80,9 @@ class LanePipeline:
         frame = self.resize(frame)
         return Cropped(frame[self.y0:], self.y0)
 
-    def _draw(self, c: Cropped, roi: Roi, det, cmd, horizon) -> np.ndarray:
+    def _draw(self, c: Cropped, roi: Roi, det, cmd, horizon, obstacles=None) -> np.ndarray:
         return draw_overlay(c.frame, roi, det, cmd, self.cfg.overlay.show_birdseye, horizon,
-                            ref_height=self.size[1])
+                            ref_height=self.size[1], obstacles=obstacles)
 
     def step(self, frame: np.ndarray | Cropped, t: float) -> StepResult:
         """Process one frame (raw, or already cropped by crop())."""
@@ -87,9 +91,10 @@ class LanePipeline:
         horizon = roi.find_horizon(c.frame)                    # safety inside the trapezoid
         bird = roi.warp(c.frame, horizon)                      # blanking only in the bird's-eye source
         det = self.detector.detect(bird, roi.visible_top_bird(horizon))
-        cmd = self.controller.update(det, t)
-        over = self._draw(c, roi, det, cmd, horizon)
-        self.last = StepResult(c.frame, horizon, over, det, cmd, c.y0, roi)
+        obstacles = self.obstacle_detector.detect(c.frame, roi, det, horizon)
+        cmd = self.controller.update(det, t, obstacles=obstacles)
+        over = self._draw(c, roi, det, cmd, horizon, obstacles)
+        self.last = StepResult(c.frame, horizon, over, det, cmd, c.y0, roi, obstacles)
         return self.last
 
     def redraw(self, frame: np.ndarray | Cropped, result: StepResult | None | object = _LAST) -> np.ndarray:
@@ -101,7 +106,8 @@ class LanePipeline:
         if result is None:
             return c.frame.copy()
         roi = self.roi
-        return self._draw(c, roi, result.detection, result.command, roi.find_horizon(c.frame))
+        return self._draw(c, roi, result.detection, result.command, roi.find_horizon(c.frame),
+                          result.obstacles)
 
 
 def _show(window: str, img: np.ndarray) -> bool:
@@ -311,14 +317,37 @@ def apply_sim_settings(cfg: Config) -> None:
     and its start (on the start line). The car's settings are not touched."""
     from .roi import move_trapezoid_to_vp, widen_trapezoid
     s = cfg.sim
+    cfg.roi.crop_enabled = s.crop_enabled
+    cfg.roi.horizon_auto = s.horizon_auto               # avoid false early cutoffs on changing sim ground
     cfg.roi.horizon_adaptive = s.adaptive_horizon          # grey / tan asphalt is not the mat
-    move_trapezoid_to_vp(cfg.roi, s.vp_x, s.vp_y)          # the sim camera's vanishing point
-    widen_trapezoid(cfg.roi, s.lane_scale)                 # a sim lane is wider: same px as the mat
+    move_trapezoid_to_vp(cfg.roi, s.vp_x, s.vp_y, s.roi_top_gap)
+    widen_trapezoid(cfg.roi, s.lane_scale)                 # cover the full 2-lane road in bird's-eye view
+    # Scale horizontal BEV geometry parameters to match lane_scale (reference: 0.76 -> half_lane 140 px)
+    h_scale = 0.76 / max(s.lane_scale, 0.2)
+    cfg.detector.half_lane_px = max(30, int(round(cfg.detector.half_lane_px * h_scale)))
+    cfg.detector.boundary_match_px = max(25.0, cfg.detector.boundary_match_px * h_scale)
+    cfg.detector.single_edge_ambiguity_px = max(12.0, 25.0 * h_scale)
     cfg.detector.white_v_min = s.paint_v_min               # sim paint is V >= 220
     cfg.detector.center_any_color = not s.white_only
+    if s.white_only:
+        cfg.detector.curb_requires_contrast = True                 # yellow-green grass fills the curb mask on Warren
+    cfg.detector.solid_center = False                      # yellow stripe is a lane boundary, not lane center
+    cfg.detector.dashed_center = s.dash_center             # dashes are lane dividers unless dash_center is enabled
+    cfg.detector.yellow_divider = not s.recolor_yellow     # preserve yellow divider as unambiguous left lane boundary
     cfg.detector.road_check = s.road_check                 # the sim road is not the dark mat
+    cfg.controller.lookahead_far_frac = s.lookahead_far_frac
     cfg.controller.start_creep_speed = s.start_creep_speed  # the sim starts on the start line
     cfg.controller.start_creep_s = s.start_creep_s
+    cfg.controller.lost_creep_speed = 12.0                 # if stopped from line loss in sim, creep slowly straight until lane is found
+    cfg.controller.steer_gain = cfg.controller.steer_gain / max(h_scale, 0.35) * 0.65
+    cfg.controller.curve_straight_deg = max(4.5, cfg.controller.curve_straight_deg * max(h_scale, 0.55))
+    cfg.controller.curve_sharp_deg = max(14.0, cfg.controller.curve_sharp_deg * max(h_scale, 0.45))
+    cfg.controller.vehicle_width_px = max(24.0, cfg.controller.vehicle_width_px * h_scale)
+    cfg.controller.obstacle_safety_margin_px = max(6.0, cfg.controller.obstacle_safety_margin_px * h_scale)
+    cfg.controller.avoid_max_lateral_slope = 0.85
+    cfg.controller.curve_use_inner_lane = s.curve_use_inner_lane  # cut into left lane on left curves unless disabled for walled tracks
+    cfg.obstacle.enabled = True                            # enable obstacle detection & avoidance in simulator profile
+    cfg.controller.avoidance_enabled = True
 
 
 def run_sim(cfg: Config, scene: str | None = None, out_base: str = "outputs", show: bool = True,

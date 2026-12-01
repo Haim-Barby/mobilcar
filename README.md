@@ -34,16 +34,17 @@ Details: [docs/ALGORITHM.md](docs/ALGORITHM.md).
 
 v0.5 — simulator link (ToDo 4): `python run.py --sim` drives the Donkey Car
 Simulator with the same pipeline as the car (`sim_link.py`). The link works;
-the simulator tracks do not look like the mat yet (grey road, yellow center
-line), so the detector does not follow them yet — see
+the simulator tracks still do not look exactly like the mat (grey road,
+yellow center line); the detector follows them by contrast — see
 [docs/SIMULATOR.md](docs/SIMULATOR.md) §4 and §7.
 
 v0.5 — the center line is found by contrast in any color (white on the mat,
 yellow in the simulator), and a solid center line between two lines is
 accepted. Course videos: 88.8% / 91.6% center (v0.4: 86.3% / 91.3%). The
 simulator camera is matched to the car's and its yellow paint becomes white.
-Our code does **not** drive the simulator well yet: it crosses the road and
-leaves it (docs/SIMULATOR.md §4.4) — next stage.
+On the Mac, at `real_time_factor` 1.0, `warren` completed laps under 60 s,
+and `generated_track` recorded two laps (30.99 s and 26.89 s). Details and
+the |cte| notes are in [docs/SIMULATOR.md](docs/SIMULATOR.md).
 
 v0.4 — fixed crop: every frame is cut at one fixed row, 12 px above the top of
 the ROI trapezoid (640x360 → 640x164). The detector never used anything above
@@ -88,7 +89,7 @@ them, e.g. the final demo) also:
   lane area (green), target path in curves (cyan), the lookahead point (red),
   the far point (blue), the ROI (cyan), `Ahead: STRAIGHT / CURVE L / CURVE R`
   and the `Wheel` / `Speed` values
-- `original.mp4` — the camera frames cut at the fixed crop row (v0.4), no overlay.
+- `original.mp4` — camera frames before drawing the overlay. Simulator runs keep the full 16:9 view. Real-car runs use the configured road crop.
   Both videos have one frame per camera frame (live too) and play at the
   measured stream speed.
 
@@ -158,3 +159,16 @@ docs/SIMULATIONS.md        review of existing simulators (ToDo 3)
 docs/SIMULATOR.md          the simulator we use and how to run it (ToDo 4)
 ```
 
+
+## What we used
+
+| What | What it is for |
+|---|---|
+| Python 3.9+ | The control program (`run.py`, `src/mobilcar`). |
+| OpenCV (`opencv-python`) | Read the RTSP stream and recorded videos, resize to 640×360, bird's-eye warp, lane detection, draw the overlay. |
+| NumPy | Image arrays, line fits and the controller. |
+| pytest | Unit tests on synthetic road frames and a fake simulator server. |
+| Donkey Car Simulator (Unity `sdsandbox`, v22.11.06) | The FPV simulation for ToDo 4 and 5. Same Wheel / Speed pipeline as the car. The app is not in git; download it from the [gym-donkeycar releases](https://github.com/tawnkramer/gym-donkeycar/releases) into `sim/`. |
+| JSON over TCP (`src/mobilcar/sim_link.py`) | Talks to that simulator directly. The PyPI `gym-donkeycar` package from 2019 does not run on current Python. |
+| Recorded course FPV videos | Offline overlay and detection checks (ToDo 6, assignment item 2a). Not stored in git. |
+| UDP `172.16.11.1:23458`, about 20 Hz | Wheel / Speed commands to the real car. **Not yet tested on the physical car.** |

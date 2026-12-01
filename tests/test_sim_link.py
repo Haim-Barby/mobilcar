@@ -137,6 +137,7 @@ def test_handshake_camera_and_frames(cfg, sim):
                 break
             time.sleep(0.01)
         assert cam and cam[0]["img_w"] == str(cfg.sim.img_w) and cam[0]["img_h"] == str(cfg.sim.img_h)
+        assert cam[0]["rot_x"] == str(cfg.sim.cam_rot_x)
         assert all(not r.endswith(b"\n") for r in sim.raw)   # the real sim ignores a trailing newline
         cap = SimCapture(session)
         assert cap.isOpened()
@@ -235,4 +236,23 @@ def test_sim_trapezoid_moves_to_the_sim_vanishing_point(cfg):
     vx, vy = trapezoid_vp(cfg.roi)
     assert vx == pytest.approx(cfg.sim.vp_x) and vy == pytest.approx(cfg.sim.vp_y)
     assert cfg.roi.top_y - vy == pytest.approx(gap) and cfg.roi.bottom_y == 1.0
+
+
+def test_sim_settings_extend_roi_toward_the_horizon(cfg):
+    """The simulator sees a little farther ahead without changing the car ROI."""
+    from mobilcar.pipeline import apply_sim_settings
+    from mobilcar.roi import trapezoid_vp
+    car_cfg = load_config()
+    apply_sim_settings(cfg)
+    vx, vy = trapezoid_vp(cfg.roi)
+    assert vx == pytest.approx(cfg.sim.vp_x) and vy == pytest.approx(cfg.sim.vp_y)
+    assert cfg.roi.top_y - vy == pytest.approx(cfg.sim.roi_top_gap)
+    assert cfg.roi.bottom_y == 1.0
+    assert cfg.roi.horizon_auto is cfg.sim.horizon_auto is False
+    assert cfg.controller.lookahead_far_frac == cfg.sim.lookahead_far_frac
+    assert cfg.detector.solid_center is False
+    assert cfg.roi.crop_enabled is False and car_cfg.roi.crop_enabled is True
+    assert car_cfg.roi.top_y == pytest.approx(0.58)
+    assert car_cfg.controller.lookahead_far_frac == pytest.approx(0.90)
+    assert car_cfg.detector.solid_center is True
 

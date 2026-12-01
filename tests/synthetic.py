@@ -61,3 +61,57 @@ def camera_frame(cfg: Config, bird: np.ndarray) -> np.ndarray:
 
 def make_frame(cfg: Config, **kwargs) -> np.ndarray:
     return camera_frame(cfg, bird_road(cfg, **kwargs))
+
+
+def draw_cone_on_frame(
+    frame: np.ndarray,
+    roi: Roi,
+    bird_x: float,
+    bird_y: float,
+    width_bird_px: float = 40.0,
+    height_frame_px: int = 48,
+    color: tuple[int, int, int] = (20, 85, 225),
+) -> np.ndarray:
+    """Draw a standing traffic cone on a camera frame whose ground-contact base
+    projects to [bird_x - width/2, bird_x + width/2] at bird_y."""
+    out = frame.copy()
+    pts_bird = np.array(
+        [[bird_x - width_bird_px / 2.0, bird_y], [bird_x + width_bird_px / 2.0, bird_y]],
+        dtype=np.float32,
+    )
+    pts_f = roi.bird_to_frame(pts_bird)
+    xl, yl = float(pts_f[0, 0]), float(pts_f[0, 1])
+    xr, yr = float(pts_f[1, 0]), float(pts_f[1, 1])
+    if xl > xr:
+        xl, xr = xr, xl
+    yb = int(round(0.5 * (yl + yr)))
+    yt = max(0, yb - int(height_frame_px))
+    xc = 0.5 * (xl + xr)
+    top_half = max(2.0, 0.18 * (xr - xl))
+    poly = np.array(
+        [[xl, yb], [xr, yb], [xc + top_half, yt], [xc - top_half, yt]],
+        dtype=np.int32,
+    )
+    cv2.fillConvexPoly(out, poly, color)
+    return out
+
+
+def draw_start_line_bird(bird: np.ndarray, y_center: int = 620, band_height: int = 36) -> np.ndarray:
+    """Draw a horizontal checkered start/finish stripe across the bird's-eye road."""
+    out = bird.copy()
+    h, w = out.shape[:2]
+    y0 = max(0, y_center - band_height // 2)
+    y1 = min(h, y_center + band_height // 2)
+    sq = max(12, band_height // 2)
+    for r_idx, y in enumerate(range(y0, y1, sq)):
+        for c_idx, x in enumerate(range(0, w, sq)):
+            color = (240, 240, 240) if (r_idx + c_idx) % 2 == 0 else (25, 25, 25)
+            out[y:min(y1, y + sq), x:min(w, x + sq)] = color
+    return out
+
+
+def draw_shadow_on_frame(frame: np.ndarray, y0: int, y1: int, x0: int, x1: int, factor: float = 0.45) -> np.ndarray:
+    """Darken a rectangular patch on the camera frame to simulate a road shadow."""
+    out = frame.copy()
+    out[y0:y1, x0:x1] = np.clip(out[y0:y1, x0:x1].astype(np.float32) * factor, 0, 255).astype(np.uint8)
+    return out
