@@ -22,21 +22,25 @@ def true_center(cfg: Config, y: np.ndarray | float, shift: float = 0.0, curve: f
 
 
 def bird_road(cfg: Config, shift=0.0, curve=0.0, center=True, left=True, right=True,
-              dash_len=40, gap=40, width=8) -> np.ndarray:
+              dash_len=40, gap=40, width=8, paint=PAINT, center_paint=None, road=ROAD,
+              solid_center=False) -> np.ndarray:
+    """center_paint: color of the center line (default: paint); solid_center:
+    a solid center line instead of dashes (the simulator draws them so)."""
     w, h = cfg.roi.bird_width, cfg.roi.bird_height
     half = cfg.detector.half_lane_px
-    img = np.full((h, w, 3), ROAD, np.uint8)
+    img = np.full((h, w, 3), road, np.uint8)
     ys = np.arange(h)
     xc = true_center(cfg, ys, shift, curve)
 
-    def draw(xs, mask_rows):
+    def draw(xs, mask_rows, color=paint):
         pts = np.column_stack([xs, ys]).astype(np.int32)
         for i in range(len(pts) - 1):
             if mask_rows[i]:
-                cv2.line(img, tuple(pts[i]), tuple(pts[i + 1]), PAINT, width)
+                cv2.line(img, tuple(pts[i]), tuple(pts[i + 1]), color, width)
 
     if center:
-        draw(xc, ((h - 1 - ys) % (dash_len + gap)) < dash_len)
+        rows = np.ones(h, bool) if solid_center else ((h - 1 - ys) % (dash_len + gap)) < dash_len
+        draw(xc, rows, center_paint or paint)
     if left:
         draw(xc - half, np.ones(h, bool))
     if right:

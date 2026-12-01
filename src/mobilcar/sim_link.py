@@ -75,6 +75,22 @@ def _fix_decimal_commas(line: str) -> str:
     return _COMMA_NUMBER.sub(r"\1\2.\3", line)
 
 
+def recolor_yellow(frame_bgr: np.ndarray) -> np.ndarray:
+    """Yellow road paint -> white, every other pixel unchanged. The simulator's
+    center lines are yellow; the mat's are white. Paint = yellow (OpenCV hue
+    12-32, saturated) AND brighter than its surroundings: yellow-green grass
+    has the same hue but is not brighter than the grass around it."""
+    hsv = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2HSV)
+    h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    local = cv2.blur(v, (31, 31)).astype(np.int16)
+    yellow = (h >= 12) & (h <= 32) & (s >= 90) & (v.astype(np.int16) - local >= 20)
+    # drop isolated specks (sunlit grass blades): paint lines are wider than 3 px
+    yellow = cv2.morphologyEx(yellow.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0
+    out = frame_bgr.copy()
+    out[yellow] = np.maximum(v[yellow], 220)[:, None]      # white, at least as bright
+    return out
+
+
 def split_messages(buffer: str) -> tuple[list[dict], str]:
     """Split the received text into JSON messages (one per line). Returns the
     parsed messages and the unfinished rest of the buffer."""
@@ -265,6 +281,8 @@ class SimCapture:
         self.last_id = fid
         s = self.session.state
         s.log.append((time.monotonic(), s.sim_time, fid, s.cte, s.speed, s.hit, s.laps))
+        if self.session.cfg.recolor_yellow:
+            frame = recolor_yellow(frame)
         return True, frame
 
     def release(self) -> None:

@@ -1,6 +1,6 @@
 # Simulator — mobilcar (ToDo 4)
 
-Version 0.1, 2026-12-01. Follows the review in [SIMULATIONS.md](SIMULATIONS.md)
+Version 0.2, 2026-12-01 (camera, recolor, closed loop). Version 0.1, 2026-12-01. Follows the review in [SIMULATIONS.md](SIMULATIONS.md)
 (ToDo 3). Traces to SRS REQ-17, REQ-18, REQ-23, REQ-24, NFR-06.
 
 ## 1. Decision
@@ -42,7 +42,7 @@ All checked by running the Linux simulator on 2026-12-01.
 |---|---|---|
 | 1 | Screenshots vs the course video | Done, see §4. **None of the tracks looks like the mat.** |
 | 2 | Gym wrapper or Unity TCP API (C-2 real time) | TCP API. The simulator keeps driving the car with the last command; the pipeline reads the newest frame as on RTSP. See §5 for a condition on the computer. |
-| 3 | Camera size and FOV | `cam_config` works: the simulator sends 640×360 frames, the pipeline size. FOV, camera height and tilt are in the config (`sim.fov`, `cam_offset_y`, `cam_rot_x`), **not yet matched** to the car camera. |
+| 3 | Camera size and FOV | `cam_config` works: the simulator sends 640×360 frames, the pipeline size. v0.2: camera matched by eye to a course frame, see §4.1. |
 | 4 | Lap counter | The simulator sends `collision_with_starting_line` (with a time stamp) at each start-line crossing; `SimSession` counts laps and lap times from it (crossings less than `min_lap_s` apart are ignored). |
 
 Also checked: steering +1 turns right (yaw grows), so Wheel > 50 % = right
@@ -75,8 +75,50 @@ frame each):
   line.
 
 So the simulator gives new layouts, real-time control and steering / throttle
-(C-1..C-3), but not the look of the mat (C-4). This is the open decision of
-ToDo 4, see §7.
+(C-1..C-3), but not the look of the mat (C-4). v0.2 closes part of the gap:
+
+### 4.1 Camera (v0.2)
+`fov` 110, `cam_offset_y` -0.2, `cam_offset_z` 1.0, `cam_rot_x` -8: low and
+wide, horizon about half way, as on the course video. (Lower without moving
+forward puts the car body in view; `offset_y` -0.5 is under the ground.)
+
+![simulator camera v0.2](img/sim_camera.jpg)
+
+### 4.2 Yellow → white (v0.2, `sim.recolor_yellow`)
+The simulator's look is built into the app, so the center lines cannot be made
+white dashed there. `SimCapture` turns yellow paint white before the pipeline:
+yellow (hue 12-32, saturated) **and** brighter than its surroundings, then
+isolated specks removed. Yellow-green grass has the same hue but is not
+brighter than the grass around it (`warren`: 0.8% of the pixels change, the
+lines). Solid lines stay solid; dashes are not faked.
+
+![recolor: before / after](img/sim_recolor.jpg)
+
+### 4.3 The detector (v0.5, see ALGORITHM.md)
+The center line is found by contrast in any color, a solid center line between
+two solid lines is accepted, and in the simulator the horizon uses the color of
+the road just ahead (grey asphalt is not the mat). The course videos did not
+get worse (88.8% / 91.6% center, v0.4: 86.3% / 91.3%).
+
+### 4.4 Closed loop: our code drives the simulator — not yet (v0.2)
+Run on `generated_road`, 200 frames = 10 s of simulator time, with the full
+pipeline deciding Wheel / Speed (lockstep on simulator time, so valid even on
+the slow build machine):
+
+![closed loop](img/sim_closed_loop_v05.jpg)
+
+1. The car starts in the right lane; the center line is on its left. It steers
+   to it at full lock (Wheel 0%) and crosses the road at a steep angle.
+2. It leaves the road on the left (|cte| 3 m after 3.5 s, 42 m after 10 s).
+3. On the sand beside the road the detector still reports `center` on sand
+   texture, so the car does not stop.
+
+Cues: center 60%, one_edge 15%, memory 14%, lost 11%. Two causes, both work
+for the next stage (ToDo 5): (a) the trapezoid / bird's-eye mapping was set for
+the course camera; the simulator camera is similar but not equal, so the line
+angle and the steering are exaggerated — the ROI has to be calibrated for the
+simulator camera (or the camera matched more closely); (b) the "is this a road"
+check (`is_dark_road`) passes on sand, so a lost road is not detected.
 
 ## 5. Real time needs a fast enough computer
 The simulator advances its clock by 0.05 s per rendered frame. On a computer
@@ -98,11 +140,11 @@ Run against the real simulator: `generated_road` and `warren` loaded, frames
 went through the pipeline and the commands were applied.
 
 ## 7. Open points (TBD)
-1. **C-4, the look** — decide: (a) make the detector work on these tracks too
-   (yellow center line, grey road), (b) convert the simulator image to look like
-   the mat before the pipeline, (c) a custom track or a changed simulator
-   build, or (d) build our own simulator from the mat. Owner: Haim.
-2. Match the camera (`sim.fov`, `cam_offset_y`, `cam_rot_x`) to a course frame.
+1. **Closed loop in the simulator (§4.4)**: calibrate the ROI trapezoid for the
+   simulator camera, tune the steering on it, and make the road check reject
+   sand / grass beside the road. Owner: Haim (ToDo 5).
+2. C-4 decided 2026-12-01 (Haim): recolor in the sim link + detector by
+   contrast (done, §4.2-4.3). The simulator still draws most center lines solid.
 3. Measure `real_time_factor` on the class laptop.
 4. Match `sim.throttle_max` to the real car's speed (Speed 100 % = ? m/s).
 5. Off-lane rule for the benchmark (REQ-18): what |cte| counts as leaving the lane.

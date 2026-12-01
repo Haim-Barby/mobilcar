@@ -38,6 +38,13 @@ the simulator tracks do not look like the mat yet (grey road, yellow center
 line), so the detector does not follow them yet — see
 [docs/SIMULATOR.md](docs/SIMULATOR.md) §4 and §7.
 
+v0.5 — the center line is found by contrast in any color (white on the mat,
+yellow in the simulator), and a solid center line between two lines is
+accepted. Course videos: 88.8% / 91.6% center (v0.4: 86.3% / 91.3%). The
+simulator camera is matched to the car's and its yellow paint becomes white.
+Our code does **not** drive the simulator well yet: it crosses the road and
+leaves it (docs/SIMULATOR.md §4.4) — next stage.
+
 v0.4 — fixed crop: every frame is cut at one fixed row, 12 px above the top of
 the ROI trapezoid (640x360 → 640x164). The detector never used anything above
 that row, so driving is unchanged, the crop costs ~0 ms (the v0.3 per-frame

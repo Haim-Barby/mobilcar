@@ -1,7 +1,36 @@
-# mobilcar — Lane-following algorithm v0.4
+# mobilcar — Lane-following algorithm v0.5
 
-Version 0.4, 2026-12-01 (fixed crop, safety). Version 0.3, 2026-12-01 (road crop).
+Version 0.5, 2026-12-01 (any-color center line). Version 0.4, 2026-12-01 (fixed crop, safety). Version 0.3, 2026-12-01 (road crop).
 Version 0.2, 2026-11-30. Traces to [SRS v0.2](SRS.md).
+
+## v0.5 — center line by contrast, any color (what changed from v0.4)
+Haim's review: the detector must also see a center line that is not white
+(the simulator's is yellow), by contrast.
+- **Any color** (`detector.center_any_color`, on): paint = thin and brighter
+  than around it (top-hat) and bright enough; the "low saturation = white"
+  condition is dropped. White on the mat, yellow in the simulator.
+- **Solid center line** (`detector.solid_center`, on): when no dashes are
+  found, a solid line is taken as the center line only if a solid line lies
+  on each side of it (both edges and the center in view); it is then followed
+  while it stays within the center gate. A first version also took a single
+  solid line near the expected center: on the course that put the "center" on
+  the edge of the grass island (2026110811243200 f222, f241, f797), so that
+  rule was removed. Now it fires on 1 course frame per video.
+- **Adaptive horizon** (`roi.horizon_adaptive`, **off for the car**, on in the
+  simulator): also counts as road what looks like the road just ahead of the
+  car (brightness / saturation within `horizon_tol_v` / `horizon_tol_s`), so a
+  grey asphalt road is not cut. Off for the car because it lowered center
+  detection on 2026110811270800 by 0.4% (91.2% vs 91.6%).
+
+**Course videos** (offline, same videos, same frames):
+
+| Video | center v0.4 | center v0.5 | one_edge v0.4 → v0.5 | lost v0.4 → v0.5 | stopped frames v0.4 → v0.5 |
+|---|---|---|---|---|---|
+| 2026110811243200 (893 f) | 86.3% | **88.8%** | 6.3% → 4.5% | 2.7% → 2.2% | 14 → 11 |
+| 2026110811270800 (736 f) | 91.3% | **91.6%** | 3.8% → 3.9% | 0.3% → 0.4% | 0 → 0 |
+
+(v0.3, the per-frame road crop: 90.6% / 90.9%. The low-camera segment of
+2026110811243200, f215-260, is still where v0.5 loses most.)
 
 ## v0.4 — fixed crop (what changed from v0.3)
 Every frame is cut at **one fixed row**: `crop_margin_px` (12) above the

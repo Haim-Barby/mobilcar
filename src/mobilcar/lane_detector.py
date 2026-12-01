@@ -92,6 +92,7 @@ class LaneDetector:
         self.half_lane = float(cfg.half_lane_px)
         self.visible_top = 0
         self.support_top = bird_height - 1
+        self.solid_mode = False
 
     def reset(self) -> None:
         self.prev_poly = None
@@ -99,6 +100,7 @@ class LaneDetector:
         self.half_lane = float(self.cfg.half_lane_px)
         self.visible_top = 0
         self.support_top = self.h - 1
+        self.solid_mode = False
 
     # ---------- masks ----------
     def masks(self, bird_bgr: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -109,7 +111,10 @@ class LaneDetector:
         # bright areas such as walls or the floor that leak into the ROI.
         k = cv2.getStructuringElement(cv2.MORPH_RECT, (c.tophat_size, c.tophat_size))
         tophat = cv2.morphologyEx(v, cv2.MORPH_TOPHAT, k)
-        white = ((v >= c.white_v_min) & (s <= c.white_s_max) & (tophat >= c.tophat_min)).astype(np.uint8) * 255
+        paint = (v >= c.white_v_min) & (tophat >= c.tophat_min)      # thin and brighter than around it
+        if not c.center_any_color:
+            paint &= s <= c.white_s_max                                 # white only (v0.4)
+        white = paint.astype(np.uint8) * 255
         # Colored curbs: red (hue near 0/180) or yellow (hue ~15-35), saturated.
         red = ((h <= 10) | (h >= 170)) & (s >= c.curb_s_min) & (v >= c.curb_v_min)
         yellow = (h >= 15) & (h <= 35) & (s >= c.curb_s_min) & (v >= c.curb_v_min)
@@ -236,6 +241,19 @@ class LaneDetector:
             new_poly = fit_path(xs, ys, self.h, allow_curve=len(dashes) >= 3)
             source = CENTER
             support = int(ys.min())
+        if not dashes and solids and c.solid_center:
+            # v0.5: a SOLID center line (the simulator draws most center lines
+            # solid). It is STARTED only when a solid line lies on each side
+            # of it (both edges and a center line in view); then it is
+            # followed while it stays within the center gate. A single edge
+            # line near the expected center is never taken for the center
+            # (on the course mat that put the "center" on an edge line).
+            center_blob = self.solid_center_line(solids, tracking and self.solid_mode, gate)
+            if center_blob is not None:
+                solids = [b for b in solids if b is not center_blob]
+                new_poly = fit_path(center_blob.xs, center_blob.ys, self.h)
+                source = CENTER
+                support = int(center_blob.ys.min())
         if solids:
             y_ref = 0.85 * self.h
             center_ref = self.expected_x(y_ref) if new_poly is None else float(np.polyval(new_poly, y_ref))
@@ -270,6 +288,7 @@ class LaneDetector:
                     source = ONE_EDGE
                     support = right_top
 
+        self.solid_mode = source == CENTER and not dashes      # following a solid center line
         if new_poly is None:
             return self._no_cue(white, edge, left_poly, right_poly, left_top, right_top)
         if self.prev_poly is not None and self.missed <= c.memory_frames:
@@ -278,6 +297,22 @@ class LaneDetector:
         self.support_top = support
         self.missed = 0
         return Detection(source, self.prev_poly, left_poly, right_poly, len(dashes), self.visible_top, self.support_top, self.half_lane, left_top, right_top, white, edge)
+
+    def solid_center_line(self, solids: list[Blob], tracking: bool, gate: float) -> Blob | None:
+        """The solid line that is the center line, or None (see detect())."""
+        y_ref = 0.85 * self.h
+        xs = [float(np.polyval(fit_path(b.xs, b.ys, self.h), y_ref)) for b in solids]
+        if tracking:                     # continue a solid center line already followed
+            expected = self.expected_x(y_ref)
+            best = min(range(len(solids)), key=lambda i: abs(xs[i] - expected))
+            if abs(xs[best] - expected) <= gate:
+                return solids[best]
+        for i, x in enumerate(xs):
+            left = [xo for j, xo in enumerate(xs) if j != i and xo < x - 0.5 * self.cfg.half_lane_px]
+            right = [xo for j, xo in enumerate(xs) if j != i and xo > x + 0.5 * self.cfg.half_lane_px]
+            if left and right:
+                return solids[i]
+        return None
 
     def is_dark_road(self, bird_bgr: np.ndarray) -> bool:
         """The track road is dark blue-grey. The ROI counts as road if its median

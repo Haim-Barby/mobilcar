@@ -42,6 +42,12 @@ class RoiConfig:
     horizon_road_frac: float = 0.12  # a row is "road" if at least this fraction of it looks like the mat
     horizon_run_rows: int = 20      # this many non-road rows in a row = the road has ended
     horizon_margin_px: int = 2      # keep a few rows above the found horizon
+    horizon_adaptive: bool = False  # v0.5: ALSO count as road what looks like the road just ahead
+                                    # (any color). Off for the car: on the course videos it cost
+                                    # 0.4% center detection on one video. The simulator turns it
+                                    # on (sim.adaptive_horizon), for its grey asphalt.
+    horizon_tol_v: int = 40         # ... within this brightness of the road just ahead
+    horizon_tol_s: int = 45         # ... and within this saturation
     # v0.4 fixed crop: every frame is cut crop_margin_px above the trapezoid top
     crop_enabled: bool = True       # False = full 640x360 frame
     crop_margin_px: int = 12        # keep this many rows above the trapezoid top
@@ -53,7 +59,9 @@ class DetectorConfig:
     road_check_frac: float = 0.2  # check only the nearest 20% of the bird's-eye view
     road_s_min: int = 50         # ... or its median saturation (blue mat) is at least this
     white_v_min: int = 120       # HSV brightness above which a pixel may be "white paint"
-    white_s_max: int = 70        # ... and saturation below this (excludes yellow / green)
+    white_s_max: int = 70        # ... and saturation below this (used only if center_any_color is false)
+    center_any_color: bool = True  # v0.5: a line is paint by contrast (thin, brighter than around it),
+                                   # any color: white on the mat, yellow in the simulator
     tophat_size: int = 31        # paint lines are thinner than this (bird's-eye pixels)
     tophat_min: int = 50         # a line pixel is at least this much brighter than its surroundings
     curb_s_min: int = 90         # red / yellow curb pixels: saturation above this
@@ -65,6 +73,7 @@ class DetectorConfig:
     line_max_thickness_px: float = 25.0  # paint lines are thinner (area / length) than this
     solid_min_length_px: float = 170    # a solid edge line is longer than this (bird's-eye pixels)
     center_gate_px: int = 60     # dashes farther than this from the expected center are ignored
+    solid_center: bool = True    # v0.5: a solid line where the center is expected is the center line
     half_lane_px: int = 140      # REQ-06: distance edge line -> center line, bird's-eye pixels
     smoothing: float = 0.5       # 0 = no smoothing, 0.9 = very smooth (uses previous frames)
     memory_frames: int = 3       # reuse the previous path for this many frames in a dash gap
@@ -129,13 +138,18 @@ class SimConfig:
     frame_timeout_s: float = 2.0    # no frame for this long = stream "dropped" (REQ-24)
     img_w: int = 640                # camera image size sent by the sim (= pipeline size)
     img_h: int = 360
-    fov: float = 0                  # camera field of view, degrees (0 = sim default) - TUNE
-    cam_offset_y: float = 0.0       # camera height offset (up / down) - TUNE (real camera is low)
-    cam_offset_z: float = 0.0       # camera forward / back offset
-    cam_rot_x: float = 0.0          # camera tilt, degrees - TUNE
+    # camera matched by eye to a course frame (2026-12-01): low, wide, horizon
+    # about half way. The offsets are in simulator units, from the car center.
+    fov: float = 110                # camera field of view, degrees (0 = sim default)
+    cam_offset_y: float = -0.2      # lower than the sim default (the real camera is very low)
+    cam_offset_z: float = 1.0       # forward, past the front bumper (lower = car body in view)
+    cam_rot_x: float = -8.0         # tilted up, so the horizon is about half way like the car's
     steering_sign: float = 1.0      # +1: Wheel > 50 % turns right in the sim
     throttle_max: float = 0.3       # sim throttle at Speed 100 % (sim throttle is 0..1)
     min_lap_s: float = 3.0          # ignore start-line contacts closer than this (not a lap)
+    recolor_yellow: bool = True     # yellow road paint -> white before the pipeline (the mat's
+                                    # lines are white; the simulator's center lines are yellow)
+    adaptive_horizon: bool = True   # sim runs set roi.horizon_adaptive (grey asphalt is not the mat)
 
 
 @dataclass

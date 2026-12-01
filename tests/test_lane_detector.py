@@ -92,12 +92,6 @@ def test_empty_road_is_lost(cfg):
 
 def test_light_floor_is_not_a_road(cfg):
     """REQ-04 robustness: white marks on a LIGHT floor (not the dark track) are ignored."""
-    import synthetic
-    old = synthetic.ROAD
-    synthetic.ROAD = (150, 150, 150)
-    try:
-        frame = make_frame(cfg)
-    finally:
-        synthetic.ROAD = old
+    frame = make_frame(cfg, road=(150, 150, 150))
     res = run(cfg, [frame])
     assert res.detection.source == LOST

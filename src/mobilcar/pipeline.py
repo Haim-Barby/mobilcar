@@ -315,6 +315,7 @@ def run_sim(cfg: Config, scene: str | None = None, out_base: str = "outputs", sh
     import json
     from .sim_link import SimCapture, SimLink, SimSession
 
+    cfg.roi.horizon_adaptive = cfg.sim.adaptive_horizon     # grey asphalt (see SimConfig)
     session = SimSession(cfg.sim, scene)
     print(f"Connecting to the simulator at {cfg.sim.host}:{cfg.sim.port}, scene '{session.scene}' ...")
     session.start()

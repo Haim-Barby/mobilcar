@@ -33,6 +33,21 @@ def road_like(frame_bgr: np.ndarray) -> np.ndarray:
     return (v <= 60) | ((h >= 100) & (h <= 130) & (s >= 30) & (v <= 170))
 
 
+def road_like_adaptive(frame_bgr: np.ndarray, cfg: RoiConfig) -> np.ndarray:
+    """Pixels that look like the road right in front of the car (v0.5).
+    The reference is the median brightness / saturation of the bottom rows,
+    middle half of the width; a pixel is road if it is within horizon_tol_v
+    and horizon_tol_s of it. Works by contrast, so it does not depend on the
+    road color: the dark blue mat, grey asphalt in the simulator."""
+    hsv = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2HSV)
+    h, w = hsv.shape[:2]
+    rows = max(1, int(h * 0.15))
+    ref = hsv[h - rows:, w // 4: 3 * w // 4].reshape(-1, 3)
+    s_ref, v_ref = np.median(ref[:, 1]), np.median(ref[:, 2])
+    s, v = hsv[..., 1].astype(np.int16), hsv[..., 2].astype(np.int16)
+    return (np.abs(v - v_ref) <= cfg.horizon_tol_v) & (np.abs(s - s_ref) <= cfg.horizon_tol_s)
+
+
 def crop_row(cfg: RoiConfig, frame_height: int) -> int:
     """First row kept by the fixed crop: crop_margin_px above the trapezoid top
     (0 = no crop, when crop_enabled is false). One more row is kept if needed
@@ -93,6 +108,8 @@ class Roi:
         if not self.cfg.horizon_auto:
             return self.top_row
         road = road_like(frame)
+        if self.cfg.horizon_adaptive:
+            road = road | road_like_adaptive(frame, self.cfg)
         run = 0
         for y in range(self.bottom_row, self.top_row - 1, -1):
             xl, xr = self.row_span(y)
