@@ -32,6 +32,9 @@ from .recorder import Recorder, make_run_dir
 from .roi import Roi, crop_row
 
 
+_LAST = object()   # redraw(): "use the last result"
+
+
 @dataclass
 class StepResult:
     frame: np.ndarray        # the CROPPED camera frame (what is saved as original)
@@ -89,14 +92,16 @@ class LanePipeline:
         self.last = StepResult(c.frame, horizon, over, det, cmd, c.y0, roi)
         return self.last
 
-    def redraw(self, frame: np.ndarray | Cropped) -> np.ndarray:
-        """Overlay of the LAST result on a new (not processed) frame, cropped
-        the same way."""
+    def redraw(self, frame: np.ndarray | Cropped, result: StepResult | None | object = _LAST) -> np.ndarray:
+        """Overlay of a result (default: the LAST one) on a frame that was not
+        processed, cropped the same way. result=None: no result yet, plain frame."""
         c = frame if isinstance(frame, Cropped) else self.crop(frame)
-        if self.last is None:
+        if result is _LAST:
+            result = self.last
+        if result is None:
             return c.frame.copy()
         roi = self.roi
-        return self._draw(c, roi, self.last.detection, self.last.command, roi.find_horizon(c.frame))
+        return self._draw(c, roi, result.detection, result.command, roi.find_horizon(c.frame))
 
 
 def _show(window: str, img: np.ndarray) -> bool:
@@ -108,15 +113,17 @@ def _show(window: str, img: np.ndarray) -> bool:
 
 # ------------------------------------------------------------------ offline
 def run_video(path: str, cfg: Config, out_base: str = "outputs", show: bool = False,
-              process_every: int = 1, max_frames: int | None = None) -> Path:
+              process_every: int = 1, max_frames: int | None = None,
+              record: bool = False) -> Path:
     """Run on a recorded video file. Time comes from the frame index, so the
-    same video + config always gives the same CSV (NFR-05). No UDP is sent."""
+    same video + config always gives the same CSV (NFR-05). No UDP is sent.
+    commands.csv is always written; original.mp4 / overlay.mp4 only if record."""
     cap = cv2.VideoCapture(path)
     if not cap.isOpened():
         raise FileNotFoundError(f"Cannot open video: {path}")
     fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
     run_dir = make_run_dir(out_base)
-    rec = Recorder(run_dir, fps)   # original.mp4 = the cropped camera frames
+    rec = Recorder(run_dir, fps, save_original=record, save_overlay=record)
     pipe = LanePipeline(cfg)
     index = 0
     try:
@@ -131,10 +138,12 @@ def run_video(path: str, cfg: Config, out_base: str = "outputs", show: bool = Fa
                 res = pipe.step(c, t)
                 over, processed = res.overlay, True
             else:
-                over, processed = pipe.redraw(c), False
+                over = pipe.redraw(c) if (record or show) else None   # skip when nobody sees it
+                processed = False
             cmd = pipe.last.command
             rec.log(t, index, cmd.wheel, cmd.speed, processed)
-            rec.write_overlay(over)
+            if over is not None:
+                rec.write_overlay(over)
             if show and not _show("mobilcar (q = quit)", over):
                 break
             index += 1
@@ -169,18 +178,20 @@ def run_image(path: str, cfg: Config, out_path: str | None = None,
 class FrameReader(threading.Thread):
     """Reads EVERY frame from the stream in the background (so the RTSP buffer
     never builds up), cuts it at the fixed crop row, saves the crop to
-    original.mp4 and keeps the newest crop for the pipeline.
-    Reconnects when the stream drops (REQ-24)."""
+    original.mp4 (only when recording) and keeps the newest crop for the
+    pipeline. Reconnects when the stream drops (REQ-24)."""
 
     def __init__(self, url: str, cfg: Config, rec: Recorder, pipe: "LanePipeline", on_frame=None):
         super().__init__(daemon=True)
         self.url, self.cfg, self.rec, self.pipe, self.on_frame = url, cfg, rec, pipe, on_frame
         self.lock = threading.Lock()
         self.latest: tuple[int, float, Cropped] | None = None
-        self.pending: list[tuple[int, float]] = []   # frames not yet logged to the CSV
+        self.pending: list[tuple[int, float, Cropped]] = []   # frames not yet logged / drawn
         self.running = True
         self.t0 = time.monotonic()
         self.count = 0
+        self.first_t: float | None = None   # arrival time of the first / last frame:
+        self.last_t: float | None = None    # the measured stream fps for the videos
 
     def run(self) -> None:
         while self.running:
@@ -200,12 +211,22 @@ class FrameReader(threading.Thread):
                 self.rec.write_original(c.frame)
                 with self.lock:
                     self.latest = (self.count, t, c)
-                    self.pending.append((self.count, t))
+                    self.pending.append((self.count, t, c))
+                    if self.first_t is None:
+                        self.first_t = t
+                    self.last_t = t
                 self.count += 1
                 if self.on_frame:
                     self.on_frame()
             cap.release()
             time.sleep(self.cfg.video.reconnect_delay_s)
+
+    def measured_fps(self) -> float | None:
+        """Frames per second of the stream as received (None if < 2 frames)."""
+        with self.lock:
+            if self.count < 2 or self.first_t is None or self.last_t <= self.first_t:
+                return None
+            return (self.count - 1) / (self.last_t - self.first_t)
 
     def take(self):
         """Return (newest frame or None, list of frames since the last call)."""
@@ -216,10 +237,14 @@ class FrameReader(threading.Thread):
 
 
 def run_live(url: str, cfg: Config, out_base: str = "outputs", drive: bool = False,
-             show: bool = True, seconds: float | None = None) -> Path:
-    """Run on the car's RTSP stream. UDP commands are sent ONLY if drive=True."""
+             show: bool = True, seconds: float | None = None, record: bool = False) -> Path:
+    """Run on the car's RTSP stream. UDP commands are sent ONLY if drive=True.
+    commands.csv is always written; original.mp4 / overlay.mp4 only if record.
+    When recording, overlay.mp4 gets a frame for EVERY camera frame (a frame
+    that was not processed gets the previous result drawn on it), so both
+    videos and the CSV have the same frames, saved at the measured stream fps."""
     run_dir = make_run_dir(out_base)
-    rec = Recorder(run_dir, cfg.video.live_fps)
+    rec = Recorder(run_dir, cfg.video.live_fps, save_original=record, save_overlay=record)
     link = None
     if drive:
         from .car_link import CarLink
@@ -240,16 +265,20 @@ def run_live(url: str, cfg: Config, out_base: str = "outputs", drive: bool = Fal
                 time.sleep(0.002)
                 continue
             idx, t, frame = latest
+            prev = pipe.last                    # result in force for the skipped frames
             res = pipe.step(frame, t)
-            for p_idx, p_t in pending:          # REQ-16: a row for every original frame
+            if link:                            # send first: lowest delay (NFR-03)
+                link.set_command(res.command.wheel, res.command.speed)
+            for p_idx, p_t, p_c in pending:     # REQ-16: a row for every original frame
                 if p_idx == idx:
                     wheel, speed = res.command.wheel, res.command.speed
                     rec.log(p_t, p_idx, wheel, speed, True)
+                    if record:
+                        rec.write_overlay(res.overlay)
                 else:
                     rec.log(p_t, p_idx, wheel, speed, False)
-            if link:
-                link.set_command(wheel, speed)
-            rec.write_overlay(res.overlay)
+                    if record:
+                        rec.write_overlay(pipe.redraw(p_c, prev))
             if show and not _show("mobilcar LIVE (q = quit)", res.overlay):
                 break
     except KeyboardInterrupt:
@@ -259,6 +288,11 @@ def run_live(url: str, cfg: Config, out_base: str = "outputs", drive: bool = Fal
         if link:
             link.stop()
         reader.join(timeout=2.0)
+        fps = reader.measured_fps()
+        if fps:
+            # videos play at the real stream speed; 2 decimals keep the mp4
+            # time base within what the MPEG-4 encoder accepts
+            rec.fps = round(fps, 2)
         rec.close()
         if show:
             cv2.destroyAllWindows()

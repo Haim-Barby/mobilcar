@@ -268,8 +268,13 @@ byte 14 = byte9 XOR byte10 XOR byte11. Wheel 0..100 → 0x40..0xC0;
 Speed 0..100 → 0x80..`throttle_max_byte` (0x96 by default, **tune on the car**).
 
 ## 7. Outputs (REQ-14, REQ-15, REQ-16)
-`outputs/run_<date>_<time>/`:
-- `overlay.mp4` — every frame with the overlay.
+`outputs/run_<date>_<time>/`. v0.4: `commands.csv` is always saved; the two
+videos only with `--record` (they are needed once, for the final demo, and
+writing every frame costs time in the live loop):
+- `overlay.mp4` — every frame with the overlay. Live: a frame that was not
+  processed gets the previous result drawn on it, so `overlay.mp4`,
+  `original.mp4` and the CSV have the same frames. Live videos are saved at
+  the measured stream fps (not a fixed 25 fps), so they play at real speed.
 - `original.mp4` — the camera frames cut at the fixed crop row (v0.4), live
   and offline. Every frame has the same size, so nothing is scaled.
 - `commands.csv` — `time,frame,wheel,speed,processed`, one row per original

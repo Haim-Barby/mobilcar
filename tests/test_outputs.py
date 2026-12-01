@@ -2,6 +2,7 @@
 
 import csv
 import socket
+import time
 
 import cv2
 import numpy as np
@@ -38,7 +39,7 @@ def test_offline_run_outputs_and_no_udp(cfg, video, tmp_path, monkeypatch):
     def no_socket(*a, **k):
         raise AssertionError("offline mode must not open a socket")
     monkeypatch.setattr(socket, "socket", no_socket)
-    run_dir = pipeline.run_video(str(video), cfg, str(tmp_path / "out"))
+    run_dir = pipeline.run_video(str(video), cfg, str(tmp_path / "out"), record=True)
     rows = read_csv(run_dir)
     assert rows[0] == ["time", "frame", "wheel", "speed", "processed"]
     assert len(rows) == 1 + 12
@@ -72,6 +73,67 @@ def test_offline_run_outputs_and_no_udp(cfg, video, tmp_path, monkeypatch):
     d_orig = float(np.abs(frames[0].astype(int) - src).mean())
     d_over = float(np.abs(over.astype(int) - src).mean())
     assert d_orig < 12.0 and d_over > 2 * d_orig
+
+
+def test_no_videos_without_record(cfg, video, tmp_path):
+    """Videos are saved only with --record; the CSV is always saved."""
+    run_dir = pipeline.run_video(str(video), cfg, str(tmp_path / "out"), process_every=2)
+    assert len(read_csv(run_dir)) == 1 + 12
+    assert not list(run_dir.glob("*.mp4")) and not list(run_dir.glob(".*.raw"))
+
+
+def _count_frames(path):
+    cap = cv2.VideoCapture(str(path))
+    n = 0
+    while cap.read()[0]:
+        n += 1
+    cap.release()
+    return n
+
+
+def test_live_record_overlay_has_every_frame(cfg, tmp_path, monkeypatch):
+    """Live + record: frames arrive faster than they are processed, so some
+    are skipped; overlay.mp4 must still have one frame per camera frame, like
+    original.mp4 and the CSV, and the videos use the measured stream fps."""
+    cfg.video.reconnect_delay_s = 0.01
+    frames = [make_frame(cfg, shift=float(i % 7)) for i in range(40)]
+    opened = []
+
+    class FakeCap:
+        def __init__(self, url):
+            opened.append(url)
+            self.i = 0
+            self.ok = len(opened) == 1                    # the stream ends after one pass
+
+        def set(self, *a):
+            pass
+
+        def isOpened(self):
+            return self.ok
+
+        def read(self):
+            if self.i < len(frames):
+                time.sleep(0.005)                         # 200 fps: faster than processing
+                self.i += 1
+                return True, frames[self.i - 1]
+            return False, None
+
+        def release(self):
+            pass
+
+    monkeypatch.setattr(pipeline.cv2, "VideoCapture", FakeCap)
+    run_dir = pipeline.run_live("rtsp://fake", cfg, str(tmp_path / "out"), drive=False,
+                                show=False, seconds=1.0, record=True)
+    monkeypatch.undo()                                     # real VideoCapture to read the results
+    rows = read_csv(run_dir)[1:]
+    assert len(rows) == len(frames)
+    assert "0" in [r[4] for r in rows]                     # some frames were skipped
+    assert _count_frames(run_dir / "original.mp4") == len(frames)
+    assert _count_frames(run_dir / "overlay.mp4") == len(frames)
+    cap = cv2.VideoCapture(str(run_dir / "overlay.mp4"))
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    cap.release()
+    assert fps > 60                                        # measured (~200), not the 25 fps default
 
 
 def test_skipped_frames_carry_last_command(cfg, video, tmp_path):

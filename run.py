@@ -5,6 +5,7 @@ Examples:
   python run.py --image frame.png                   # one still image
   python run.py --rtsp                              # live, watch only (no driving)
   python run.py --rtsp --drive                      # live, DRIVES THE CAR
+  python run.py --rtsp --drive --record             # same, and save the videos (demo)
 """
 
 import argparse
@@ -28,6 +29,8 @@ def main() -> None:
     ap.add_argument("--config", help="config JSON (default: config/default.json)")
     ap.add_argument("--out", default="outputs", help="output folder (default: outputs)")
     ap.add_argument("--show", action="store_true", help="show the overlay window while running a video")
+    ap.add_argument("--record", action="store_true",
+                    help="also save original.mp4 and overlay.mp4 (e.g. the final demo); commands.csv is always saved")
     ap.add_argument("--no-window", action="store_true", help="live only: do not open a window")
     ap.add_argument("--every", type=int, default=1, help="video only: process every N-th frame")
     ap.add_argument("--max-frames", type=int, help="video only: stop after N frames")
@@ -41,7 +44,8 @@ def main() -> None:
 
     if args.video:
         pipeline.run_video(args.video, cfg, args.out, show=args.show,
-                           process_every=max(1, args.every), max_frames=args.max_frames)
+                           process_every=max(1, args.every), max_frames=args.max_frames,
+                           record=args.record)
     elif args.image:
         crop = tuple(int(v) for v in args.crop.split(",")) if args.crop else None
         out, res = pipeline.run_image(args.image, cfg, str(Path(args.out) / (Path(args.image).stem + "_overlay.png")), crop)
@@ -50,7 +54,7 @@ def main() -> None:
     else:
         url = args.rtsp or cfg.video.rtsp_url
         pipeline.run_live(url, cfg, args.out, drive=args.drive, show=not args.no_window,
-                          seconds=args.seconds)
+                          seconds=args.seconds, record=args.record)
 
 
 if __name__ == "__main__":

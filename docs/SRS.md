@@ -84,8 +84,8 @@ A laptop with Python, on the car's WiFi network; the car's camera stream; a smar
 |---|---|---|---|---|---|
 | REQ-12 | The system shall draw the estimated lane center in yellow on each frame. | Must | Assignment 2a, ToDo 6 | UC-02 | |
 | REQ-13 | The system shall write the current Wheel and Speed values on each frame. | Must | Assignment 2a, ToDo 6 | UC-02 | |
-| REQ-14 | The system shall save the original video of each run. | Must | Assignment ToDo 9 | UC-03 | |
-| REQ-15 | The system shall save the overlay video of each run. | Must | Assignment ToDo 9 | UC-03 | |
+| REQ-14 | The system shall save the original video of a run when recording is requested (`--record`, e.g. the final demo). | Must | Assignment ToDo 9 | UC-03 | |
+| REQ-15 | The system shall save the overlay video of a run when recording is requested, with one frame per original frame. | Must | Assignment ToDo 9 | UC-03 | |
 | REQ-16 | The system shall save a CSV with one row per original frame: time, frame, wheel, speed, processed. A frame that was not processed carries the last command sent and processed = 0. | Must | Assignment ToDo 9 | UC-03 | |
 
 **Simulation and benchmark**

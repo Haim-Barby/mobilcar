@@ -35,7 +35,10 @@ v0.4 — fixed crop: every frame is cut at one fixed row, 12 px above the top of
 the ROI trapezoid (640x360 → 640x164). The detector never used anything above
 that row, so driving is unchanged, the crop costs ~0 ms (the v0.3 per-frame
 road crop cost ~9 ms), and every frame and video has the same size.
-`original.mp4` and `overlay.mp4` are both this crop.
+`original.mp4` and `overlay.mp4` are both this crop. Also in v0.4: the car
+gets Speed 0 when the control loop stops giving fresh commands (not only when
+frames stop), after a line-lost stop it drives again only after 5 good frames
+in a row, and videos are saved only with `--record`.
 
 ## Quick start
 You need Python 3.9+.
@@ -48,12 +51,17 @@ python run.py --video path/to/fpv_video.mp4
 ```
 
 The result is in `outputs/run_<date>_<time>/`:
+- `commands.csv` — one row per frame: `time,frame,wheel,speed,processed` (always)
+
+With `--record` (v0.4: videos are not saved by default, only when you want
+them, e.g. the final demo) also:
 - `overlay.mp4` — the video with the lane center (yellow), edge lines (magenta),
   lane area (green), target path in curves (cyan), the lookahead point (red),
   the far point (blue), the ROI (cyan), `Ahead: STRAIGHT / CURVE L / CURVE R`
   and the `Wheel` / `Speed` values
-- `original.mp4` — the camera frames cut at the fixed crop row (v0.4), no overlay
-- `commands.csv` — one row per frame: `time,frame,wheel,speed,processed`
+- `original.mp4` — the camera frames cut at the fixed crop row (v0.4), no overlay.
+  Both videos have one frame per camera frame (live too) and play at the
+  measured stream speed.
 
 Training videos: the course Drive folder
 (https://drive.google.com/drive/folders/1jj92klRiupMEFItmWtfEUqrbJhAcGD6k).
@@ -65,14 +73,16 @@ Videos are not stored in git.
 |---|---|
 | `python run.py --video race.mp4` | Offline run on a recorded video. **Never sends anything to the car.** |
 | `python run.py --video race.mp4 --show` | Same, and shows the overlay while it runs (`q` = quit). |
+| `python run.py --video race.mp4 --record` | Same, and also saves `original.mp4` + `overlay.mp4`. |
 | `python run.py --video race.mp4 --every 2` | Processes every 2nd frame (simulates a slower laptop). |
 | `python run.py --image frame.png` | One still image → `outputs/frame_overlay.png`. |
 | `python run.py --rtsp` | Live from the car (`rtsp://172.16.11.1/live/ch00_1`), **watch only** — no commands are sent. |
 | `python run.py --rtsp --drive` | Live, and **drives the car** over UDP. `q` / Ctrl+C stops the car. |
+| `python run.py --rtsp --drive --record` | Live, drives the car, and saves both videos (the demo run). |
 | `python run.py --rtsp rtsp://OTHER/URL` | Live from another stream URL. |
 | `python run.py --video race.mp4 --config my.json` | Use other parameters. |
 
-Every run also saves `original.mp4`: the camera video cut at the fixed crop row (v0.4).
+Every run saves `commands.csv`; add `--record` to also save `original.mp4` and `overlay.mp4`.
 
 **Before `--drive`:** connect the laptop to the car's WiFi, put the car on a
 stand (wheels in the air), check that the wheels turn the right way, then start
