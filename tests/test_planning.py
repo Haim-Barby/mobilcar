@@ -135,7 +135,7 @@ def test_speed_ramps_up_slowly_and_drops_fast(cfg):
 # ---------------- horizon / visible road ----------------
 def test_horizon_full_road_is_roi_top(cfg):
     pipe = LanePipeline(cfg)
-    assert pipe.roi.find_horizon(make_frame(cfg)) == pipe.roi.top_row
+    assert pipe.roi.find_horizon(pipe.crop(make_frame(cfg)).frame) == pipe.roi.top_row
 
 
 def test_horizon_found_when_road_ends_early(cfg):

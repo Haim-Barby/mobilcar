@@ -1,11 +1,12 @@
 """The control pipeline, shared by every input (REQ-02):
 
-    frame -> resize -> road end -> CROP to the road -> trapezoid for the crop
-          -> horizon -> ROI warp (bird's-eye) -> lane detection
-          -> control (near: steering, far: speed) -> overlay on the crop
+    frame -> resize -> fixed CROP -> horizon -> ROI warp (bird's-eye)
+          -> lane detection -> control (near: steering, far: speed)
+          -> overlay on the crop
 
-v0.3: the frame is cut to the road (roi.RoadCropper) right after the resize.
-Everything after that, and both saved videos, use only the cropped frame.
+v0.4: the frame is cut at one fixed row (roi.crop_row) right after the resize,
+so every frame has the same size and the same trapezoid. Everything after
+that, and both saved videos, use only the cropped frame.
 
 Three ways to run it:
   run_video()  - a recorded video file (offline, never sends UDP)
@@ -28,7 +29,7 @@ from .controller import Command, Controller
 from .lane_detector import Detection, LaneDetector
 from .overlay import draw_overlay
 from .recorder import Recorder, make_run_dir
-from .roi import RoadCropper, Roi
+from .roi import Roi, crop_row
 
 
 @dataclass
@@ -39,16 +40,14 @@ class StepResult:
     detection: Detection
     command: Command
     y0: int = 0              # first row of the crop in the resized (640x360) frame
-    road_end: int = 0        # row of the resized frame where the road ends
-    roi: Roi | None = None   # trapezoid of this crop
+    roi: Roi | None = None   # trapezoid in crop coordinates
 
 
 @dataclass
 class Cropped:
-    """A resized frame cut to the road."""
+    """A resized frame cut at the fixed crop row."""
     frame: np.ndarray
     y0: int
-    road_end: int
 
 
 class LanePipeline:
@@ -58,8 +57,8 @@ class LanePipeline:
         self.cfg = cfg
         v, r = cfg.video, cfg.roi
         self.size = (v.work_width, v.work_height)
-        self.roi = Roi(r, *self.size)            # full-frame trapezoid (crop disabled)
-        self.cropper = RoadCropper(r)            # keeps the previous road end (hold)
+        self.y0 = crop_row(r, v.work_height)     # fixed crop row (0 = no crop)
+        self.roi = Roi.cropped(r, *self.size)    # the same trapezoid for every frame
         self.detector = LaneDetector(cfg.detector, r.bird_width, r.bird_height)
         self.controller = Controller(cfg.controller, r.bird_width, r.bird_height)
         self.last: StepResult | None = None
@@ -70,42 +69,33 @@ class LanePipeline:
         return frame
 
     def crop(self, frame: np.ndarray) -> Cropped:
-        """Resize, then cut the frame to the road (uses and updates the hold)."""
+        """Resize, then cut at the fixed crop row (a view, no copy, ~0 ms)."""
         frame = self.resize(frame)
-        crop, y0, end = self.cropper.crop(frame)
-        return Cropped(crop, y0, end)
-
-    def roi_for(self, c: Cropped) -> Roi:
-        if not self.cfg.roi.crop_enabled:
-            return self.roi
-        return Roi.for_crop(self.cfg.roi, self.size[0], self.size[1], c.y0, c.road_end)
+        return Cropped(frame[self.y0:], self.y0)
 
     def _draw(self, c: Cropped, roi: Roi, det, cmd, horizon) -> np.ndarray:
         return draw_overlay(c.frame, roi, det, cmd, self.cfg.overlay.show_birdseye, horizon,
                             ref_height=self.size[1])
 
     def step(self, frame: np.ndarray | Cropped, t: float) -> StepResult:
-        """Process one frame. frame may already be cropped (live reader / offline
-        loop crop every frame once, so the hold sees every frame)."""
+        """Process one frame (raw, or already cropped by crop())."""
         c = frame if isinstance(frame, Cropped) else self.crop(frame)
-        roi = self.roi_for(c)
+        roi = self.roi
         horizon = roi.find_horizon(c.frame)                    # safety inside the trapezoid
         bird = roi.warp(c.frame, horizon)                      # blanking only in the bird's-eye source
         det = self.detector.detect(bird, roi.visible_top_bird(horizon))
         cmd = self.controller.update(det, t)
         over = self._draw(c, roi, det, cmd, horizon)
-        self.last = StepResult(c.frame, horizon, over, det, cmd, c.y0, c.road_end, roi)
+        self.last = StepResult(c.frame, horizon, over, det, cmd, c.y0, roi)
         return self.last
 
     def redraw(self, frame: np.ndarray | Cropped) -> np.ndarray:
         """Overlay of the LAST result on a new (not processed) frame, cropped
-        the same way (own road end + hold). Bird's-eye coordinates of the last
-        detection are reused (the bird size is constant); they are drawn
-        through the trapezoid of THIS crop."""
+        the same way."""
         c = frame if isinstance(frame, Cropped) else self.crop(frame)
         if self.last is None:
             return c.frame.copy()
-        roi = self.roi_for(c)
+        roi = self.roi
         return self._draw(c, roi, self.last.detection, self.last.command, roi.find_horizon(c.frame))
 
 
@@ -126,7 +116,7 @@ def run_video(path: str, cfg: Config, out_base: str = "outputs", show: bool = Fa
         raise FileNotFoundError(f"Cannot open video: {path}")
     fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
     run_dir = make_run_dir(out_base)
-    rec = Recorder(run_dir, fps)   # v0.3: original.mp4 = the cropped camera frames
+    rec = Recorder(run_dir, fps)   # original.mp4 = the cropped camera frames
     pipe = LanePipeline(cfg)
     index = 0
     try:
@@ -178,8 +168,8 @@ def run_image(path: str, cfg: Config, out_path: str | None = None,
 # ------------------------------------------------------------------ live
 class FrameReader(threading.Thread):
     """Reads EVERY frame from the stream in the background (so the RTSP buffer
-    never builds up), crops it to the road with the pipeline's cropper (v0.3),
-    saves the crop to original.mp4 and keeps the newest crop for the pipeline.
+    never builds up), cuts it at the fixed crop row, saves the crop to
+    original.mp4 and keeps the newest crop for the pipeline.
     Reconnects when the stream drops (REQ-24)."""
 
     def __init__(self, url: str, cfg: Config, rec: Recorder, pipe: "LanePipeline", on_frame=None):
@@ -206,7 +196,7 @@ class FrameReader(threading.Thread):
                     print("Stream dropped - reconnecting (car gets Speed 0 meanwhile).")
                     break
                 t = time.monotonic() - self.t0
-                c = self.pipe.crop(frame)          # resize + crop, same hold for every frame
+                c = self.pipe.crop(frame)          # resize + fixed crop
                 self.rec.write_original(c.frame)
                 with self.lock:
                     self.latest = (self.count, t, c)

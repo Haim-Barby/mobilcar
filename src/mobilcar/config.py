@@ -42,26 +42,9 @@ class RoiConfig:
     horizon_road_frac: float = 0.12  # a row is "road" if at least this fraction of it looks like the mat
     horizon_run_rows: int = 20      # this many non-road rows in a row = the road has ended
     horizon_margin_px: int = 2      # keep a few rows above the found horizon
-    # v0.3 road crop: the camera frame is cut to the road (see roi.find_road_end)
-    crop_enabled: bool = True       # False = v0.2 behavior (full 640x360 frame)
-    crop_margin_px: int = 12        # keep this many rows above the road end
-    crop_min_area: int = 800        # the road component touching the bottom is at least this big (px)
-    crop_wide_run_px: int = 80      # wideband fallback: a road row has a run of this many road-like px
-    crop_gap_rows: int = 6          # wideband fallback: this many non-road rows = the road has ended
-    crop_top_touch_px: int = 2      # the component "reaches the top" if it starts at/above this row
-    crop_bad_end_px: int = 20       # a road end at/above this row is never accepted (hold)
-    crop_max_jump_px: int = 30      # an untrusted ("trim") end may move UP at most this much per frame
-    crop_keep_frames: int = 5       # the crop keeps the highest road end of this many recent frames
-    crop_keep_seen: int = 2         # ... an end must be seen in at least this many of them (one-frame leaks are ignored)
-    crop_leak_px: int = 40          # region top more than this above its wide rows = leak into the room
-    crop_trim_min_px: int = 80      # wide rows: a road row has at least this many region pixels
-    crop_trim_gap_rows: int = 30    # wide rows: this many non-road rows = the road has ended
-    crop_bridge_rows: int = 30      # grow the road over paint bands (start line, curb) up to this tall
-    crop_bridge_contact_px: int = 80  # ... if the piece above touches in at least this many columns
-    crop_bridge_fill: float = 0.6   # ... and the band between is at least this much paint / road
-    crop_bridge_white_rows: int = 8  # a band thicker than this must also show red curb / black checker ...
-    crop_bridge_marked: float = 0.05  # ... in at least this fraction of its pixels
-    crop_trap_top_min: float = 0.58  # trapezoid top on the crop: road end, but not above this (x frame height)
+    # v0.4 fixed crop: every frame is cut crop_margin_px above the trapezoid top
+    crop_enabled: bool = True       # False = full 640x360 frame
+    crop_margin_px: int = 12        # keep this many rows above the trapezoid top
 
 
 @dataclass

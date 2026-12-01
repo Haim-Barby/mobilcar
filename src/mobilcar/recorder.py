@@ -1,14 +1,14 @@
 """Run outputs (REQ-14, REQ-15, REQ-16).
 
 Each run gets its own folder, e.g. outputs/run_20261130_201500/ with:
-  original.mp4  - the camera video, CROPPED to the road (v0.3, live and offline)
+  original.mp4  - the camera video, cut at the fixed crop row (v0.4, live and offline)
   overlay.mp4   - the same crop with the overlay (REQ-15)
   commands.csv  - one row per ORIGINAL frame: time,frame,wheel,speed,processed (REQ-16)
 
 v0.3: REQ-14 originally said "the camera video as received". Haim (the owner)
 chose to crop original.mp4 too, so both videos hold only the road (less data,
-faster transfer). The road end moves from frame to frame, so the crops have
-different heights, but an mp4 needs one frame size. The frames are spooled to
+faster transfer). Since v0.4 every crop has the same size; the spool below
+still accepts different heights (v0.3), and an mp4 needs one frame size. The frames are spooled to
 a raw file in the run folder while recording; on close() every frame is
 SCALED (INTER_LINEAR) to (width, H), H = the largest crop height of the run
 (rounded up to an even number for the encoder), and written. There is no black padding and the room is never brought back.

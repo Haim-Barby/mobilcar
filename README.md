@@ -31,12 +31,11 @@ the inner solid line. Steering is Pure Pursuit + a small PD term. Tested offline
 on the course FPV videos; not yet tested on the physical car. The web app (REQ-19..21) and the simulator
 (REQ-17) are not built yet. Details: [docs/ALGORITHM.md](docs/ALGORITHM.md).
 
-v0.3 — road crop: every frame is cut to the road (from a few pixels above the
-road end down to the bottom), so the people and the room are not in the videos
-at all and about half of the pixels are gone. `original.mp4` (live, and now
-also offline) and `overlay.mp4` are both this crop. The road end is held over
-a few frames, so a road seen a moment ago is not cut when one frame loses the
-far road (see "Crop algorithm" in docs/ALGORITHM.md).
+v0.4 — fixed crop: every frame is cut at one fixed row, 12 px above the top of
+the ROI trapezoid (640x360 → 640x164). The detector never used anything above
+that row, so driving is unchanged, the crop costs ~0 ms (the v0.3 per-frame
+road crop cost ~9 ms), and every frame and video has the same size.
+`original.mp4` and `overlay.mp4` are both this crop.
 
 ## Quick start
 You need Python 3.9+.
@@ -53,7 +52,7 @@ The result is in `outputs/run_<date>_<time>/`:
   lane area (green), target path in curves (cyan), the lookahead point (red),
   the far point (blue), the ROI (cyan), `Ahead: STRAIGHT / CURVE L / CURVE R`
   and the `Wheel` / `Speed` values
-- `original.mp4` — the camera frames cropped to the road (v0.3), no overlay
+- `original.mp4` — the camera frames cut at the fixed crop row (v0.4), no overlay
 - `commands.csv` — one row per frame: `time,frame,wheel,speed,processed`
 
 Training videos: the course Drive folder
@@ -73,7 +72,7 @@ Videos are not stored in git.
 | `python run.py --rtsp rtsp://OTHER/URL` | Live from another stream URL. |
 | `python run.py --video race.mp4 --config my.json` | Use other parameters. |
 
-Every run also saves `original.mp4`: the camera video cropped to the road (v0.3; live runs used to save the full frame).
+Every run also saves `original.mp4`: the camera video cut at the fixed crop row (v0.4).
 
 **Before `--drive`:** connect the laptop to the car's WiFi, put the car on a
 stand (wheels in the air), check that the wheels turn the right way, then start
@@ -102,7 +101,7 @@ run.py                     command line entry point
 config/default.json        all parameters
 src/mobilcar/
   config.py                loads the JSON config
-  roi.py                   trapezoid ROI, horizon, bird's-eye warp (REQ-03)
+  roi.py                   fixed crop, trapezoid ROI, horizon, bird's-eye warp (REQ-03)
   lane_detector.py         center line / edge lines detection (REQ-04..06)
   controller.py            far zone speed plan, inner-line hug, Pure Pursuit + PD,
                            line-lost logic (REQ-07, 08, 10, 11, 22)

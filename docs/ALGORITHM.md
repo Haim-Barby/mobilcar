@@ -1,151 +1,41 @@
-# mobilcar — Lane-following algorithm v0.3
+# mobilcar — Lane-following algorithm v0.4
 
-Version 0.3, 2026-12-01 (road crop). Version 0.2, 2026-11-30. Traces to [SRS v0.2](SRS.md).
+Version 0.4, 2026-12-01 (fixed crop, safety). Version 0.3, 2026-12-01 (road crop).
+Version 0.2, 2026-11-30. Traces to [SRS v0.2](SRS.md).
 
-## v0.3 — road crop (what changed from v0.2)
-Haim's review: cut the frame to the road. Find the line where the road ends,
-keep a little above it, and cut everything that is not the road (people, room,
-chairs, the workshop above the track). The saved and shown video **is** this
-crop. Reason: much less data, so the video can be sent and saved faster on the
-real car. Not a black fill and not a pixel mask: the rows above the road are
-really removed from the frame.
+## v0.4 — fixed crop (what changed from v0.3)
+Every frame is cut at **one fixed row**: `crop_margin_px` (12) above the
+trapezoid top (`top_y` = 0.58), one more row if needed so the height is even.
+At 640x360 that is rows 196..359, a 640x164 frame (`roi.crop_row`). The
+trapezoid is the configured one moved up by the same rows (`Roi.cropped`), so
+it is the same in every frame.
 
-**Crop algorithm** (`roi.raw_road_end`, `roi.road_end_step`, `roi.crop_to_road`,
-`roi.RoadCropper`), on the frame after the resize to 640x360. Fixed on
-2026-12-01 (v0.3 fix): the first v0.3 hold walked the end down over visible
-road (12708 f693: crop 18 rows tall). Now the crop never walks down because of
-one bad frame, and the room still does not come back.
-1. `road_like()` mask (dark, or blue mat). **No morphological close** (close_px = 1):
-   a close of 3 px or more joins the asphalt to dark clothes, bags and chairs,
-   and the "road" then reaches y = 0.
-2. **Bottom component**: the connected component of that mask that touches the
-   bottom of the frame (bottom within 12 rows, area >= `crop_min_area` = 800,
-   the biggest one).
-3. **Paint bridge** (`road_region`): a white line, the checkered start line or a
-   red/white curb across the road splits the road mask in two. The region is
-   grown (up to 3 times) to a road piece just above it when
-   - the piece is at most `crop_bridge_rows` = 30 rows above the region, in at
-     least `crop_bridge_contact_px` = 80 columns, and its area is >= 800;
-   - the rows between are at least `crop_bridge_fill` = 60% paint (white or red)
-     or road-like, so a beige wall or a gap of room is never bridged;
-   - a band thicker than `crop_bridge_white_rows` = 8 rows also has at least
-     `crop_bridge_marked` = 5% red-curb or road-like pixels (checker squares):
-     a light floor between the road and the furniture looks like white paint
-     but is not marked (0% on the reviewed images; a real curb is 14-15%).
-4. **Leak trim** (`wide_rows_end`): from the bottom up, a row is road if at
-   least `crop_trim_min_px` = 80 region pixels are in it; the road ends after
-   `crop_trim_gap_rows` = 30 non-road rows. A narrow path into the room (a leg,
-   a door frame) is dropped.
-5. **Source of the end** of one frame (`raw_road_end`):
-   - `cc`: the region top, if the region does not reach the top of the frame
-     (`crop_top_touch_px` = 2) and the trimmed end is at most `crop_leak_px` = 40
-     lower; `bridge` is the same, but the top came over a paint band;
-   - `trim`: the region leaked into the room through a narrow path: trimmed end;
-   - `fallback`: the region reaches the top of the frame, or there is no region
-     (then the wideband scan of v0.3: rows with a run of `crop_wide_run_px` = 80
-     road-like px, end after `crop_gap_rows` = 6 non-road rows);
-   - nothing usable if the end is at or above `crop_bad_end_px` = 20.
-6. **Per-frame step** (`road_end_step`, prev = the previous step, hold = the end
-   the crop used on the previous frame):
-   - `fallback` or nothing usable: keep the hold (never move toward the room,
-     and never move down because of a frame that leaked);
-   - `trim` lower than prev while the region still reaches up to prev: keep the
-     hold (a thin far road was cut, not a leak);
-   - `trim` more than `crop_max_jump_px` = 30 above prev: at most 30 px up per
-     frame;
-   - `cc` / `bridge`: used as is, up or down. The old "wideband confirms a move
-     down" rule is removed: the wideband is split by the start line too, and it
-     walked the end down 30 px per frame.
-7. **Window** (`RoadCropper`): the crop uses the highest (smallest row) step
-   seen in at least `crop_keep_seen` = 2 of the last `crop_keep_frames` = 5
-   frames; a `bridge` step counts after one frame. So a road seen a moment ago
-   stays in the crop when a few frames lose the far road, but a dark bag joined
-   to the road in one frame does not put the room into the next 5 crops.
-   With no history and no usable value the trapezoid top (0.58 x height) is used.
-8. **Crop**: `y0 = road_end - crop_margin_px` (12 px), `crop = frame[y0:]`, full
-   width. `crop_enabled = false` gives the v0.2 full frame.
+Why it replaced the v0.3 road crop (the per-frame road end, paint bridge, trim
+and hold):
+- **Nothing is lost for driving.** The detector never looks above the
+  trapezoid top (in v0.3 too: the trapezoid top was never above 0.58 x height),
+  so the cut removes only pixels that were never used. A test checks that the
+  crop and the full frame give the same lane and the same Wheel / Speed.
+- **Speed.** The v0.3 road end cost about 9 ms per frame (connected
+  components on every frame, in the live reader thread). The fixed crop is a
+  numpy slice: about 0 ms.
+- **Same bird's-eye scale in every frame.** In v0.3 the trapezoid top moved
+  with the road end, so the lane width and the lookahead in bird's-eye pixels
+  changed from frame to frame. Now they are constant.
+- **Same video size in every frame,** so nothing is stretched in the videos.
+- **KISS:** about 300 lines and 18 parameters less.
 
-A real camera tilt that shows only a near strip of road (the mat ends at the
-floor or a wall close to the car) still gives a short crop: there the region
-is a clean `cc` with nothing road-like above it, so a short crop is right.
+The road end below the trapezoid top (camera tilted up) is still found by
+`find_horizon` and blanked in the bird's-eye source only (v0.2 behaviour).
 
-**Trapezoid on the crop** (`Roi.for_crop`): the configured side lines are kept
-in full-frame coordinates (they point at the vanishing point of a straight
-road). The top edge is at the road end, but not above 0.58 x height
-(`crop_trap_top_min`): the side lines meet at the vanishing point at about
-y = 185 (0.514), and the road end is often above that (174-192), so a
-trapezoid up to the road end is not possible there; pulling the top closer to
-the vanishing point (y = 195) also lowered center-line detection by 2-5 points
-on the course videos. The bottom stays at the frame bottom. The corners are
-then shifted to crop coordinates (minus y0). The bird's-eye size stays
-320x720, so detections stay comparable from frame to frame. `find_horizon` still
-runs on the crop as a safety; rows above it are blanked only in the bird's-eye
-source, never in the camera frame, the overlay or the videos.
+**To check on the course videos:** v0.3 reported center-line detection 90.6%
+on 2026110811243200 (v0.2: 86.3%), and about the same as v0.2 on the other two
+videos. v0.4 detection should equal v0.2 (same trapezoid); if the v0.3 gain on
+that video matters, it came from the moving trapezoid top and can be measured
+again with `python run.py --video ...` before and after. The v0.3 crop code is
+in git history (commit ea2f750).
 
-**Outputs:** `original.mp4` (live and now also offline) is the cropped camera
-video, and `overlay.mp4` is the same crop with the overlay. This changes
-REQ-14 ("camera video as received"): Haim chose to crop `original.mp4` too.
-The crop height changes from frame to frame, but an mp4 has one frame size, so
-the recorder keeps the frames in a spool file and, at the end of the run,
-**scales** every frame (INTER_LINEAR) to (640, H), H = the largest crop height
-of the run (rounded up to an even number). No black padding, the room never
-comes back. The CSV still has one row per camera frame.
-
-**Overlay on the crop:** text keeps its 360p pixel size; `Ahead` is near the top
-of the road, `Wheel` / `Speed` on the road in the lower middle, cue / state at
-the bottom, a smaller bird's-eye inset at the top right, an orange line at the
-road end.
-
-**Not removed:** the colorful play mat (grass, curbs, yellow marks) **beside**
-the road at the same height. A rectangular crop can not remove it, because
-near the car the road fills the whole width.
-
-### v0.3 results on the course videos (offline, after the fix)
-Crop height = rows kept of the 640x360 frame, before the scale to one size. In
-brackets: the first v0.3 version (before the fix).
-
-| Video | Frames | original.mp4 / overlay.mp4 | crop h median (min-max) | pixels kept vs 640x360 (before / after scale) | end <= 20 or y0 = 0 | crop h < 120 |
-|---|---|---|---|---|---|---|
-| 2026110811243200 | 893 | 640x226 (228) | 183 (115-226) (174, 83-227) | 50% / 63% | 0 | 1 (25) |
-| 2026110811251900 | 712 | 640x252 (224) | 178 (146-251) (172, 107-224) | 50% / 70% | 0 | 0 (4) |
-| 2026110811270800 | 736 | 640x236 (250) | 180 (124-236) (170, 18-250) | 50% / 66% | 0 | 0 (21) |
-
-File sizes (mp4v): 2026110811243200 `original.mp4` 13.8 MB full frame → 7.4 MB
-crop, `overlay.mp4` 23.4 MB → 18 MB; 2026110811251900 6.6 MB / 16 MB;
-2026110811270800 6.6 MB / 16 MB.
-
-Every crop shorter than 140 rows was checked by eye (full frame and crop):
-- 2026110811243200 f215-235 (21 frames, 115-139 rows): the camera is low and
-  the mat ends at the floor near the car; the whole visible mat is kept. Right.
-- 2026110811243200 f414-415 (138 rows): about 15 rows of the far road are cut.
-- 2026110811270800 f687-691 (124-135 rows), and f686 / f692 (144-154 rows): the
-  car is on the start line; the far road beyond the checker is grey and joined
-  to the people standing on it, so it is not found in these 7 frames.
-The first v0.3 version had 50 crops < 120 rows, the shortest 18 rows (f693);
-f693 now keeps the road to its far end (end 187).
-
-Lane cues (compare with §10, v0.2):
-
-| Video | center | one_edge | edges | memory | lost | Ahead: STRAIGHT / CURVE L / CURVE R |
-|---|---|---|---|---|---|---|
-| 2026110811243200 | 90.6% (first v0.3 89.0%, v0.2 86.3%) | 3.0% | 0.4% | 3.6% | 2.4% | 729 / 69 / 74 |
-| 2026110811251900 | 91.9% (90.4%, 91.4%) | 2.5% | 0% | 3.5% | 2.1% | 572 / 66 / 59 |
-| 2026110811270800 | 90.9% (92.0%, 91.3%) | 3.0% | 0.1% | 4.6% | 1.4% | 615 / 60 / 51 |
-
-Known v0.3 limitations:
-- A far road that is grey and touches people standing on it is not found for a
-  few frames (2026110811270800 f686-692 on the start line): the crop is then too
-  short. About 0.4% of the course frames cut part of the far road.
-- When the camera rolls, the road on one side reaches high; the window keeps
-  that end for up to 3 more frames after the roll, so a strip of wall is kept
-  (2026110811251900 f205-207).
-- One tall crop (camera tilted or rolled) sets the height of the whole video, so
-  after the scale the videos keep 63-70% of the pixels, not the 50% median.
-- The side play mat stays (see above).
-
----
-
-## v0.2 (unchanged below, except §1, §7 and §8 which also mention v0.3)
+## v0.2 (unchanged below, except §1, §6, §7 and §8 which also mention v0.4)
 
 **What changed from v0.1 (review by Haim):**
 1. **The view reaches much further ahead.** The trapezoid top moved from 68% to
@@ -166,9 +56,7 @@ The same steps run for a video file, a still image and the live RTSP stream (REQ
 ```
 frame (RTSP or file)                                   REQ-01, REQ-02
   -> resize to 640x360
-  -> v0.3: road end (component + paint bridge + trim + hold)       REQ-03      roi.py
-  -> v0.3: CROP to the road (12 px above the end)       REQ-03      roi.py
-  -> v0.3: trapezoid rebuilt on the crop                REQ-03      roi.py
+  -> v0.4: fixed CROP (12 px above the trapezoid top)   REQ-03      roi.py
   -> horizon: where does the road end in this frame?    REQ-03      roi.py
   -> ROI trapezoid -> bird's-eye (top-down) image       REQ-03      roi.py
   -> lane detection: center line / edges / one edge     REQ-04..06  lane_detector.py
@@ -184,9 +72,8 @@ frame (RTSP or file)                                   REQ-01, REQ-02
 ```mermaid
 flowchart LR
   A[RTSP / video file] --> B[Resize]
-  B --> R0[v0.3 road end\ncomponent + bridge + trim + hold]
-  R0 --> CR[v0.3 crop to the road\n= original.mp4]
-  CR --> H0[Trapezoid on crop\nhorizon]
+  B --> CR[v0.4 fixed crop\n= original.mp4]
+  CR --> H0[Horizon]
   H0 --> C[ROI trapezoid\nbird's-eye warp]
   C --> D[Lane detector]
   D -->|path + edges| P[Far zone:\nbend ahead, Speed plan]
@@ -372,9 +259,8 @@ Speed 0..100 → 0x80..`throttle_max_byte` (0x96 by default, **tune on the car**
 ## 7. Outputs (REQ-14, REQ-15, REQ-16)
 `outputs/run_<date>_<time>/`:
 - `overlay.mp4` — every frame with the overlay.
-- `original.mp4` — v0.3: the camera frames **cropped to the road**, live and
-  offline (v0.2: live only, full frame). Both videos are scaled to one size
-  (the largest crop of the run), see the v0.3 section.
+- `original.mp4` — the camera frames cut at the fixed crop row (v0.4), live
+  and offline. Every frame has the same size, so nothing is scaled.
 - `commands.csv` — `time,frame,wheel,speed,processed`, one row per original
   frame. A frame that was not processed (slow laptop, or `--every N`) gets the
   last command and `processed = 0`. Offline, `time = frame / fps`, so the same
@@ -390,18 +276,8 @@ Speed 0..100 → 0x80..`throttle_max_byte` (0x96 by default, **tune on the car**
 | roi.bird_width / bird_height | 320 / 720 | bird's-eye image size (tall = near + far road) |
 | roi.horizon_auto | true | find the end of the visible road in each frame |
 | roi.horizon_road_frac / horizon_run_rows / horizon_margin_px | 0.12 / 20 / 2 | horizon search (see §2) |
-| roi.crop_enabled | true | v0.3: cut the frame to the road (false = v0.2 full frame) |
-| roi.crop_margin_px | 12 | rows kept above the road end |
-| roi.crop_min_area | 800 | minimum area of the road component touching the bottom (px) |
-| roi.crop_wide_run_px / crop_gap_rows | 80 / 6 | wideband (last resort, no road region): road row = run of 80 road-like px; 6 non-road rows = end |
-| roi.crop_top_touch_px | 2 | the component "reaches the top" if it starts at or above this row |
-| roi.crop_bad_end_px / crop_max_jump_px | 20 / 30 | never end at/above row 20; a "trim" end moves up at most 30 px per frame |
-| roi.crop_keep_frames / crop_keep_seen | 5 / 2 | window: highest end seen in 2 of the last 5 frames (a "bridge" end: in 1) |
-| roi.crop_leak_px | 40 | region top is a clean "cc" end if its wide-rows end is at most 40 px lower |
-| roi.crop_trim_min_px / crop_trim_gap_rows | 80 / 30 | leak trim: road row = 80 region px; 30 non-road rows = end |
-| roi.crop_bridge_rows / crop_bridge_contact_px | 30 / 80 | paint bridge: piece at most 30 rows above, in 80+ columns |
-| roi.crop_bridge_fill / crop_bridge_white_rows / crop_bridge_marked | 0.6 / 8 / 0.05 | gap 60% paint or road; a gap thicker than 8 rows needs 5% red or road px |
-| roi.crop_trap_top_min | 0.58 | trapezoid top on the crop = road end, but not above this (fraction of frame height) |
+| roi.crop_enabled | true | v0.4: cut every frame at the fixed crop row (false = full frame) |
+| roi.crop_margin_px | 12 | rows kept above the trapezoid top |
 | detector.road_v_max / road_s_min | 105 / 50 | "is this the dark blue road" check |
 | detector.road_check_frac | 0.2 | the road check looks only at the nearest 20% |
 | detector.white_v_min / white_s_max | 120 / 70 | white paint color |

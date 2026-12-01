@@ -47,7 +47,7 @@ def test_offline_run_outputs_and_no_udp(cfg, video, tmp_path, monkeypatch):
     for r in rows[1:]:
         assert 0 <= int(r[2]) <= 100 and 0 <= int(r[3]) <= 100 and r[4] == "1"
     assert (run_dir / "overlay.mp4").exists()
-    # v0.3: offline runs also save original.mp4, cropped to the road (Haim's choice)
+    # offline runs also save original.mp4, cut at the fixed crop row
     orig = run_dir / "original.mp4"
     assert orig.exists()
     cap = cv2.VideoCapture(str(orig))
