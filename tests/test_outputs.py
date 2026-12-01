@@ -113,7 +113,7 @@ def test_live_record_overlay_has_every_frame(cfg, tmp_path, monkeypatch):
 
         def read(self):
             if self.i < len(frames):
-                time.sleep(0.005)                         # 200 fps: faster than processing
+                time.sleep(0.005)                         # 200 fps
                 self.i += 1
                 return True, frames[self.i - 1]
             return False, None
@@ -121,7 +121,14 @@ def test_live_record_overlay_has_every_frame(cfg, tmp_path, monkeypatch):
         def release(self):
             pass
 
+    real_step = pipeline.LanePipeline.step
+
+    def slow_step(self, frame, t):                            # 50 fps, slower than the stream
+        time.sleep(0.02)                                      # on any computer (a fast Mac
+        return real_step(self, frame, t)                      # skipped no frames before)
+
     monkeypatch.setattr(pipeline.cv2, "VideoCapture", FakeCap)
+    monkeypatch.setattr(pipeline.LanePipeline, "step", slow_step)
     run_dir = pipeline.run_live("rtsp://fake", cfg, str(tmp_path / "out"), drive=False,
                                 show=False, seconds=1.0, record=True)
     monkeypatch.undo()                                     # real VideoCapture to read the results
