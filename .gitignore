@@ -16,4 +16,4 @@ outputs/
 *.mkv
 
 # Donkey Car Simulator binary (download it yourself, see docs/SIMULATOR.md)
-sim/
+/sim

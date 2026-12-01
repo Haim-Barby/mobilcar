@@ -54,6 +54,21 @@ gets Speed 0 when the control loop stops giving fresh commands (not only when
 frames stop), after a line-lost stop it drives again only after 5 good frames
 in a row, and videos are saved only with `--record`.
 
+## One click: simulator + our code (Mac)
+Put the simulator in `sim/` (`sim/DonkeySimMac/donkey_sim.app`, see
+[docs/SIMULATOR.md](docs/SIMULATOR.md)), then **double-click `run_sim.command`**
+in Finder, or in Terminal:
+
+```bash
+./run_sim.command                  # generated_track, until you press q in the window
+./run_sim.command warren 60        # another scene, 60 seconds
+```
+
+It creates `.venv` the first time, starts the simulator, drives it with
+`run.py --sim --record` (window open, `q` = stop), closes the simulator and
+opens the run folder: `overlay.mp4`, `original.mp4`, `commands.csv`,
+`sim_telemetry.csv`, `sim_summary.json` (laps, lap times, real-time factor).
+
 ## Quick start
 You need Python 3.9+.
 
