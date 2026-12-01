@@ -8,3 +8,9 @@ venv/
 .pio/
 build/
 *.xlsx
+# run outputs and videos (too large for git; keep them on your disk / Drive)
+outputs/
+*.mp4
+*.avi
+*.mov
+*.mkv

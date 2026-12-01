@@ -1,0 +1,112 @@
+"""Sending Wheel / Speed to the car over UDP (REQ-09, REQ-23).
+
+The packet layout is copied from the course starter code
+(https://github.com/naomital/my-car-control, beginner_car_control.py):
+
+  16-byte template  ca 47 d5 00 00 00 00 00 66 80 80 80 00 00 80 99
+  byte 9  = steering  (0x40 full left .. 0x80 straight .. 0xC0 full right)
+  byte 10 = throttle  (0x80 stop, > 0x80 forward)
+  byte 14 = checksum  = byte9 XOR byte10 XOR byte11
+
+The car does not confirm packets, so a background "heartbeat" thread re-sends
+the current command ~20 times per second. Safety watchdog (REQ-23): if no new
+camera frame was reported for `watchdog_s` seconds, the heartbeat sends Speed 0.
+
+This module is used ONLY in live mode with the --drive flag. Offline runs on a
+video file never create a CarLink, so they never send UDP.
+"""
+
+from __future__ import annotations
+
+import socket
+import threading
+import time
+
+from .config import CarConfig
+
+BASE_PACKET = bytes.fromhex("ca 47 d5 00 00 00 00 00 66 80 80 80 00 00 80 99")
+STEERING_BYTE_OFFSET = 9
+THROTTLE_BYTE_OFFSET = 10
+CHECKSUM_BYTE_OFFSET = 14
+CHECKSUM_INPUT_OFFSETS = (9, 10, 11)
+
+
+def build_packet(steering: int, throttle: int) -> bytes:
+    """Same as build_packet() in the starter code."""
+    packet = bytearray(BASE_PACKET)
+    packet[STEERING_BYTE_OFFSET] = max(0, min(255, int(steering)))
+    packet[THROTTLE_BYTE_OFFSET] = max(0, min(255, int(throttle)))
+    checksum = 0
+    for offset in CHECKSUM_INPUT_OFFSETS:
+        checksum ^= packet[offset]
+    packet[CHECKSUM_BYTE_OFFSET] = checksum
+    return bytes(packet)
+
+
+def wheel_to_byte(cfg: CarConfig, wheel: float) -> int:
+    """Wheel 0..100 % -> steering byte (50 % -> straight 0x80)."""
+    wheel = max(0.0, min(100.0, wheel))
+    return int(round(cfg.steering_min_byte + (cfg.steering_max_byte - cfg.steering_min_byte) * wheel / 100.0))
+
+
+def speed_to_byte(cfg: CarConfig, speed: float) -> int:
+    """Speed 0..100 % (forward only) -> throttle byte (0 % -> stop 0x80)."""
+    speed = max(0.0, min(100.0, speed))
+    return int(round(cfg.throttle_stop_byte + (cfg.throttle_max_byte - cfg.throttle_stop_byte) * speed / 100.0))
+
+
+class CarLink:
+    def __init__(self, cfg: CarConfig, sock: socket.socket | None = None, clock=time.monotonic):
+        self.cfg = cfg
+        self.sock = sock or socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.clock = clock
+        self.wheel = 50.0
+        self.speed = 0.0
+        self.last_frame_time = clock()
+        self._lock = threading.Lock()
+        self._running = False
+        self._thread: threading.Thread | None = None
+
+    # --- called by the pipeline ---
+    def frame_received(self) -> None:
+        """Call on every camera frame (feeds the REQ-23 watchdog)."""
+        self.last_frame_time = self.clock()
+
+    def set_command(self, wheel: float, speed: float) -> None:
+        with self._lock:
+            self.wheel, self.speed = wheel, speed
+        self.send_now()   # send at once (low delay, NFR-03); heartbeat keeps repeating it
+
+    # --- sending ---
+    def current_bytes(self) -> tuple[int, int]:
+        with self._lock:
+            wheel, speed = self.wheel, self.speed
+        if self.clock() - self.last_frame_time > self.cfg.watchdog_s:
+            speed = 0.0                                   # REQ-23 watchdog
+        return wheel_to_byte(self.cfg, wheel), speed_to_byte(self.cfg, speed)
+
+    def send_now(self) -> None:
+        steering, throttle = self.current_bytes()
+        self.sock.sendto(build_packet(steering, throttle), (self.cfg.ip, self.cfg.port))
+
+    def _heartbeat(self) -> None:
+        period = 1.0 / self.cfg.send_rate_hz
+        while self._running:
+            self.send_now()
+            time.sleep(period)
+
+    def start(self) -> None:
+        self._running = True
+        self._thread = threading.Thread(target=self._heartbeat, daemon=True)
+        self._thread.start()
+
+    def stop(self) -> None:
+        """Stop the heartbeat and send 'stop + straight' 10 times (like the starter code)."""
+        self._running = False
+        if self._thread is not None:
+            self._thread.join(timeout=1.0)
+        packet = build_packet(wheel_to_byte(self.cfg, 50), self.cfg.throttle_stop_byte)
+        for _ in range(10):
+            self.sock.sendto(packet, (self.cfg.ip, self.cfg.port))
+            time.sleep(0.05)
+        self.sock.close()

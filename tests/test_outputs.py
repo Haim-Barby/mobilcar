@@ -1,0 +1,155 @@
+"""REQ-02, 09, 14-16, 23, NFR-05: offline runs, CSV format, UDP packets, watchdog."""
+
+import csv
+import socket
+
+import cv2
+import numpy as np
+import pytest
+
+from mobilcar import pipeline
+from mobilcar.car_link import CarLink, build_packet, speed_to_byte, wheel_to_byte, BASE_PACKET
+from mobilcar.config import load_config
+from synthetic import make_frame
+
+
+@pytest.fixture
+def cfg():
+    return load_config()
+
+
+@pytest.fixture
+def video(tmp_path, cfg):
+    path = tmp_path / "synthetic.mp4"
+    w, h = cfg.video.work_width, cfg.video.work_height
+    wr = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), 20.0, (w, h))
+    for i in range(12):
+        wr.write(make_frame(cfg, shift=float(i * 3)))
+    wr.release()
+    return path
+
+
+def read_csv(run_dir):
+    with open(run_dir / "commands.csv", newline="") as f:
+        return list(csv.reader(f))
+
+
+def test_offline_run_outputs_and_no_udp(cfg, video, tmp_path, monkeypatch):
+    def no_socket(*a, **k):
+        raise AssertionError("offline mode must not open a socket")
+    monkeypatch.setattr(socket, "socket", no_socket)
+    run_dir = pipeline.run_video(str(video), cfg, str(tmp_path / "out"))
+    rows = read_csv(run_dir)
+    assert rows[0] == ["time", "frame", "wheel", "speed", "processed"]
+    assert len(rows) == 1 + 12
+    assert [int(r[1]) for r in rows[1:]] == list(range(12))
+    assert float(rows[2][0]) == pytest.approx(0.05, abs=1e-3)
+    for r in rows[1:]:
+        assert 0 <= int(r[2]) <= 100 and 0 <= int(r[3]) <= 100 and r[4] == "1"
+    assert (run_dir / "overlay.mp4").exists()
+    # v0.3: offline runs also save original.mp4, cropped to the road (Haim's choice)
+    orig = run_dir / "original.mp4"
+    assert orig.exists()
+    cap = cv2.VideoCapture(str(orig))
+    sizes, frames = set(), []
+    while True:
+        ok, f = cap.read()
+        if not ok:
+            break
+        sizes.add(f.shape)
+        frames.append(f)
+    cap.release()
+    assert len(frames) == 12 and len(sizes) == 1      # constant frame size
+    h, w = frames[0].shape[:2]
+    assert w == 640 and h < 360
+    # the crop has no overlay drawings: its pixels are the camera frame cut at the
+    # same rows (only video compression noise), unlike overlay.mp4
+    src = make_frame(cfg, shift=0.0)[360 - h:].astype(int)
+    cap = cv2.VideoCapture(str(run_dir / "overlay.mp4"))
+    ok, over = cap.read()
+    cap.release()
+    assert ok and over.shape == frames[0].shape
+    d_orig = float(np.abs(frames[0].astype(int) - src).mean())
+    d_over = float(np.abs(over.astype(int) - src).mean())
+    assert d_orig < 12.0 and d_over > 2 * d_orig
+
+
+def test_skipped_frames_carry_last_command(cfg, video, tmp_path):
+    run_dir = pipeline.run_video(str(video), cfg, str(tmp_path / "out"), process_every=3)
+    rows = read_csv(run_dir)[1:]
+    assert [r[4] for r in rows] == ["1", "0", "0"] * 4
+    for i in range(0, 12, 3):
+        assert rows[i + 1][2:4] == rows[i][2:4] == rows[i + 2][2:4]
+
+
+def test_same_input_same_csv(cfg, video, tmp_path):
+    a = read_csv(pipeline.run_video(str(video), cfg, str(tmp_path / "a")))
+    b = read_csv(pipeline.run_video(str(video), cfg, str(tmp_path / "b")))
+    assert a == b                                     # NFR-05
+
+
+def test_image_mode(cfg, tmp_path):
+    path = tmp_path / "frame.png"
+    cv2.imwrite(str(path), make_frame(cfg, shift=30.0))
+    out, res = pipeline.run_image(str(path), cfg, str(tmp_path / "o.png"))
+    assert out.exists() and res.command.wheel > 50
+
+
+# ---------------- car link (UDP) ----------------
+def test_packet_matches_starter_code():
+    assert build_packet(0x80, 0x80) == BASE_PACKET          # template already has checksum 0x80
+    p = build_packet(0xC0, 0x8A)
+    assert p[9] == 0xC0 and p[10] == 0x8A and p[14] == 0xC0 ^ 0x8A ^ 0x80
+    assert len(p) == 16 and p[:9] == BASE_PACKET[:9]
+
+
+def test_byte_mapping(cfg):
+    c = cfg.car
+    assert wheel_to_byte(c, 0) == 0x40 and wheel_to_byte(c, 50) == 0x80 and wheel_to_byte(c, 100) == 0xC0
+    assert wheel_to_byte(c, 150) == 0xC0                     # clamped
+    assert speed_to_byte(c, 0) == 0x80 and speed_to_byte(c, 100) == c.throttle_max_byte
+    assert speed_to_byte(c, -20) == 0x80                     # never reverse
+
+
+class FakeSocket:
+    def __init__(self):
+        self.sent = []
+
+    def sendto(self, data, addr):
+        self.sent.append((bytes(data), addr))
+
+    def close(self):
+        pass
+
+
+def test_watchdog_sends_stop_without_frames(cfg):
+    now = [100.0]
+    sock = FakeSocket()
+    link = CarLink(cfg.car, sock=sock, clock=lambda: now[0])
+    link.frame_received()
+    link.set_command(70, 60)
+    assert sock.sent[-1][0][10] == speed_to_byte(cfg.car, 60)
+    assert sock.sent[-1][1] == (cfg.car.ip, cfg.car.port)
+    now[0] += 0.29
+    link.send_now()
+    assert sock.sent[-1][0][10] == speed_to_byte(cfg.car, 60)
+    now[0] += 0.02                                            # 310 ms without a frame
+    link.send_now()
+    assert sock.sent[-1][0][10] == 0x80                       # REQ-23: Speed 0
+    assert sock.sent[-1][0][9] == wheel_to_byte(cfg.car, 70)
+
+
+def test_stop_sends_stop_packets(cfg, monkeypatch):
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    sock = FakeSocket()
+    link = CarLink(cfg.car, sock=sock)
+    link.stop()
+    assert len(sock.sent) == 10
+    assert all(p[10] == 0x80 and p[9] == 0x80 for p, _ in sock.sent)
+
+
+def test_config_rejects_unknown_key(tmp_path):
+    p = tmp_path / "bad.json"
+    p.write_text('{"controller": {"no_such_key": 1}}')
+    with pytest.raises(KeyError):
+        load_config(p)
