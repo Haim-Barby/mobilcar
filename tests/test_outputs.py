@@ -139,6 +139,36 @@ def test_watchdog_sends_stop_without_frames(cfg):
     assert sock.sent[-1][0][9] == wheel_to_byte(cfg.car, 70)
 
 
+def test_watchdog_sends_stop_when_control_loop_hangs(cfg):
+    """Frames keep arriving, but no new command: the loop is stuck -> Speed 0."""
+    now = [100.0]
+    sock = FakeSocket()
+    link = CarLink(cfg.car, sock=sock, clock=lambda: now[0])
+    link.frame_received()
+    link.set_command(40, 60)
+    for _ in range(3):                                        # frames every 100 ms, no command
+        now[0] += 0.1
+        link.frame_received()
+    now[0] += 0.01                                            # 310 ms since the last command
+    link.send_now()
+    assert sock.sent[-1][0][10] == 0x80                       # REQ-23: Speed 0
+    assert sock.sent[-1][0][9] == wheel_to_byte(cfg.car, 40)
+    link.set_command(40, 60)                                  # the loop is back
+    assert sock.sent[-1][0][10] == speed_to_byte(cfg.car, 60)
+
+
+def test_watchdog_keeps_speed_while_commands_are_fresh(cfg):
+    now = [100.0]
+    sock = FakeSocket()
+    link = CarLink(cfg.car, sock=sock, clock=lambda: now[0])
+    for _ in range(10):                                       # 40 ms per frame, 400 ms in all
+        now[0] += 0.04
+        link.frame_received()
+        link.set_command(50, 55)
+        link.send_now()
+        assert sock.sent[-1][0][10] == speed_to_byte(cfg.car, 55)
+
+
 def test_stop_sends_stop_packets(cfg, monkeypatch):
     monkeypatch.setattr("time.sleep", lambda s: None)
     sock = FakeSocket()

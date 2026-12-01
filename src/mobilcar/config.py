@@ -108,7 +108,7 @@ class CarConfig:
     ip: str = "172.16.11.1"
     port: int = 23458
     send_rate_hz: float = 20      # heartbeat, like the starter code
-    watchdog_s: float = 0.3       # REQ-23: no new frame for this long -> Speed 0
+    watchdog_s: float = 0.3       # REQ-23: no new frame OR no new command for this long -> Speed 0
     steering_min_byte: int = 0x40  # Wheel 0%  (full left)
     steering_max_byte: int = 0xC0  # Wheel 100% (full right)
     throttle_stop_byte: int = 0x80  # Speed 0%

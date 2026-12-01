@@ -245,6 +245,9 @@ When the detector has no cue (state `lost`):
 ## 6. Communication safety (REQ-23, REQ-24)
 - **REQ-23:** `car_link.py` re-sends the current command 20 times per second.
   If no camera frame arrived for `watchdog_s` (0.3 s), it sends Speed 0.
+  v0.4: it also sends Speed 0 if the control loop has not given a new command
+  for `watchdog_s` (the loop hangs or is too slow while frames still arrive);
+  driving resumes with the next fresh command.
 - **REQ-24:** the frame reader reconnects to RTSP when the stream drops. While it
   is down, no frames arrive, so the watchdog keeps sending Speed 0.
 - On exit (`q`, Ctrl+C) the car gets "stop + straight" 10 times, as in the starter code.

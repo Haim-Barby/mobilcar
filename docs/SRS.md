@@ -99,7 +99,7 @@ A laptop with Python, on the car's WiFi network; the car's camera stream; a smar
 
 | ID | Requirement | Priority | Source | Use case | Verified by |
 |---|---|---|---|---|---|
-| REQ-23 | When no frame has been received for 300 ms, the system shall send Speed = 0. | Must | Review, safety | UC-01 | |
+| REQ-23 | When no frame has been received for 300 ms, or no new command has been computed for 300 ms, the system shall send Speed = 0. | Must | Review, safety | UC-01 | |
 | REQ-24 | When the RTSP stream or WiFi connection drops, the system shall try to reconnect and shall not send forward Speed until frames arrive again. | Must | Review, safety | UC-01 | |
 
 **Operator app**

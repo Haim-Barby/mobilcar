@@ -10,7 +10,9 @@ The packet layout is copied from the course starter code
 
 The car does not confirm packets, so a background "heartbeat" thread re-sends
 the current command ~20 times per second. Safety watchdog (REQ-23): if no new
-camera frame was reported for `watchdog_s` seconds, the heartbeat sends Speed 0.
+camera frame was reported for `watchdog_s` seconds, OR the control loop has not
+given a new command for `watchdog_s` seconds (it hangs or is too slow while
+frames still arrive), the heartbeat sends Speed 0.
 
 This module is used ONLY in live mode with the --drive flag. Offline runs on a
 video file never create a CarLink, so they never send UDP.
@@ -63,6 +65,7 @@ class CarLink:
         self.wheel = 50.0
         self.speed = 0.0
         self.last_frame_time = clock()
+        self.last_command_time = clock()
         self._lock = threading.Lock()
         self._running = False
         self._thread: threading.Thread | None = None
@@ -75,14 +78,18 @@ class CarLink:
     def set_command(self, wheel: float, speed: float) -> None:
         with self._lock:
             self.wheel, self.speed = wheel, speed
+            self.last_command_time = self.clock()
         self.send_now()   # send at once (low delay, NFR-03); heartbeat keeps repeating it
 
     # --- sending ---
     def current_bytes(self) -> tuple[int, int]:
         with self._lock:
-            wheel, speed = self.wheel, self.speed
-        if self.clock() - self.last_frame_time > self.cfg.watchdog_s:
-            speed = 0.0                                   # REQ-23 watchdog
+            wheel, speed, last_cmd = self.wheel, self.speed, self.last_command_time
+        now = self.clock()
+        if now - self.last_frame_time > self.cfg.watchdog_s:
+            speed = 0.0                                   # REQ-23: no camera frame
+        if now - last_cmd > self.cfg.watchdog_s:
+            speed = 0.0                                   # REQ-23: control loop stuck
         return wheel_to_byte(self.cfg, wheel), speed_to_byte(self.cfg, speed)
 
     def send_now(self) -> None:
