@@ -8,7 +8,8 @@ in under 1 minute.
 
 ## Approach (scope)
 - **Input:** live RTSP stream from the car; recorded videos for training and testing
-  (same pipeline for both). A simulator is planned at a later stage.
+  (same pipeline for both), and the Donkey Car Simulator (same pipeline again,
+  see [docs/SIMULATOR.md](docs/SIMULATOR.md)).
 - **Region of interest:** each frame is cropped to a trapezoid covering the road
   ahead, which removes the room, furniture and sky.
 - **Primary cue:** the white dashed center line on the dark road.
@@ -28,8 +29,14 @@ v0.2 — lane-following algorithm with look-ahead: the view reaches close to the
 horizon, the lane is drawn along the whole visible road, the speed rises on
 long straights and drops **before** curves, and in a curve the car moves toward
 the inner solid line. Steering is Pure Pursuit + a small PD term. Tested offline
-on the course FPV videos; not yet tested on the physical car. The web app (REQ-19..21) and the simulator
-(REQ-17) are not built yet. Details: [docs/ALGORITHM.md](docs/ALGORITHM.md).
+on the course FPV videos; not yet tested on the physical car. The web app (REQ-19..21) is not built yet.
+Details: [docs/ALGORITHM.md](docs/ALGORITHM.md).
+
+v0.5 — simulator link (ToDo 4): `python run.py --sim` drives the Donkey Car
+Simulator with the same pipeline as the car (`sim_link.py`). The link works;
+the simulator tracks do not look like the mat yet (grey road, yellow center
+line), so the detector does not follow them yet — see
+[docs/SIMULATOR.md](docs/SIMULATOR.md) §4 and §7.
 
 v0.4 — fixed crop: every frame is cut at one fixed row, 12 px above the top of
 the ROI trapezoid (640x360 → 640x164). The detector never used anything above
@@ -79,6 +86,8 @@ Videos are not stored in git.
 | `python run.py --rtsp` | Live from the car (`rtsp://172.16.11.1/live/ch00_1`), **watch only** — no commands are sent. |
 | `python run.py --rtsp --drive` | Live, and **drives the car** over UDP. `q` / Ctrl+C stops the car. |
 | `python run.py --rtsp --drive --record` | Live, drives the car, and saves both videos (the demo run). |
+| `python run.py --sim` | Drives the **Donkey Car Simulator** (start `donkey_sim` first) with the same pipeline as the car. |
+| `python run.py --sim warren --seconds 60` | Another simulator scene, for one minute. |
 | `python run.py --rtsp rtsp://OTHER/URL` | Live from another stream URL. |
 | `python run.py --video race.mp4 --config my.json` | Use other parameters. |
 
@@ -118,9 +127,12 @@ src/mobilcar/
   overlay.py               full lane / center line, Ahead, Wheel / Speed (REQ-12, 13)
   recorder.py              overlay video, original video, CSV (REQ-14..16)
   car_link.py              UDP packets to the car + 300 ms watchdog (REQ-09, 23)
-  pipeline.py              video / image / live runs, reconnect (REQ-01, 02, 24)
+  pipeline.py              video / image / live / simulator runs, reconnect (REQ-01, 02, 24)
+  sim_link.py              Donkey Car Simulator over TCP: frames in, Wheel / Speed out (REQ-17)
 tests/                     pytest unit tests on synthetic frames
 docs/SRS.md                requirements
 docs/ALGORITHM.md          how the algorithm works, parameters, REQ trace
+docs/SIMULATIONS.md        review of existing simulators (ToDo 3)
+docs/SIMULATOR.md          the simulator we use and how to run it (ToDo 4)
 ```
 

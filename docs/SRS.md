@@ -92,7 +92,7 @@ A laptop with Python, on the car's WiFi network; the car's camera stream; a smar
 
 | ID | Requirement | Priority | Source | Use case | Verified by |
 |---|---|---|---|---|---|
-| REQ-17 | The system shall drive a simulated FPV car with the same control pipeline. | Must | Assignment 2b, ToDo 4, 5 | UC-04 | |
+| REQ-17 | The system shall drive a simulated FPV car with the same control pipeline. | Must | Assignment 2b, ToDo 4, 5 | UC-04 | tests/test_sim_link.py (link only; see SIMULATOR.md §7) |
 | REQ-18 | The system shall report, per run in simulation or on the car, whether a full lap was completed in under 60 s without leaving the lines, plus lap time and laps per minute. | Must | Assignment ToDo 7, Haim | UC-04 | |
 | REQ-25 | The system shall report, per run on a labelled recorded video, the detection accuracy defined in REQ-04. | Must | Assignment ToDo 7 | UC-04 | |
 

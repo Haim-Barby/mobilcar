@@ -118,6 +118,27 @@ class CarConfig:
 
 
 @dataclass
+class SimConfig:
+    """Donkey Car Simulator (REQ-17). Camera numbers are a first guess: match
+    them to the real car's camera (low, wide) on a course video frame."""
+    host: str = "127.0.0.1"
+    port: int = 9091
+    scene: str = "generated_road"   # a new random road on every load (unseen-track tests)
+    exe_path: str = ""              # path to donkey_sim; "" = start the simulator yourself
+    connect_timeout_s: float = 60.0  # wait this long for the simulator to answer
+    frame_timeout_s: float = 2.0    # no frame for this long = stream "dropped" (REQ-24)
+    img_w: int = 640                # camera image size sent by the sim (= pipeline size)
+    img_h: int = 360
+    fov: float = 0                  # camera field of view, degrees (0 = sim default) - TUNE
+    cam_offset_y: float = 0.0       # camera height offset (up / down) - TUNE (real camera is low)
+    cam_offset_z: float = 0.0       # camera forward / back offset
+    cam_rot_x: float = 0.0          # camera tilt, degrees - TUNE
+    steering_sign: float = 1.0      # +1: Wheel > 50 % turns right in the sim
+    throttle_max: float = 0.3       # sim throttle at Speed 100 % (sim throttle is 0..1)
+    min_lap_s: float = 3.0          # ignore start-line contacts closer than this (not a lap)
+
+
+@dataclass
 class OverlayConfig:
     show_birdseye: bool = True    # small top-down debug view in the corner
 
@@ -129,6 +150,7 @@ class Config:
     detector: DetectorConfig = field(default_factory=DetectorConfig)
     controller: ControllerConfig = field(default_factory=ControllerConfig)
     car: CarConfig = field(default_factory=CarConfig)
+    sim: SimConfig = field(default_factory=SimConfig)
     overlay: OverlayConfig = field(default_factory=OverlayConfig)
 
     def to_dict(self) -> dict:

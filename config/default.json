@@ -79,6 +79,23 @@
     "throttle_stop_byte": 128,
     "throttle_max_byte": 150
   },
+  "sim": {
+    "host": "127.0.0.1",
+    "port": 9091,
+    "scene": "generated_road",
+    "exe_path": "",
+    "connect_timeout_s": 60.0,
+    "frame_timeout_s": 2.0,
+    "img_w": 640,
+    "img_h": 360,
+    "fov": 0,
+    "cam_offset_y": 0.0,
+    "cam_offset_z": 0.0,
+    "cam_rot_x": 0.0,
+    "steering_sign": 1.0,
+    "throttle_max": 0.3,
+    "min_lap_s": 3.0
+  },
   "overlay": {
     "show_birdseye": true
   }

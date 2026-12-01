@@ -181,9 +181,11 @@ class FrameReader(threading.Thread):
     original.mp4 (only when recording) and keeps the newest crop for the
     pipeline. Reconnects when the stream drops (REQ-24)."""
 
-    def __init__(self, url: str, cfg: Config, rec: Recorder, pipe: "LanePipeline", on_frame=None):
+    def __init__(self, url: str, cfg: Config, rec: Recorder, pipe: "LanePipeline", on_frame=None,
+                 opener=None):
         super().__init__(daemon=True)
         self.url, self.cfg, self.rec, self.pipe, self.on_frame = url, cfg, rec, pipe, on_frame
+        self.opener = opener or (lambda url: cv2.VideoCapture(url))   # sim: SimCapture
         self.lock = threading.Lock()
         self.latest: tuple[int, float, Cropped] | None = None
         self.pending: list[tuple[int, float, Cropped]] = []   # frames not yet logged / drawn
@@ -195,7 +197,7 @@ class FrameReader(threading.Thread):
 
     def run(self) -> None:
         while self.running:
-            cap = cv2.VideoCapture(self.url)
+            cap = self.opener(self.url)
             cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
             if not cap.isOpened():
                 print(f"Cannot open {self.url} - retrying (is the laptop on the car's WiFi?)")
@@ -237,24 +239,26 @@ class FrameReader(threading.Thread):
 
 
 def run_live(url: str, cfg: Config, out_base: str = "outputs", drive: bool = False,
-             show: bool = True, seconds: float | None = None, record: bool = False) -> Path:
+             show: bool = True, seconds: float | None = None, record: bool = False,
+             opener=None, link=None, run_dir: Path | None = None) -> Path:
     """Run on the car's RTSP stream. UDP commands are sent ONLY if drive=True.
     commands.csv is always written; original.mp4 / overlay.mp4 only if record.
     When recording, overlay.mp4 gets a frame for EVERY camera frame (a frame
     that was not processed gets the previous result drawn on it), so both
     videos and the CSV have the same frames, saved at the measured stream fps."""
-    run_dir = make_run_dir(out_base)
+    run_dir = run_dir or make_run_dir(out_base)
     rec = Recorder(run_dir, cfg.video.live_fps, save_original=record, save_overlay=record)
-    link = None
-    if drive:
+    if link is None and drive:
         from .car_link import CarLink
         link = CarLink(cfg.car)
+    if link is not None:
         link.start()
-        print("DRIVE MODE: sending commands to the car. Press q / Ctrl+C to stop.")
+        print("DRIVE MODE: sending commands. Press q / Ctrl+C to stop.")
     else:
         print("Watch-only mode: no commands are sent (add --drive to drive).")
     pipe = LanePipeline(cfg)
-    reader = FrameReader(url, cfg, rec, pipe, on_frame=link.frame_received if link else None)
+    reader = FrameReader(url, cfg, rec, pipe, on_frame=link.frame_received if link else None,
+                         opener=opener)
     reader.start()
     wheel, speed = 50.0, 0.0
     t_start = time.monotonic()
@@ -297,4 +301,57 @@ def run_live(url: str, cfg: Config, out_base: str = "outputs", drive: bool = Fal
         if show:
             cv2.destroyAllWindows()
     print(f"Run saved to {run_dir}")
+    return run_dir
+
+
+# ------------------------------------------------------------------ simulator
+def run_sim(cfg: Config, scene: str | None = None, out_base: str = "outputs", show: bool = True,
+            seconds: float | None = None, record: bool = False) -> Path:
+    """Drive the Donkey Car Simulator (REQ-17) with exactly the live pipeline:
+    the same FrameReader, LanePipeline, heartbeat and watchdog as on the car.
+    Adds sim_telemetry.csv (cte, speed, hit, laps per frame) and
+    sim_summary.json (laps, lap times) for the benchmark (REQ-18)."""
+    import csv
+    import json
+    from .sim_link import SimCapture, SimLink, SimSession
+
+    session = SimSession(cfg.sim, scene)
+    print(f"Connecting to the simulator at {cfg.sim.host}:{cfg.sim.port}, scene '{session.scene}' ...")
+    session.start()
+    run_dir = make_run_dir(out_base)
+    link = SimLink(cfg.car, session)
+    try:
+        run_live(f"sim://{session.scene}", cfg, out_base, show=show, seconds=seconds, record=record,
+                 opener=lambda url: SimCapture(session), link=link, run_dir=run_dir)
+    finally:
+        session.close()
+    s = session.state
+    with open(run_dir / "commands.csv", encoding="utf-8") as f:
+        n_rows = max(0, sum(1 for _ in f) - 1)
+    log = s.log[:n_rows]     # frames read after the loop ended have no command row
+    t0 = log[0][0] if log else 0.0
+    with open(run_dir / "sim_telemetry.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["time", "sim_time", "sim_frame", "cte", "speed", "hit", "laps"])
+        for wall, st, fid, cte, speed, hit, laps in log:
+            w.writerow([f"{wall - t0:.3f}", f"{st:.3f}", fid, f"{cte:.4f}", f"{speed:.4f}", hit, laps])
+    ctes = [abs(row[3]) for row in log]
+    # real-time factor: simulator seconds per wall-clock second. About 1.0 means
+    # the simulator runs in real time on this computer; much less means the
+    # computer is too slow to render it, and the timing does not match the car.
+    rtf = None
+    if len(log) >= 2 and log[-1][0] > log[0][0]:
+        rtf = round((log[-1][1] - log[0][1]) / (log[-1][0] - log[0][0]), 3)
+    summary = {"scene": session.scene, "frames": len(log), "real_time_factor": rtf, "laps": s.laps,
+               "lap_times_s": [round(t, 2) for t in s.lap_times],
+               "best_lap_s": round(min(s.lap_times), 2) if s.lap_times else None,
+               "max_abs_cte": round(max(ctes), 3) if ctes else None,
+               "mean_abs_cte": round(sum(ctes) / len(ctes), 3) if ctes else None,
+               "hits": sorted({row[5] for row in log} - {"none"})}
+    (run_dir / "sim_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    print(f"Simulator: {summary['laps']} laps, lap times {summary['lap_times_s']} s, "
+          f"real-time factor {rtf}")
+    if rtf is not None and rtf < 0.8:
+        print("WARNING: the simulator runs slower than real time on this computer "
+              "(GPU needed); timing does not match the real car.")
     return run_dir

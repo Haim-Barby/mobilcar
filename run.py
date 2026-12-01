@@ -6,6 +6,8 @@ Examples:
   python run.py --rtsp                              # live, watch only (no driving)
   python run.py --rtsp --drive                      # live, DRIVES THE CAR
   python run.py --rtsp --drive --record             # same, and save the videos (demo)
+  python run.py --sim                               # drive the Donkey Car Simulator
+  python run.py --sim mini_monaco --seconds 60      # another scene, one minute
 """
 
 import argparse
@@ -25,16 +27,18 @@ def main() -> None:
     src.add_argument("--image", help="single image file (offline)")
     src.add_argument("--rtsp", nargs="?", const="", metavar="URL",
                      help="live RTSP stream (default: the car's URL from the config)")
+    src.add_argument("--sim", nargs="?", const="", metavar="SCENE",
+                     help="drive the Donkey Car Simulator (default scene from the config)")
     ap.add_argument("--drive", action="store_true", help="live only: really send commands to the car")
     ap.add_argument("--config", help="config JSON (default: config/default.json)")
     ap.add_argument("--out", default="outputs", help="output folder (default: outputs)")
     ap.add_argument("--show", action="store_true", help="show the overlay window while running a video")
     ap.add_argument("--record", action="store_true",
                     help="also save original.mp4 and overlay.mp4 (e.g. the final demo); commands.csv is always saved")
-    ap.add_argument("--no-window", action="store_true", help="live only: do not open a window")
+    ap.add_argument("--no-window", action="store_true", help="live / sim only: do not open a window")
     ap.add_argument("--every", type=int, default=1, help="video only: process every N-th frame")
     ap.add_argument("--max-frames", type=int, help="video only: stop after N frames")
-    ap.add_argument("--seconds", type=float, help="live only: stop after N seconds")
+    ap.add_argument("--seconds", type=float, help="live / sim only: stop after N seconds")
     ap.add_argument("--crop", help="image only: x0,y0,x1,y1 crop in pixels")
     args = ap.parse_args()
 
@@ -51,6 +55,9 @@ def main() -> None:
         out, res = pipeline.run_image(args.image, cfg, str(Path(args.out) / (Path(args.image).stem + "_overlay.png")), crop)
         c = res.command
         print(f"{out}: cue={res.detection.source} Wheel={round(c.wheel)}% Speed={round(c.speed)}%")
+    elif args.sim is not None:
+        pipeline.run_sim(cfg, args.sim or None, args.out, show=not args.no_window,
+                         seconds=args.seconds, record=args.record)
     else:
         url = args.rtsp or cfg.video.rtsp_url
         pipeline.run_live(url, cfg, args.out, drive=args.drive, show=not args.no_window,

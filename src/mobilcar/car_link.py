@@ -82,7 +82,8 @@ class CarLink:
         self.send_now()   # send at once (low delay, NFR-03); heartbeat keeps repeating it
 
     # --- sending ---
-    def current_bytes(self) -> tuple[int, int]:
+    def current_command(self) -> tuple[float, float]:
+        """(Wheel, Speed) to send now, after the REQ-23 watchdog."""
         with self._lock:
             wheel, speed, last_cmd = self.wheel, self.speed, self.last_command_time
         now = self.clock()
@@ -90,11 +91,20 @@ class CarLink:
             speed = 0.0                                   # REQ-23: no camera frame
         if now - last_cmd > self.cfg.watchdog_s:
             speed = 0.0                                   # REQ-23: control loop stuck
+        return wheel, speed
+
+    def current_bytes(self) -> tuple[int, int]:
+        wheel, speed = self.current_command()
         return wheel_to_byte(self.cfg, wheel), speed_to_byte(self.cfg, speed)
 
     def send_now(self) -> None:
-        steering, throttle = self.current_bytes()
-        self.sock.sendto(build_packet(steering, throttle), (self.cfg.ip, self.cfg.port))
+        wheel, speed = self.current_command()
+        self._send(wheel, speed)
+
+    def _send(self, wheel: float, speed: float) -> None:
+        """Send one command to the car (the simulator link overrides this)."""
+        packet = build_packet(wheel_to_byte(self.cfg, wheel), speed_to_byte(self.cfg, speed))
+        self.sock.sendto(packet, (self.cfg.ip, self.cfg.port))
 
     def _heartbeat(self) -> None:
         period = 1.0 / self.cfg.send_rate_hz
@@ -112,8 +122,10 @@ class CarLink:
         self._running = False
         if self._thread is not None:
             self._thread.join(timeout=1.0)
-        packet = build_packet(wheel_to_byte(self.cfg, 50), self.cfg.throttle_stop_byte)
         for _ in range(10):
-            self.sock.sendto(packet, (self.cfg.ip, self.cfg.port))
+            self._send(50.0, 0.0)
             time.sleep(0.05)
+        self.close()
+
+    def close(self) -> None:
         self.sock.close()
