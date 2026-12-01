@@ -7,6 +7,8 @@ REQ-10 line lost -> Speed = 50% of the Speed at the moment it was lost.
 REQ-22 line lost -> keep the last Wheel (last known direction).
 REQ-11 line lost longer than timeout -> Speed 0,
        timeout = 0.5 s x (50 / Speed) clamped to 0.25..1.0 s, 1.0 s when Speed = 0.
+REQ-26 after such a stop, drive again only after resume_frames consecutive
+       frames with a confident cue (center line or both edge lines).
 
 v0.2 (Haim's review):
 - NEAR zone (bottom of the bird's-eye view) -> steering (Pure Pursuit).
@@ -28,7 +30,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from .config import ControllerConfig
-from .lane_detector import Detection
+from .lane_detector import CENTER, EDGES, Detection
 
 TRACKING, LOST, STOPPED = "tracking", "lost", "stopped"
 STRAIGHT, CURVE_LEFT, CURVE_RIGHT = "STRAIGHT", "CURVE L", "CURVE R"
@@ -100,6 +102,8 @@ class Controller:
         self.lost_since: float | None = None
         self.lost_ref_speed = 0.0
         self.curve_ema: float | None = None
+        self.stopped = False        # REQ-11 stop happened; cleared by REQ-26
+        self.good_frames = 0        # consecutive confident frames while stopped
 
     # ---------------------------------------------------------- far zone
     def plan_ahead(self, det: Detection) -> Plan:
@@ -204,6 +208,17 @@ class Controller:
         dt = 0.0 if self.prev_t is None else t - self.prev_t
         self.prev_t = t
 
+        if det.found and self.stopped:
+            # REQ-26: count consecutive confident frames before driving again
+            self.good_frames = self.good_frames + 1 if det.source in (CENTER, EDGES) else 0
+            if self.good_frames < self.cfg.resume_frames:
+                plan = self.plan_ahead(det)
+                target = self.target_path(det, plan)
+                wheel, look = self.pure_pursuit_wheel(target, dt)   # shown, not driven
+                self.last_speed = 0.0
+                return Command(wheel, 0.0, STOPPED, look, plan, target)
+            self.stopped, self.good_frames = False, 0           # resume: Speed ramps up from 0
+
         if det.found:
             plan = self.plan_ahead(det)
             target = self.target_path(det, plan)
@@ -216,12 +231,14 @@ class Controller:
 
         # ---- no lane cue ----
         self.prev_offset = None
+        self.good_frames = 0
         if self.lost_since is None:
             self.lost_since = t
             self.lost_ref_speed = self.last_speed      # last Speed sent before the loss
         timeout = lost_timeout(self.cfg, self.lost_ref_speed)
-        if t - self.lost_since > timeout:
+        if self.stopped or t - self.lost_since > timeout:
             speed, state = 0.0, STOPPED                # REQ-11
+            self.stopped = True
         else:
             speed, state = self.lost_ref_speed * self.cfg.lost_speed_factor, LOST  # REQ-10
         wheel = self.last_wheel                        # REQ-22

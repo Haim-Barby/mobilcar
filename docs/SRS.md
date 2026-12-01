@@ -76,6 +76,7 @@ A laptop with Python, on the car's WiFi network; the car's camera stream; a smar
 | REQ-10 | When no lane cue is detected, the system shall reduce Speed to 50% of its current value. | Must | Haim | UC-01 | |
 | REQ-22 | When no lane cue is detected, the system shall keep steering toward the last known lane direction. | Must | Haim | UC-01 | |
 | REQ-11 | When no lane cue is detected for longer than a speed-dependent timeout, timeout = 0.5 s × (50 / Speed), clamped to 0.25–1.0 s, the system shall stop the car. Speed is the last Speed sent; when it is 0 the timeout is 1.0 s. | Must | Haim | UC-01 | |
+| REQ-26 | After a stop under REQ-11, the system shall send forward Speed again only after 5 consecutive processed frames in which the center line or both edge lines are detected. | Must | Review, safety | UC-01 | |
 
 **Overlay and recording**
 

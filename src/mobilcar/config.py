@@ -100,6 +100,8 @@ class ControllerConfig:
     lost_timeout_ref_speed: float = 50
     lost_timeout_min_s: float = 0.25
     lost_timeout_max_s: float = 1.0
+    resume_frames: int = 5           # REQ-26: after a stop, this many frames in a row with the
+                                     # center line or both edges before driving again
 
 
 @dataclass

@@ -104,7 +104,7 @@ src/mobilcar/
   roi.py                   fixed crop, trapezoid ROI, horizon, bird's-eye warp (REQ-03)
   lane_detector.py         center line / edge lines detection (REQ-04..06)
   controller.py            far zone speed plan, inner-line hug, Pure Pursuit + PD,
-                           line-lost logic (REQ-07, 08, 10, 11, 22)
+                           line-lost logic (REQ-07, 08, 10, 11, 22, 26)
   overlay.py               full lane / center line, Ahead, Wheel / Speed (REQ-12, 13)
   recorder.py              overlay video, original video, CSV (REQ-14..16)
   car_link.py              UDP packets to the car + 300 ms watchdog (REQ-09, 23)

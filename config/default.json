@@ -66,7 +66,8 @@
     "lost_timeout_base_s": 0.5,
     "lost_timeout_ref_speed": 50,
     "lost_timeout_min_s": 0.25,
-    "lost_timeout_max_s": 1.0
+    "lost_timeout_max_s": 1.0,
+    "resume_frames": 5
   },
   "car": {
     "ip": "172.16.11.1",

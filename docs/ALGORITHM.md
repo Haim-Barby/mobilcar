@@ -236,7 +236,15 @@ When the detector has no cue (state `lost`):
 - **REQ-11:** after `timeout = 0.5 s x (50 / Speed)`, clamped to 0.25..1.0 s
   (1.0 s if Speed was 0), Speed = 0 (state `stopped`). "Speed" is the last Speed
   sent before the loss.
-- When the line is found again the car continues (state `tracking`).
+- A short loss (no stop yet): when the line is found again the car continues
+  at once (state `tracking`).
+- **REQ-26 (v0.4):** after a stop, the car stays stopped until
+  `resume_frames` (5) processed frames **in a row** show the center line or
+  both edge lines. A frame with only one edge line, or no cue, restarts the
+  count. While waiting the lane and the Wheel are still computed and drawn,
+  but Speed stays 0 (state `stopped`); on resume Speed ramps up from 0. This
+  stops a single wrong detection (a white mark on the floor) from starting
+  the car.
 
 | Speed before loss | 25% | 40% | 50% | 100% |
 |---|---|---|---|---|
@@ -294,6 +302,7 @@ Speed 0..100 → 0x80..`throttle_max_byte` (0x96 by default, **tune on the car**
 | detector.half_lane_px | 140 | center-to-edge distance for REQ-06 (bird px) |
 | detector.smoothing | 0.5 | weight of the previous path |
 | detector.memory_frames | 3 | frames to bridge a dash gap |
+| controller.resume_frames | 5 | REQ-26: frames in a row with the center line or both edges before driving again after a stop |
 | controller.lookahead_near_frac | 0.30 | **Pure Pursuit lookahead** (near zone, main steering knob) |
 | controller.wheelbase_px / steer_gain / max_steer_deg | 80 / 1.0 / 30 | steering scale |
 | controller.kp_offset / kd_offset | 0.10 / 0.02 | PD term on the lateral offset |
