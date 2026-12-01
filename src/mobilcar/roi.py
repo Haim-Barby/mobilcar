@@ -73,6 +73,15 @@ def move_trapezoid_to_vp(cfg: RoiConfig, vx: float, vy: float) -> None:
     cfg.bottom_right_x = vx + (cfg.bottom_y - vy) * dr
 
 
+def widen_trapezoid(cfg: RoiConfig, k: float) -> None:
+    """Widen the trapezoid (in place) by k around its vanishing point: the
+    bird's-eye view then covers k times more ground to the sides, so a lane
+    that is k times wider (in bird's-eye px) comes out at the usual width."""
+    vx, _ = trapezoid_vp(cfg)
+    for name in ("top_left_x", "top_right_x", "bottom_left_x", "bottom_right_x"):
+        setattr(cfg, name, vx + (getattr(cfg, name) - vx) * k)
+
+
 def crop_row(cfg: RoiConfig, frame_height: int) -> int:
     """First row kept by the fixed crop: crop_margin_px above the trapezoid top
     (0 = no crop, when crop_enabled is false). One more row is kept if needed

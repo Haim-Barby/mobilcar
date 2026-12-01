@@ -190,7 +190,7 @@ class LaneDetector:
             white[: self.visible_top] = 0
             edge[: self.visible_top] = 0
 
-        if not self.is_dark_road(bird_bgr):
+        if c.road_check and not self.is_dark_road(bird_bgr):
             # Not a dark road in front of us (e.g. a light floor): do not trust any line.
             return self._no_cue(white, edge)
 
@@ -256,7 +256,15 @@ class LaneDetector:
                 support = int(center_blob.ys.min())
         if solids:
             y_ref = 0.85 * self.h
-            center_ref = self.expected_x(y_ref) if new_poly is None else float(np.polyval(new_poly, y_ref))
+            if new_poly is not None:                        # dashes seen: sides from the center line
+                center_ref = float(np.polyval(new_poly, y_ref))
+            elif c.edge_side_from_car:
+                # v0.6: no dashes: a line to the right of the CAR is the right edge
+                # (while the car is on the road). The previous estimate drifts,
+                # and a single edge line was then given the wrong side.
+                center_ref = self.w / 2.0
+            else:
+                center_ref = self.expected_x(y_ref)
             left_best = right_best = None
             for b in solids:
                 p = fit_path(b.xs, b.ys, self.h)

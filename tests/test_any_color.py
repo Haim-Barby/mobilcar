@@ -130,3 +130,18 @@ def test_sim_settings_do_not_change_the_car_defaults(cfg):
     assert cfg.controller.start_creep_speed == cfg.sim.start_creep_speed > 0
     assert cfg.detector.white_v_min == cfg.sim.paint_v_min and cfg.roi.horizon_adaptive
     assert load_config().detector.white_v_min == car.detector.white_v_min   # a fresh config is untouched
+
+
+def test_single_edge_side_is_taken_from_the_car(cfg):
+    """v0.6: with no dashes, an edge line to the RIGHT of the car is the right
+    edge, even when the previous center estimate drifted to the right of it
+    (it used to be called the left edge, and the 'center' landed off the road)."""
+    from mobilcar.lane_detector import LaneDetector
+    det = LaneDetector(cfg.detector, cfg.roi.bird_width, cfg.roi.bird_height)
+    w, h = cfg.roi.bird_width, cfg.roi.bird_height
+    bird = bird_road(cfg, center=False, left=False, right=True, shift=-40.0)   # right edge at x ~ 260
+    det.prev_poly = np.array([0.0, 0.0, w / 2.0 + 120])     # stale estimate, right of that edge
+    det.missed = 0
+    d = det.detect(bird)
+    assert d.source == ONE_EDGE and d.right_poly is not None and d.left_poly is None
+    assert float(np.polyval(d.poly, h - 1)) < float(np.polyval(d.right_poly, h - 1))   # center left of it

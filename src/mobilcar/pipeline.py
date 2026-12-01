@@ -309,12 +309,14 @@ def apply_sim_settings(cfg: Config) -> None:
     """The settings that differ in the simulator, in ONE place (see SimConfig):
     its camera (horizon at another row), its paint (white after the recolor)
     and its start (on the start line). The car's settings are not touched."""
-    from .roi import move_trapezoid_to_vp
+    from .roi import move_trapezoid_to_vp, widen_trapezoid
     s = cfg.sim
     cfg.roi.horizon_adaptive = s.adaptive_horizon          # grey / tan asphalt is not the mat
     move_trapezoid_to_vp(cfg.roi, s.vp_x, s.vp_y)          # the sim camera's vanishing point
+    widen_trapezoid(cfg.roi, s.lane_scale)                 # a sim lane is wider: same px as the mat
     cfg.detector.white_v_min = s.paint_v_min               # sim paint is V >= 220
     cfg.detector.center_any_color = not s.white_only
+    cfg.detector.road_check = s.road_check                 # the sim road is not the dark mat
     cfg.controller.start_creep_speed = s.start_creep_speed  # the sim starts on the start line
     cfg.controller.start_creep_s = s.start_creep_s
 

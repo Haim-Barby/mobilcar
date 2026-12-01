@@ -55,6 +55,7 @@ class RoiConfig:
 
 @dataclass
 class DetectorConfig:
+    road_check: bool = True      # reject a light floor (not the dark mat) - the simulator turns it off
     road_v_max: int = 105        # the ROI is "road" if its median brightness is at most this ...
     road_check_frac: float = 0.2  # check only the nearest 20% of the bird's-eye view
     road_s_min: int = 50         # ... or its median saturation (blue mat) is at least this
@@ -74,6 +75,8 @@ class DetectorConfig:
     solid_min_length_px: float = 170    # a solid edge line is longer than this (bird's-eye pixels)
     center_gate_px: int = 60     # dashes farther than this from the expected center are ignored
     solid_center: bool = True    # v0.5: a solid line where the center is expected is the center line
+    edge_side_from_car: bool = True  # v0.6: with no dashes, an edge's side (left / right) is taken
+                                     # relative to the car, not to the previous center estimate
     half_lane_px: int = 140      # REQ-06: distance edge line -> center line, bird's-eye pixels
     smoothing: float = 0.5       # 0 = no smoothing, 0.9 = very smooth (uses previous frames)
     memory_frames: int = 3       # reuse the previous path for this many frames in a dash gap
@@ -148,20 +151,24 @@ class SimConfig:
     cam_offset_z: float = 1.0       # forward, past the front bumper (lower = car body in view)
     cam_rot_x: float = -8.0         # tilted up, so the horizon is about half way like the car's
     steering_sign: float = 1.0      # +1: Wheel > 50 % turns right in the sim
-    steering_scale: float = 0.4     # sim steering at Wheel 0 / 100 %: the sim car turns much sharper
-                                    # than the real one (1.0 swung full left / full right) - TUNE
-    throttle_max: float = 0.25      # sim throttle at Speed 100 % (sim throttle is 0..1)
+    steering_scale: float = 0.6     # sim steering at Wheel 0 / 100 % - TUNE (best so far, see
+                                    # SIMULATOR.md 4.6: 0.4 cannot turn in curves, 1.0 swings)
+    throttle_max: float = 0.15      # sim throttle at Speed 100 % (sim throttle is 0..1) - TUNE
     min_lap_s: float = 3.0          # ignore start-line contacts closer than this (not a lap)
     recolor_yellow: bool = True     # yellow road paint -> white before the pipeline (the mat's
                                     # lines are white; the simulator's center lines are yellow)
     dash_center: bool = True        # also cut the (yellow, solid) center line into dashes, like the
                                     # mat's: a solid center line is mistaken for an edge line
     adaptive_horizon: bool = True   # sim runs set roi.horizon_adaptive (grey asphalt is not the mat)
+    road_check: bool = False        # sim runs set detector.road_check: the sim road is not the dark
+                                    # mat (tan, grey or pinkish; generated_track changes it per load)
     paint_v_min: int = 210          # sim runs set detector.white_v_min: all sim paint is white
     white_only: bool = True         # (V >= 220) after the recolor; sunlit patches between tree
                                     # shadows are "brighter than around" but less bright
     start_creep_speed: float = 20.0  # sim runs set controller.start_creep_speed / _s
     start_creep_s: float = 3.0
+    lane_scale: float = 3.3         # a sim lane is 3.3x wider in the bird's-eye view than the mat's
+                                    # (460 vs 140 px, generated_track); sim runs widen the trapezoid
     vp_x: float = 0.508             # vanishing point of a straight road in the sim camera (fraction of
     vp_y: float = 0.538             # width / height), measured on waveshare; sim runs move the
                                     # trapezoid to it (the car camera's is 0.5 / 0.514)

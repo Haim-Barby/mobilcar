@@ -1,7 +1,24 @@
-# mobilcar — Lane-following algorithm v0.5
+# mobilcar — Lane-following algorithm v0.6
 
-Version 0.5, 2026-12-01 (any-color center line). Version 0.4, 2026-12-01 (fixed crop, safety). Version 0.3, 2026-12-01 (road crop).
+Version 0.6, 2026-12-01 (edge side from the car). Version 0.5, 2026-12-01 (any-color center line). Version 0.4, 2026-12-01 (fixed crop, safety). Version 0.3, 2026-12-01 (road crop).
 Version 0.2, 2026-11-30. Traces to [SRS v0.2](SRS.md).
+
+## v0.6 — the side of a single edge line (what changed from v0.5)
+With no dashes in view, a solid line's side (left / right edge) used to be
+taken relative to the previous center estimate. When that estimate drifted, a
+single edge line was given the wrong side and the "center" was put off the
+road (course 2026110811243200 f215-260 in v0.4; the simulator, often). Now it
+is taken relative to the **car** (bird's-eye center): while the car is on the
+road, a line to its right is the right edge (`detector.edge_side_from_car`).
+With dashes in view nothing changes.
+
+| Video | center v0.5 → v0.6 | lost v0.5 → v0.6 | stopped frames v0.5 → v0.6 |
+|---|---|---|---|
+| 2026110811243200 | 88.8% → **91.0%** | 2.2% → 0.3% | 11 → **0** |
+| 2026110811270800 | 91.6% → **94.7%** | 0.4% → 0.4% | 0 → 0 |
+
+Checked by eye on f222, f230, f241: the center estimate is on the dark road
+beyond the grass island's edge, not on the grass.
 
 ## v0.5 — center line by contrast, any color (what changed from v0.4)
 Haim's review: the detector must also see a center line that is not white

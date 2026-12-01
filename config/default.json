@@ -26,6 +26,7 @@
     "crop_margin_px": 12
   },
   "detector": {
+    "road_check": true,
     "road_v_max": 105,
     "road_check_frac": 0.2,
     "road_s_min": 50,
@@ -44,6 +45,7 @@
     "solid_min_length_px": 170,
     "center_gate_px": 60,
     "solid_center": true,
+    "edge_side_from_car": true,
     "half_lane_px": 140,
     "smoothing": 0.5,
     "memory_frames": 3
@@ -100,7 +102,7 @@
     "cam_offset_z": 1.0,
     "cam_rot_x": -8.0,
     "steering_sign": 1.0,
-    "throttle_max": 0.25,
+    "throttle_max": 0.15,
     "min_lap_s": 3.0,
     "recolor_yellow": true,
     "adaptive_horizon": true,
@@ -109,10 +111,12 @@
     "quality_args": "-screen-quality Fastest",
     "start_creep_speed": 20.0,
     "start_creep_s": 3.0,
-    "steering_scale": 0.4,
+    "steering_scale": 0.6,
     "dash_center": true,
     "paint_v_min": 210,
-    "white_only": true
+    "white_only": true,
+    "lane_scale": 3.3,
+    "road_check": false
   },
   "overlay": {
     "show_birdseye": true

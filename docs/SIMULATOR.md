@@ -135,11 +135,29 @@ are unchanged (course videos still 88.8% / 91.6% center).
 Rendering: `-screen-quality Fastest` and a 320×180 camera image give 2.3 fps
 instead of 0.33 on the CPU-only build machine (`sim.quality_args`, `img_w/h`).
 
-**Status: no full lap yet** on `generated_track`. Longest run 358 frames
-(18 s); the car drifts left past the center line and leaves the road. Open
-cause (being worked on): one sim lane is wider than the whole bird's-eye view
-(more than 2 x `half_lane_px`), so when only one edge line is visible the
-center is placed far too close to it.
+### 4.6 More bugs fixed, and the status (2026-12-01, later)
+
+| # | Bug | Fix |
+|---|---|---|
+| 6 | One sim lane is ~460 px in the bird's-eye view (the mat's: 140): one edge line put the center far too close to it, and both edges were never in view | `widen_trapezoid` by `sim.lane_scale` 3.3: the lane comes out at the mat's width |
+| 7 | A single edge line got the wrong side when the previous estimate drifted | `detector.edge_side_from_car` (also on the car, see ALGORITHM v0.6: the course got better) |
+| 8 | `generated_track` changes its road texture per load (tan, grey, pinkish); a light road failed the dark-mat check and nothing was detected | `sim.road_check` false (the car keeps the check) |
+
+Closed-loop runs on `generated_track` after these fixes (first frame where
+|cte| > 3, i.e. off the road):
+
+| steering_scale / throttle_max | on the road for | note |
+|---|---|---|
+| 0.4 / 0.25 | 112 frames (5.6 s) | straights fine (both edges, Speed ~80%); too little steering for the first sharp curve |
+| 1.0 / 0.25 | 71 frames | swings |
+| 0.7 / 0.25 | 90 frames | |
+| **0.6 / 0.15** | **149 frames (7.4 s)** | the default now |
+
+**Status: no full lap yet.** The straights are now driven correctly, centered
+between both edges; the first sharp curve is still where the car leaves the
+road. Each run is noisy (the track texture changes per load) and takes about
+10 minutes on the CPU-only build machine; on a computer with a GPU the
+simulator runs in real time.
 
 ## 5. Real time needs a fast enough computer
 The simulator advances its clock by 0.05 s per rendered frame. On a computer
