@@ -111,6 +111,9 @@ class ControllerConfig:
     lost_timeout_max_s: float = 1.0
     resume_frames: int = 5           # REQ-26: after a stop, this many frames in a row with the
                                      # center line or both edges before driving again
+    start_creep_speed: float = 0.0   # v0.6: before ANY line was seen since the start, drive straight
+    start_creep_s: float = 2.0       # at this Speed for at most this long (off for the car: 0;
+                                     # the simulator starts the car on a checkered start line)
 
 
 @dataclass
@@ -136,8 +139,8 @@ class SimConfig:
     exe_path: str = ""              # path to donkey_sim; "" = start the simulator yourself
     connect_timeout_s: float = 60.0  # wait this long for the simulator to answer
     frame_timeout_s: float = 2.0    # no frame for this long = stream "dropped" (REQ-24)
-    img_w: int = 640                # camera image size sent by the sim (= pipeline size)
-    img_h: int = 360
+    img_w: int = 320                # camera image size sent by the sim; the pipeline resizes it to
+    img_h: int = 180                # 640x360. Half size renders and transfers much faster.
     # camera matched by eye to a course frame (2026-12-01): low, wide, horizon
     # about half way. The offsets are in simulator units, from the car center.
     fov: float = 110                # camera field of view, degrees (0 = sim default)
@@ -145,11 +148,25 @@ class SimConfig:
     cam_offset_z: float = 1.0       # forward, past the front bumper (lower = car body in view)
     cam_rot_x: float = -8.0         # tilted up, so the horizon is about half way like the car's
     steering_sign: float = 1.0      # +1: Wheel > 50 % turns right in the sim
-    throttle_max: float = 0.3       # sim throttle at Speed 100 % (sim throttle is 0..1)
+    steering_scale: float = 0.4     # sim steering at Wheel 0 / 100 %: the sim car turns much sharper
+                                    # than the real one (1.0 swung full left / full right) - TUNE
+    throttle_max: float = 0.25      # sim throttle at Speed 100 % (sim throttle is 0..1)
     min_lap_s: float = 3.0          # ignore start-line contacts closer than this (not a lap)
     recolor_yellow: bool = True     # yellow road paint -> white before the pipeline (the mat's
                                     # lines are white; the simulator's center lines are yellow)
+    dash_center: bool = True        # also cut the (yellow, solid) center line into dashes, like the
+                                    # mat's: a solid center line is mistaken for an edge line
     adaptive_horizon: bool = True   # sim runs set roi.horizon_adaptive (grey asphalt is not the mat)
+    paint_v_min: int = 210          # sim runs set detector.white_v_min: all sim paint is white
+    white_only: bool = True         # (V >= 220) after the recolor; sunlit patches between tree
+                                    # shadows are "brighter than around" but less bright
+    start_creep_speed: float = 20.0  # sim runs set controller.start_creep_speed / _s
+    start_creep_s: float = 3.0
+    vp_x: float = 0.508             # vanishing point of a straight road in the sim camera (fraction of
+    vp_y: float = 0.538             # width / height), measured on waveshare; sim runs move the
+                                    # trapezoid to it (the car camera's is 0.5 / 0.514)
+    quality_args: str = "-screen-quality Fastest"   # simulator started by run.py (exe_path):
+                                    # low graphics quality = no soft shadows, 7x faster on a CPU
 
 
 @dataclass

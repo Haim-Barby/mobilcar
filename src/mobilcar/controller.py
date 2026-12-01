@@ -104,6 +104,8 @@ class Controller:
         self.curve_ema: float | None = None
         self.stopped = False        # REQ-11 stop happened; cleared by REQ-26
         self.good_frames = 0        # consecutive confident frames while stopped
+        self.t_start: float | None = None
+        self.ever_tracked = False   # a line was seen since the start (ends the start creep)
 
     # ---------------------------------------------------------- far zone
     def plan_ahead(self, det: Detection) -> Plan:
@@ -207,6 +209,16 @@ class Controller:
         """Compute the command for one processed frame at time t (seconds)."""
         dt = 0.0 if self.prev_t is None else t - self.prev_t
         self.prev_t = t
+        if self.t_start is None:
+            self.t_start = t
+        if det.found:
+            self.ever_tracked = True
+        elif (not self.ever_tracked and self.cfg.start_creep_speed > 0
+              and t - self.t_start <= self.cfg.start_creep_s):
+            # start creep: no line seen yet (e.g. parked on the start line):
+            # straight and slow, only at the start, only for start_creep_s
+            self.last_speed = self.cfg.start_creep_speed
+            return Command(50.0, self.cfg.start_creep_speed, LOST, None, None, None)
 
         if det.found and self.stopped:
             # REQ-26: count consecutive confident frames before driving again

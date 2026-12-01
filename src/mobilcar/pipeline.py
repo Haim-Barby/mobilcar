@@ -305,6 +305,20 @@ def run_live(url: str, cfg: Config, out_base: str = "outputs", drive: bool = Fal
 
 
 # ------------------------------------------------------------------ simulator
+def apply_sim_settings(cfg: Config) -> None:
+    """The settings that differ in the simulator, in ONE place (see SimConfig):
+    its camera (horizon at another row), its paint (white after the recolor)
+    and its start (on the start line). The car's settings are not touched."""
+    from .roi import move_trapezoid_to_vp
+    s = cfg.sim
+    cfg.roi.horizon_adaptive = s.adaptive_horizon          # grey / tan asphalt is not the mat
+    move_trapezoid_to_vp(cfg.roi, s.vp_x, s.vp_y)          # the sim camera's vanishing point
+    cfg.detector.white_v_min = s.paint_v_min               # sim paint is V >= 220
+    cfg.detector.center_any_color = not s.white_only
+    cfg.controller.start_creep_speed = s.start_creep_speed  # the sim starts on the start line
+    cfg.controller.start_creep_s = s.start_creep_s
+
+
 def run_sim(cfg: Config, scene: str | None = None, out_base: str = "outputs", show: bool = True,
             seconds: float | None = None, record: bool = False) -> Path:
     """Drive the Donkey Car Simulator (REQ-17) with exactly the live pipeline:
@@ -315,7 +329,7 @@ def run_sim(cfg: Config, scene: str | None = None, out_base: str = "outputs", sh
     import json
     from .sim_link import SimCapture, SimLink, SimSession
 
-    cfg.roi.horizon_adaptive = cfg.sim.adaptive_horizon     # grey asphalt (see SimConfig)
+    apply_sim_settings(cfg)
     session = SimSession(cfg.sim, scene)
     print(f"Connecting to the simulator at {cfg.sim.host}:{cfg.sim.port}, scene '{session.scene}' ...")
     session.start()

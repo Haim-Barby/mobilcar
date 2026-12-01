@@ -120,6 +120,27 @@ angle and the steering are exaggerated — the ROI has to be calibrated for the
 simulator camera (or the camera matched more closely); (b) the "is this a road"
 check (`is_dark_road`) passes on sand, so a lost road is not detected.
 
+### 4.5 Bugs found in closed loop and fixed (v0.3, 2026-12-01)
+All in simulator runs only (`pipeline.apply_sim_settings`); the car's settings
+are unchanged (course videos still 88.8% / 91.6% center).
+
+| # | Bug | Fix |
+|---|---|---|
+| 1 | The trapezoid was built around the car camera's vanishing point (row 185 of 360); the sim camera's is at row 194, so the trapezoid top was 15 rows from the horizon, the far road was hugely stretched and straight lines looked like curves -> oversteer | `move_trapezoid_to_vp`: the same trapezoid around the sim vanishing point (`sim.vp_x` 0.508, `vp_y` 0.538, measured on `waveshare`) |
+| 2 | The car starts on the checkered start line, sees no line, never moves | start creep: before ANY line was seen, 20% straight for at most 3 s (`sim.start_creep_*`; off for the car) |
+| 3 | The sim center line is solid; it was taken sometimes as the center and sometimes as an edge, two targets half a lane apart -> full left / full right swings | `recolor_yellow(dash=True)`: the yellow line is erased (inpaint) and drawn back as **white dashes**, equal length on the ground, like the mat |
+| 4 | Steering at full lock swung the car (the sim car turns sharper) | `sim.steering_scale` 0.4, `throttle_max` 0.25 |
+| 5 | Sunlit patches between tree shadows passed as paint | sim paint is V >= 220 after the recolor: `sim.paint_v_min` 210 keeps 100% of the paint and 6% of that noise |
+
+Rendering: `-screen-quality Fastest` and a 320×180 camera image give 2.3 fps
+instead of 0.33 on the CPU-only build machine (`sim.quality_args`, `img_w/h`).
+
+**Status: no full lap yet** on `generated_track`. Longest run 358 frames
+(18 s); the car drifts left past the center line and leaves the road. Open
+cause (being worked on): one sim lane is wider than the whole bird's-eye view
+(more than 2 x `half_lane_px`), so when only one edge line is visible the
+center is placed far too close to it.
+
 ## 5. Real time needs a fast enough computer
 The simulator advances its clock by 0.05 s per rendered frame. On a computer
 that renders 20 fps or more it runs in real time. On a slower one it runs in

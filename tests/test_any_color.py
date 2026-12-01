@@ -88,3 +88,45 @@ def test_course_defaults_keep_the_car_settings(cfg):
     only simulator runs turn the adaptive horizon on."""
     assert cfg.roi.horizon_adaptive is False and cfg.sim.adaptive_horizon is True
     assert cfg.detector.center_any_color is True and cfg.detector.solid_center is True
+
+
+def test_dashed_center_from_a_solid_yellow_line():
+    """dash=True: the simulator's solid yellow center line becomes white dashes
+    (equal length on the ground: longer near the car), the gaps are road."""
+    h, w = 360, 640
+    img = np.full((h, w, 3), GREY_ROAD, np.uint8)
+    img[200:, 310:330] = YELLOW_PAINT
+    out = recolor_yellow(img, dash=True, horizon_y=194.0)
+    col = out[200:, 320]
+    white = col.min(axis=1) >= 200
+    assert 0.25 < white.mean() < 0.75                         # dashes and gaps
+    runs = np.diff(np.flatnonzero(np.diff(white.astype(int)) != 0))
+    assert len(runs) >= 4 and runs[-1] > runs[0]              # longer near the car (bottom)
+    gaps = col[~white]
+    assert np.abs(gaps.astype(int) - GREY_ROAD).max() < 25    # gaps filled with road
+    assert not np.any((out[..., 0] < 80) & (out[..., 2] > 180))  # no yellow left
+
+
+def test_start_creep_only_before_any_line(cfg):
+    from mobilcar.controller import Controller
+    from mobilcar.lane_detector import Detection, LOST
+    c = cfg.controller
+    c.start_creep_speed, c.start_creep_s = 20.0, 2.0
+    ctl = Controller(c, cfg.roi.bird_width, cfg.roi.bird_height)
+    lost = Detection(LOST, None)
+    assert ctl.update(lost, 0.0).speed == 20 and ctl.update(lost, 1.9).speed == 20
+    assert ctl.update(lost, 2.5).speed < 20                   # window over: normal line-lost logic
+    ctl2 = Controller(c, cfg.roi.bird_width, cfg.roi.bird_height)
+    straight = Detection(CENTER, np.array([0.0, 0.0, cfg.roi.bird_width / 2.0]))
+    ctl2.update(straight, 0.0)
+    assert ctl2.update(lost, 0.1).speed < 20                  # a line was seen: no creep
+
+
+def test_sim_settings_do_not_change_the_car_defaults(cfg):
+    from mobilcar.pipeline import apply_sim_settings
+    car = load_config()
+    assert car.controller.start_creep_speed == 0.0            # the car never creeps by default
+    apply_sim_settings(cfg)
+    assert cfg.controller.start_creep_speed == cfg.sim.start_creep_speed > 0
+    assert cfg.detector.white_v_min == cfg.sim.paint_v_min and cfg.roi.horizon_adaptive
+    assert load_config().detector.white_v_min == car.detector.white_v_min   # a fresh config is untouched

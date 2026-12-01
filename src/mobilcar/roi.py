@@ -48,6 +48,31 @@ def road_like_adaptive(frame_bgr: np.ndarray, cfg: RoiConfig) -> np.ndarray:
     return (np.abs(v - v_ref) <= cfg.horizon_tol_v) & (np.abs(s - s_ref) <= cfg.horizon_tol_s)
 
 
+def trapezoid_vp(cfg: RoiConfig) -> tuple[float, float]:
+    """(x, y) fractions where the trapezoid's side lines meet: the vanishing
+    point of a straight road for the camera the trapezoid was set for."""
+    dl = (cfg.bottom_left_x - cfg.top_left_x) / (cfg.bottom_y - cfg.top_y)
+    dr = (cfg.bottom_right_x - cfg.top_right_x) / (cfg.bottom_y - cfg.top_y)
+    vy = cfg.top_y + (cfg.top_right_x - cfg.top_left_x) / (dl - dr)
+    return cfg.top_left_x + (vy - cfg.top_y) * dl, vy
+
+
+def move_trapezoid_to_vp(cfg: RoiConfig, vx: float, vy: float) -> None:
+    """Move the trapezoid (in place) so its sides meet at another vanishing
+    point, with the same side angles and the same gap from the vanishing point
+    to the top edge. For another camera (the simulator's) whose horizon is at
+    another row: a trapezoid top too close to the horizon stretches the far
+    road and turns straight lines into curves."""
+    dl = (cfg.bottom_left_x - cfg.top_left_x) / (cfg.bottom_y - cfg.top_y)
+    dr = (cfg.bottom_right_x - cfg.top_right_x) / (cfg.bottom_y - cfg.top_y)
+    _, old_vy = trapezoid_vp(cfg)
+    gap = cfg.top_y - old_vy
+    cfg.top_y = vy + gap
+    cfg.top_left_x, cfg.top_right_x = vx + gap * dl, vx + gap * dr
+    cfg.bottom_left_x = vx + (cfg.bottom_y - vy) * dl
+    cfg.bottom_right_x = vx + (cfg.bottom_y - vy) * dr
+
+
 def crop_row(cfg: RoiConfig, frame_height: int) -> int:
     """First row kept by the fixed crop: crop_margin_px above the trapezoid top
     (0 = no crop, when crop_enabled is false). One more row is kept if needed

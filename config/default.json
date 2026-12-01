@@ -72,7 +72,9 @@
     "lost_timeout_ref_speed": 50,
     "lost_timeout_min_s": 0.25,
     "lost_timeout_max_s": 1.0,
-    "resume_frames": 5
+    "resume_frames": 5,
+    "start_creep_speed": 0.0,
+    "start_creep_s": 2.0
   },
   "car": {
     "ip": "172.16.11.1",
@@ -91,17 +93,26 @@
     "exe_path": "",
     "connect_timeout_s": 60.0,
     "frame_timeout_s": 2.0,
-    "img_w": 640,
-    "img_h": 360,
+    "img_w": 320,
+    "img_h": 180,
     "fov": 110,
     "cam_offset_y": -0.2,
     "cam_offset_z": 1.0,
     "cam_rot_x": -8.0,
     "steering_sign": 1.0,
-    "throttle_max": 0.3,
+    "throttle_max": 0.25,
     "min_lap_s": 3.0,
     "recolor_yellow": true,
-    "adaptive_horizon": true
+    "adaptive_horizon": true,
+    "vp_x": 0.508,
+    "vp_y": 0.538,
+    "quality_args": "-screen-quality Fastest",
+    "start_creep_speed": 20.0,
+    "start_creep_s": 3.0,
+    "steering_scale": 0.4,
+    "dash_center": true,
+    "paint_v_min": 210,
+    "white_only": true
   },
   "overlay": {
     "show_birdseye": true

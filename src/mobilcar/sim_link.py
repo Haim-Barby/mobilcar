@@ -58,7 +58,7 @@ class SimState:
 def wheel_to_steering(cfg: SimConfig, wheel: float) -> float:
     """Wheel 0..100 (50 = straight, > 50 = right) -> sim steering -1..1."""
     wheel = max(0.0, min(100.0, wheel))
-    return cfg.steering_sign * (wheel - 50.0) / 50.0
+    return cfg.steering_sign * cfg.steering_scale * (wheel - 50.0) / 50.0
 
 
 def speed_to_throttle(cfg: SimConfig, speed: float) -> float:
@@ -75,18 +75,51 @@ def _fix_decimal_commas(line: str) -> str:
     return _COMMA_NUMBER.sub(r"\1\2.\3", line)
 
 
-def recolor_yellow(frame_bgr: np.ndarray) -> np.ndarray:
-    """Yellow road paint -> white, every other pixel unchanged. The simulator's
-    center lines are yellow; the mat's are white. Paint = yellow (OpenCV hue
-    12-32, saturated) AND brighter than its surroundings: yellow-green grass
-    has the same hue but is not brighter than the grass around it."""
+def yellow_paint(frame_bgr: np.ndarray) -> np.ndarray:
+    """Mask of yellow road paint: yellow (OpenCV hue 12-32, saturated) AND
+    brighter than its surroundings (yellow-green grass has the same hue but is
+    not brighter than the grass around it); isolated specks removed."""
     hsv = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2HSV)
     h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
-    local = cv2.blur(v, (31, 31)).astype(np.int16)
+    local = cv2.blur(v, (121, 121)).astype(np.int16)   # wider than the widest line (near the car)
     yellow = (h >= 12) & (h <= 32) & (s >= 90) & (v.astype(np.int16) - local >= 20)
-    # drop isolated specks (sunlit grass blades): paint lines are wider than 3 px
-    yellow = cv2.morphologyEx(yellow.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0
+    return cv2.morphologyEx(yellow.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0
+
+
+def dash_rows(height: int, horizon_y: float, period_c: float) -> np.ndarray:
+    """Rows (bool per image row) where a dash is kept. On flat ground the
+    distance ahead is about c / (row - horizon), so alternating bands of
+    c / (row - horizon) give dashes of equal length on the ground: long near
+    the car, short near the horizon, like the mat's dashed line."""
+    d = np.arange(height, dtype=float) - horizon_y
+    keep = np.zeros(height, bool)
+    ok = d > 1.0
+    keep[ok] = (np.floor(period_c / d[ok]) % 2) == 0
+    return keep
+
+
+def recolor_yellow(frame_bgr: np.ndarray, dash: bool = False, horizon_y: float | None = None,
+                   period_c: float = 700.0) -> np.ndarray:
+    """Yellow road paint -> white (the simulator's center lines are yellow;
+    the mat's are white). With dash=True the line is also cut into dashes
+    (dash_rows): the gaps are filled with the road around them (inpaint), so
+    the simulator's solid center line looks like the mat's dashed one and is
+    not mistaken for an edge line."""
+    yellow = yellow_paint(frame_bgr)
     out = frame_bgr.copy()
+    if not yellow.any():
+        return out
+    if dash:
+        h = frame_bgr.shape[0]
+        hy = horizon_y if horizon_y is not None else 0.538 * h
+        keep = dash_rows(h, hy, period_c * h / 360.0)[:, None]
+        # erase the WHOLE line first (fill it from the road around it), then
+        # draw only the dashes: filling just the gaps pulled in the yellow
+        # of the line next to them
+        line = cv2.dilate(yellow.astype(np.uint8), np.ones((5, 5), np.uint8))
+        out = cv2.inpaint(out, line, 5, cv2.INPAINT_TELEA)
+        yellow &= keep
+    v = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2HSV)[..., 2]
     out[yellow] = np.maximum(v[yellow], 220)[:, None]      # white, at least as bright
     return out
 
@@ -134,7 +167,8 @@ class SimSession:
         """Start the simulator binary (if exe_path is set), connect, load the
         scene and wait until the car is in it."""
         if self.cfg.exe_path:
-            self._proc = subprocess.Popen([self.cfg.exe_path, "--port", str(self.cfg.port)],
+            self._proc = subprocess.Popen([self.cfg.exe_path, "--port", str(self.cfg.port),
+                                           *self.cfg.quality_args.split()],
                                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         deadline = time.monotonic() + (timeout_s or self.cfg.connect_timeout_s)
         while True:
@@ -281,8 +315,9 @@ class SimCapture:
         self.last_id = fid
         s = self.session.state
         s.log.append((time.monotonic(), s.sim_time, fid, s.cte, s.speed, s.hit, s.laps))
-        if self.session.cfg.recolor_yellow:
-            frame = recolor_yellow(frame)
+        c = self.session.cfg
+        if c.recolor_yellow:
+            frame = recolor_yellow(frame, dash=c.dash_center, horizon_y=c.vp_y * frame.shape[0])
         return True, frame
 
     def release(self) -> None:

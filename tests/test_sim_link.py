@@ -111,12 +111,13 @@ def sim(cfg):
 def test_mapping_wheel_speed_to_sim(cfg):
     c = cfg.sim
     assert wheel_to_steering(c, 50) == 0.0
-    assert wheel_to_steering(c, 100) == 1.0 and wheel_to_steering(c, 0) == -1.0   # > 50 = right
+    k = c.steering_scale
+    assert wheel_to_steering(c, 100) == pytest.approx(k) and wheel_to_steering(c, 0) == pytest.approx(-k)  # > 50 = right
     assert speed_to_throttle(c, 0) == 0.0
     assert speed_to_throttle(c, 100) == pytest.approx(c.throttle_max)
     assert speed_to_throttle(c, 250) == pytest.approx(c.throttle_max)            # clamped
     c.steering_sign = -1.0
-    assert wheel_to_steering(c, 100) == -1.0
+    assert wheel_to_steering(c, 100) == pytest.approx(-k)
 
 
 def test_split_messages_handles_partial_and_comma_decimals():
@@ -135,7 +136,7 @@ def test_handshake_camera_and_frames(cfg, sim):
             if cam:
                 break
             time.sleep(0.01)
-        assert cam and cam[0]["img_w"] == "640" and cam[0]["img_h"] == "360"
+        assert cam and cam[0]["img_w"] == str(cfg.sim.img_w) and cam[0]["img_h"] == str(cfg.sim.img_h)
         assert all(not r.endswith(b"\n") for r in sim.raw)   # the real sim ignores a trailing newline
         cap = SimCapture(session)
         assert cap.isOpened()
@@ -184,7 +185,7 @@ def test_sim_link_sends_controls_and_watchdog(cfg, sim):
         link.set_command(75, 50)
         time.sleep(0.2)
         c = sim.controls()[-1]
-        assert float(c["steering"]) == pytest.approx(0.5)
+        assert float(c["steering"]) == pytest.approx(0.5 * cfg.sim.steering_scale, abs=1e-4)
         assert float(c["throttle"]) == pytest.approx(0.5 * cfg.sim.throttle_max)
         assert float(c["brake"]) == 0.0
         now[0] += 0.31                                       # REQ-23: no frame, no command
@@ -221,3 +222,17 @@ def test_no_simulator_gives_a_clear_error(cfg):
     cfg.sim.connect_timeout_s = 0.5
     with pytest.raises(ConnectionError, match="donkey_sim"):
         SimSession(cfg.sim).start()
+
+
+def test_sim_trapezoid_moves_to_the_sim_vanishing_point(cfg):
+    """Sim runs rebuild the course trapezoid around the sim camera's vanishing
+    point: same side angles, same gap to the top edge."""
+    from mobilcar.roi import move_trapezoid_to_vp, trapezoid_vp
+    vx0, vy0 = trapezoid_vp(cfg.roi)
+    assert vx0 == pytest.approx(0.5, abs=1e-3) and vy0 == pytest.approx(0.514, abs=1e-3)
+    gap = cfg.roi.top_y - vy0
+    move_trapezoid_to_vp(cfg.roi, cfg.sim.vp_x, cfg.sim.vp_y)
+    vx, vy = trapezoid_vp(cfg.roi)
+    assert vx == pytest.approx(cfg.sim.vp_x) and vy == pytest.approx(cfg.sim.vp_y)
+    assert cfg.roi.top_y - vy == pytest.approx(gap) and cfg.roi.bottom_y == 1.0
+
