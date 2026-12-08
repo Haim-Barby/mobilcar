@@ -207,3 +207,34 @@ went through the pipeline and the commands were applied.
 3. On this Mac, `real_time_factor` is 1.0. Measure it on the class laptop.
 4. Match `sim.throttle_max` to the real car's speed (Speed 100 % = ? m/s).
 5. Off-lane rule for the benchmark (REQ-18): what |cte| counts as leaving the lane.
+
+## 8. ToDo 5: control loop in the simulation — recorded lap
+
+ToDo 5: "Given a simulation video, design a control loop framework for driving
+the car in the simulation." The video below is a recorded run of our control
+loop (§1: the same lane detector, controller, heartbeat and watchdog as on the
+car) driving the Donkey Car Simulator on `warren`. The simulator's lap counter
+recorded one full lap.
+
+**Video:** [media/sim_warren_lap.mp4](media/sim_warren_lap.mp4) — the overlay
+video of the whole 60 s run (H.264, 640×360, 7.1 MB). The overlay shows the
+detected lane lines, the yellow target (lane center), "Ahead: STRAIGHT /
+CURVE", and Wheel / Speed in %. The checkered start line is in view at the
+start (about 2 s) and again when the lap is completed (about 41 s).
+
+| Run | Scene | Laps | Lap time | Max \|cte\| | Mean \|cte\| | Hits | real_time_factor |
+|---|---|---|---|---|---|---|---|
+| `outputs/run_20261201_173105` (Mac, 2026-12-01 17:31) | `warren` | 1 | 38.61 s | 0.48 | 0.079 | none | 1.0 |
+
+Source: `sim_summary.json` of that run. The lap counter goes from 0 to 1 at
+41.53 s of the recording; the lap is timed between two start-line crossings
+(§3, item 4).
+`commands.csv` of the run (Wheel / Speed per frame) is in
+[media/sim_warren_lap_commands.csv](media/sim_warren_lap_commands.csv).
+
+Reproduce (with the simulator in `sim/`, §2):
+
+```bash
+./run_sim.command warren 60            # starts the simulator, then: python run.py --sim warren --record --seconds 60
+python run.py --sim warren --seconds 60 --record
+```
