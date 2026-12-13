@@ -164,6 +164,12 @@ LAUNCHERS = {
     "demo_run/pink_board/demo2_curve_side.command": ("universal_pink_curveside", True),   # basic + curve side
     "demo_run/pink_board/demo5_left_budget.command": ("universal_pink_leftbudget", True),   # demo 2 + turn budget
     "demo_run/pink_board/demo6_turn_budget.command": ("universal_pink_turnbudget", True),   # demo 5 + whole-turn budget
+    "demo_run/white_board/demo1_universal_white.command": ("universal", True),
+    "demo_run/white_board/demo2_universal_watch.command": ("universal", False),   # watch only
+    "demo_run/white_board/demo3_unique_u_demo13.command": ("real_car_v8_uturnin", True),
+    "demo_run/white_board/demo4_unique_u_demo17.command": ("real_car_v12_mirror", True),
+    "demo_run/black_white_board/demo1_universal_black_white.command": ("universal_black_white", True),
+    "demo_run/black_yellow_board/demo1_universal_black_yellow.command": ("universal_black_yellow", True),
 }
 ARCHIVED = ("demo3_sim_generated_track", "demo5_real_car_regular", "demo6_real_car_fast", "demo7_real_car_watch",
             "demo8_real_car_turnfix", "demo10_real_car_regular", "demo11_real_car_fast", "demo12_real_car_curve",
@@ -176,11 +182,7 @@ ARCHIVED = ("demo3_sim_generated_track", "demo5_real_car_regular", "demo6_real_c
                              "demo20_real_car_norecord", "demo21_real_car_map_speed")) + tuple(
     f"old1213pm_{n}" for n in ("pink_board_demo2_pink_fliplock", "pink_board_demo3_pink_holdside",
                                "pink_board_demo4_pink_map", "pink_board_demo5_pink_topview",
-                               "pink_board_demo6_pink_paper140", "pink_board_demo7_pink_bend_veto",
-                               "white_board_demo1_universal_white", "white_board_demo2_universal_watch",
-                               "white_board_demo3_unique_u_demo13", "white_board_demo4_unique_u_demo17",
-                               "black_white_board_demo1_universal_black_white",
-                               "black_yellow_board_demo1_universal_black_yellow"))
+                               "pink_board_demo6_pink_paper140", "pink_board_demo7_pink_bend_veto"))
 
 
 def test_root_has_the_expected_launchers():
@@ -202,7 +204,7 @@ def test_launcher_config_drive_flag_and_executable(name):
 
 
 def test_watch_launcher_runs_the_universal_pipeline_without_driving():
-    text = (ROOT / "archive_demos/old1213pm_white_board_demo2_universal_watch.command").read_text()
+    text = (ROOT / "demo_run/white_board/demo2_universal_watch.command").read_text()
     assert "run_demo17.py --rtsp --record --config config/universal.json" in text and "--drive" not in text
     assert load_config(ROOT / "config" / "universal.json").stream.source == "udp"
 

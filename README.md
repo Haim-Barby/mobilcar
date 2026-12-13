@@ -139,9 +139,14 @@ older root names (history).
 | `pink_board/` | `demo1_basic_version` | `universal_pink.json` | **base version** |
 | | `demo2_curve_side` | `universal_pink_curveside.json` | base + curve side: a blind HOLD locked to one side while the curve lane saw a sharp turn the OTHER way -> lock to the curve lane's side (fixes the 21:32 spins); untested on car |
 | | `demo5_left_budget` | `universal_pink_leftbudget.json` | demo 2 + turn budget: a full-LEFT HOLD after the left U is already done (>= 1.75 full-lock s net left in 2.5 s) locks RIGHT into the hump by the sign (21:59 69.8 s, 21:32, 17:17, 17:18, 16:20); pink board, usual direction; untested on car |
+| | `demo6_turn_budget` | `universal_pink_turnbudget.json` | demo 5 + whole-turn budget, both sides, every blind frame: over 3.0 full-lock s left / 3.4 right -> lock to the other side (22:23: off board after the left U, right spins); untested on car |
 | `simulator/` | `demo1_sim_warren`, `demo2_sim_mini_monaco`, `demo3_sim_universal` | | Donkey sim x2, our sim (`tools/sim_lap.py`) |
+| `white_board/` | `demo1_universal_white`, `demo2_universal_watch` (no driving), `demo3_unique_u_demo13`, `demo4_unique_u_demo17` | `universal.json`, `real_car_v8_uturnin.json`, `real_car_v12_mirror.json` | white board, black lines (back from the archive 2026-12-13 22:54) |
+| `black_white_board/` | `demo1_universal_black_white` | `universal_black_white.json` | black road, white lines; sim only, never on the car |
+| `black_yellow_board/` | `demo1_universal_black_yellow` | `universal_black_yellow.json` | black road, yellow dashes; sim only, never on the car |
 
-All other demos (pink 2-7, white board 1-4, black/white, black/yellow) were moved to `archive_demos/old1213pm_*`;
+The other pink demos (2-7 of the afternoon) were moved to `archive_demos/old1213pm_*`; the white and black board demos were
+moved back to `demo_run/<board>/` at 22:54;
 `archive_demos/WHY_ARCHIVED_1213.md` says why each one is not the base, and describes the base version's one
 open problem (spin at the end of the left bend, before the right U by the sign).
 

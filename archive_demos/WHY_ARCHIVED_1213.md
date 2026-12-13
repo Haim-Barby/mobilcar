@@ -31,3 +31,8 @@ by the sign (the same place as the 17:17 failures):
 - the curve lane (dashes on the ground) saw the RIGHT turn the whole time: turn cue R88, e_far +0.1..+1.6 during
   the HOLD. HOLD does not use it.
 - In the good laps ASG4 happened to catch one frame of the right U (e_far +2..+5) and the mirror guard went full right.
+
+**2026-12-13 22:54:** the white board, black/white and black/yellow demos (the six `old1213pm_white_board_*`,
+`old1213pm_black_white_board_*`, `old1213pm_black_yellow_board_*` rows above) were moved back to
+`demo_run/white_board/`, `demo_run/black_white_board/`, `demo_run/black_yellow_board/` (user's request), names
+without the `old1213pm_<board>_` prefix. Their rows above are kept for the history.
