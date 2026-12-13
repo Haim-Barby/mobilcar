@@ -42,8 +42,9 @@ def main() -> None:
     ap.add_argument("--max-frames", type=int, help="video only: stop after N frames")
     ap.add_argument("--seconds", type=float, help="live / sim only: stop after N seconds")
     ap.add_argument("--crop", help="image only: x0,y0,x1,y1 crop in pixels")
-    ap.add_argument("--map-drive", type=int, choices=(18, 20, 21),
-                    help="ASG4 live map mode: 18 displays position; 20 and 21 assist driving")
+    ap.add_argument("--map-drive", type=int, choices=(18, 19, 20, 21),
+                    help="ASG4 live map mode: 18 displays position; 19 = 18 measured from the room "
+                         "(pink board), in its own thread; 20 and 21 assist driving")
     args = ap.parse_args()
 
     cfg = load_config(args.config)
@@ -51,11 +52,11 @@ def main() -> None:
         ap.error("--drive works only with --rtsp")
     if args.map_drive and (args.rtsp is None or not cfg.asg.enabled):
         ap.error("--map-drive requires --rtsp with an ASG4 profile")
-    if args.map_drive in (18, 20, 21):
+    if args.map_drive in (18, 19, 20, 21):
         from mobilcar import demo17
 
         guard = demo17.load_demo17(args.config) if args.config else None
-        if guard is None and args.map_drive == 18:
+        if guard is None and args.map_drive in (18, 19):
             ap.error("Demo 18 requires a Demo 17 config with the mirror guard enabled")
         if guard is not None:                     # demos 18/20/21 on the demo 17 config: same mirror guard
             demo17.install(guard)

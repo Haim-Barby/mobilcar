@@ -368,14 +368,18 @@ def run_live(url: str, cfg: Config, out_base: str = "outputs", drive: bool = Fal
     pipe = make_pipeline(cfg)
     mapped = None
     if map_drive is not None:
-        if map_drive not in (18, 20, 21) or not isinstance(pipe, AsgPipeline):
-            raise ValueError("Mapped driving requires an ASG4 profile and demo 18, 20 or 21.")
+        if map_drive not in (18, 19, 20, 21) or not isinstance(pipe, AsgPipeline):
+            raise ValueError("Mapped driving requires an ASG4 profile and demo 18, 19, 20 or 21.")
         from .mapped_drive import MappedDrive, map_line
 
         if map_drive == 18:
             from .demo18 import Demo18Drive
 
             mapped = Demo18Drive.for_live(pipe, accelerate=False)
+        elif map_drive == 19:                   # room map: display only, in its own thread
+            from .room_map import RoomMapDrive
+
+            mapped = RoomMapDrive.for_live(pipe, accelerate=False)
         else:
             mapped = MappedDrive.for_live(pipe, accelerate=map_drive == 21)
     run_dir = run_dir or make_run_dir(out_base)
@@ -433,7 +437,7 @@ def run_live(url: str, cfg: Config, out_base: str = "outputs", drive: bool = Fal
             idx, t, frame = latest
             prev = pipe.last                    # result in force for the skipped frames
             res = pipe.step(frame, t, render=False)
-            display_only = map_drive == 18
+            display_only = map_drive in (18, 19)
             if mapped is not None:
                 latency = pipe.latency_s()
                 if latency is not None and latency != mapped.motion.p.latency_s:
@@ -451,13 +455,16 @@ def run_live(url: str, cfg: Config, out_base: str = "outputs", drive: bool = Fal
             if link:                            # send first: lowest delay (NFR-03)
                 link.set_command(res.command.wheel, res.command.speed)
             t_cmd = time.perf_counter() if timing else 0.0
-            if display_only:
+            if map_drive == 19:                  # hand over only; the map thread does the work
+                line, tier = mapped.measure(res)
+                mapped.submit(res.frame.copy(), t, line, tier, res.command.wheel, res.command.speed)
+            elif display_only:
                 line, tier = mapped.measure(res)
                 mapped.observe(res.frame, t, line, tier)
                 mapped.issued(t, res.command.wheel, res.command.speed)
             if show or record:
                 pipe.render_result(res)  # display work follows the steering command
-                if map_drive == 18:
+                if display_only:
                     res.overlay = mapped.draw_overlay(res.overlay)
             for p_idx, p_t, p_c in pending:     # REQ-16: a row for every original frame
                 if p_idx == idx:
@@ -525,7 +532,9 @@ def run_live(url: str, cfg: Config, out_base: str = "outputs", drive: bool = Fal
         cfg.overlay.show_birdseye = birdseye_was
         if timing:
             timing.close()
-        if map_drive == 18:
+        if map_drive == 19:
+            mapped.close()
+        if map_drive in (18, 19):
             mapped.save(run_dir / "lap_map.json")
         if show:
             cv2.destroyAllWindows()

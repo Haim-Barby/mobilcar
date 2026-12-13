@@ -34,6 +34,7 @@ class LapMap:
     STEP = 0.02
     MIN_COVERAGE = 0.85
     MAX_GAP_M = 0.14
+    MAX_STEP_M = 0.09
 
     def __init__(self, project, ground_row: int, ground_view=None):
         self.project = project
@@ -303,7 +304,7 @@ class LapMap:
         line = np.column_stack([np.interp(np.arange(len(samples)), supported, values,
                                          period=len(samples)) for values in np.array(points).T])
         line = self.bridge_gaps(line, supported, trajectory)
-        if np.max(np.linalg.norm(line - np.roll(line, 1, axis=0), axis=1)) > 0.09:
+        if np.max(np.linalg.norm(line - np.roll(line, 1, axis=0), axis=1)) > self.MAX_STEP_M:
             self.finish_status = "discontinuous centreline"
             return
         # A short circular filter reduces per-frame pixel wobble without erasing the S.
