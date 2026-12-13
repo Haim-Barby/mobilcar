@@ -160,19 +160,7 @@ LAUNCHERS = {
     "demo_run/simulator/demo1_sim_warren.command": (None, False),
     "demo_run/simulator/demo2_sim_mini_monaco.command": ("sim_mini_monaco", False),
     "demo_run/simulator/demo3_sim_universal.command": ("universal", False),
-    "demo_run/white_board/demo1_universal_white.command": ("universal", True),
-    "demo_run/white_board/demo2_universal_watch.command": ("universal", False),
-    "demo_run/white_board/demo3_unique_u_demo13.command": ("real_car_v8_uturnin", True),
-    "demo_run/white_board/demo4_unique_u_demo17.command": ("real_car_v12_mirror", True),
-    "demo_run/black_white_board/demo1_universal_black_white.command": ("universal_black_white", True),
-    "demo_run/black_yellow_board/demo1_universal_black_yellow.command": ("universal_black_yellow", True),
-    "demo_run/pink_board/demo1_pink_1215.command": ("universal_pink", True),
-    "demo_run/pink_board/demo2_pink_fliplock.command": ("universal_pink_fliplock", True),
-    "demo_run/pink_board/demo3_pink_holdside.command": ("universal_pink_holdside", True),
-    "demo_run/pink_board/demo4_pink_map.command": ("universal_pink", True),
-    "demo_run/pink_board/demo5_pink_topview.command": ("universal_pink", True),
-    "demo_run/pink_board/demo6_pink_paper140.command": ("universal_paper140", True),
-    "demo_run/pink_board/demo7_pink_bend_veto.command": ("universal_pink_veto", True),
+    "demo_run/pink_board/demo1_basic_version.command": ("universal_pink", True),   # base version (21:32)
 }
 ARCHIVED = ("demo3_sim_generated_track", "demo5_real_car_regular", "demo6_real_car_fast", "demo7_real_car_watch",
             "demo8_real_car_turnfix", "demo10_real_car_regular", "demo11_real_car_fast", "demo12_real_car_curve",
@@ -182,7 +170,14 @@ ARCHIVED = ("demo3_sim_generated_track", "demo5_real_car_regular", "demo6_real_c
                              "demo10_real_car_watch", "demo11_real_car_rightcap", "demo12_real_car_uentry",
                              "demo13_real_car_uturnin", "demo14_real_car_uinside", "demo15_real_car_xguard",
                              "demo16_real_car_wide", "demo17_real_car_mirror", "demo18_real_car_lap_map",
-                             "demo20_real_car_norecord", "demo21_real_car_map_speed"))
+                             "demo20_real_car_norecord", "demo21_real_car_map_speed")) + tuple(
+    f"old1213pm_{n}" for n in ("pink_board_demo2_pink_fliplock", "pink_board_demo3_pink_holdside",
+                               "pink_board_demo4_pink_map", "pink_board_demo5_pink_topview",
+                               "pink_board_demo6_pink_paper140", "pink_board_demo7_pink_bend_veto",
+                               "white_board_demo1_universal_white", "white_board_demo2_universal_watch",
+                               "white_board_demo3_unique_u_demo13", "white_board_demo4_unique_u_demo17",
+                               "black_white_board_demo1_universal_black_white",
+                               "black_yellow_board_demo1_universal_black_yellow"))
 
 
 def test_root_has_the_expected_launchers():
@@ -204,7 +199,7 @@ def test_launcher_config_drive_flag_and_executable(name):
 
 
 def test_watch_launcher_runs_the_universal_pipeline_without_driving():
-    text = (ROOT / "demo_run/white_board/demo2_universal_watch.command").read_text()
+    text = (ROOT / "archive_demos/old1213pm_white_board_demo2_universal_watch.command").read_text()
     assert "run_demo17.py --rtsp --record --config config/universal.json" in text and "--drive" not in text
     assert load_config(ROOT / "config" / "universal.json").stream.source == "udp"
 
@@ -219,7 +214,7 @@ def test_sim_launcher_drives_the_universal_config_on_a_chosen_track():
 def test_archived_launchers_run_from_the_repo_root(name):
     text = (ROOT / "archive_demos" / f"{name}.command").read_text()
     assert 'cd "$(dirname "$0")/.." || exit 1' in text
-    for cfg in (w[len("config/"):] for w in text.split() if w.startswith("config/")):
+    for cfg in (w[len("config/"):].rstrip(",.;)") for w in text.split() if w.startswith("config/")):
         assert (ROOT / "config" / cfg).exists()
 
 
@@ -804,7 +799,7 @@ def test_no_u_start_while_still_turning_right():
 
 
 def test_pink_launcher_builds_the_room_map_without_changing_steering():
-    text = (ROOT / "demo_run/pink_board/demo4_pink_map.command").read_text()
+    text = (ROOT / "archive_demos/old1213pm_pink_board_demo4_pink_map.command").read_text()
     assert "run.py --rtsp --drive --record --config config/universal_pink.json --map-drive 19" in text
 
 
@@ -826,8 +821,8 @@ def test_room_map_mode_never_changes_a_command_and_turns_left_positive():
 
 def test_demo11_drives_like_demo5_then_builds_the_board_top_view():
     """Demo 11 = demo 5's drive command unchanged, then the offline top view of the run folder."""
-    d5 = (ROOT / "demo_run/pink_board/demo4_pink_map.command").read_text()
-    d11 = (ROOT / "demo_run/pink_board/demo5_pink_topview.command").read_text()
+    d5 = (ROOT / "archive_demos/old1213pm_pink_board_demo4_pink_map.command").read_text()
+    d11 = (ROOT / "archive_demos/old1213pm_pink_board_demo5_pink_topview.command").read_text()
     drive = ".venv/bin/python run.py --rtsp --drive --record --config config/universal_pink.json --map-drive 19"
     assert drive in d5 and drive in d11
     assert 'tools/build_board_topview.py "$LAST"' in d11 and 'open "$LAST"' in d11
@@ -891,7 +886,7 @@ def test_room_map_drops_a_lap_broken_by_a_video_freeze():
 
 
 def test_demo11_always_builds_the_top_view_after_ctrl_c():
-    text = (ROOT / "demo_run/pink_board/demo5_pink_topview.command").read_text()
+    text = (ROOT / "archive_demos/old1213pm_pink_board_demo5_pink_topview.command").read_text()
     drive = text.index("run.py --rtsp --drive")
     assert drive < text.index("trap '' INT") < text.rindex("tools/build_board_topview.py")
 

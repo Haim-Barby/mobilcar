@@ -8,7 +8,7 @@
 # Takes ~10-20 s after the drive. Under 2 s on the board -> it says so and only the run folder opens.
 # START THE CAR ON THE BOARD. Uses the car's UDP video (falls back to RTSP by itself).
 # Connect Mac WiFi to the car first. Press q or Ctrl+C to stop the drive.
-cd "$(dirname "$0")/../.." || exit 1   # the project folder
+cd "$(dirname "$0")/.." || exit 1   # the project folder
 .venv/bin/python run.py --rtsp --drive --record --config config/universal_pink.json --map-drive 19
 # From here Ctrl+C (even twice) is ignored: the top view is always built and the run folder always opens
 # (run 15:23:17 stopped with Ctrl+C had no board_topview.png).

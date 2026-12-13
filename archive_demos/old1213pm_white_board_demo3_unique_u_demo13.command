@@ -4,7 +4,7 @@
 # (run 23:03, 4/4, cutting inside). Do NOT use on other tracks or reversed: the U lock fires in the wrong places.
 # Uses the car's UDP video (low delay); if no UDP video arrives in 5 s it falls back to RTSP by itself.
 # Connect Mac WiFi to the car first. Press q or Ctrl+C to stop immediately.
-cd "$(dirname "$0")/../.." || exit 1   # the project folder
+cd "$(dirname "$0")/.." || exit 1   # the project folder
 .venv/bin/python run.py --rtsp --drive --record --config config/real_car_v8_uturnin.json
 LAST=$(ls -td outputs/run_* 2>/dev/null | head -n 1)
 if [ -n "$LAST" ] && [ "$(uname -s)" = "Darwin" ]; then open "$LAST"; fi

@@ -129,25 +129,19 @@ SIM_CAR_SET=max_steer_left_deg=17.6 .venv/bin/python tools/sim_lap.py \
 
 ## Demos: `demo_run/` (2026-12-13)
 
-All demo launchers now live in `demo_run/`, one folder per board; double-click one (each first `cd`s to the
-project folder). The rest of this README still uses older root names (history).
+**Base version: `demo_run/pink_board/demo1_basic_version.command`** (`run_demo17.py` + `config/universal_pink.json`,
+no map) = the exact launcher of the good 12:15 run, confirmed again by the user on the pink board at 21:32
+(git tag `basic-v1`). Double-click it (it first `cd`s to the project folder). The rest of this README still uses
+older root names (history).
 
 | Folder | Demo | Config | What it is |
 |---|---|---|---|
-| `pink_board/` | `demo1_pink_1215` | `universal_pink.json` | the launcher of the good 12:15 run (no map) |
-| | `demo2_pink_fliplock` | `universal_pink_fliplock.json` | demo 1 + full lock on the tracked side when blind (runs 17:17/17:18) |
-| | `demo3_pink_holdside` | `universal_pink_holdside.json` | demo 2 + hold side (curve-lane bend votes, 0.2 s wait); untested on car |
-| | `demo4_pink_map` | `universal_pink.json` | demo 1 drive + room map 19 |
-| | `demo5_pink_topview` | `universal_pink.json` | map 19 + board picture after the run |
-| | `demo6_pink_paper140` | `universal_paper140.json` | experiment (no white balance) |
-| | `demo7_pink_bend_veto` | `universal_pink_veto.json` | experiment (mirror-guard bend veto) |
-| `white_board/` | `demo1_universal_white` | `universal.json` | universal, white board black marker |
-| | `demo2_universal_watch` | `universal.json` | watch only, the car does not drive |
-| | `demo3_unique_u_demo13` | `real_car_v8_uturnin.json` | old home-track U logic |
-| | `demo4_unique_u_demo17` | `real_car_v12_mirror.json` | old home-track U logic + mirror guard |
-| `black_white_board/` | `demo1_universal_black_white` | `universal_black_white.json` | black road, white lines |
-| `black_yellow_board/` | `demo1_universal_black_yellow` | `universal_black_yellow.json` | black road, yellow dashes |
+| `pink_board/` | `demo1_basic_version` | `universal_pink.json` | **base version** |
 | `simulator/` | `demo1_sim_warren`, `demo2_sim_mini_monaco`, `demo3_sim_universal` | | Donkey sim x2, our sim (`tools/sim_lap.py`) |
+
+All other demos (pink 2-7, white board 1-4, black/white, black/yellow) were moved to `archive_demos/old1213pm_*`;
+`archive_demos/WHY_ARCHIVED_1213.md` says why each one is not the base, and describes the base version's one
+open problem (spin at the end of the left bend, before the right U by the sign).
 
 ## Launchers (reorganized 2026-12-09)
 

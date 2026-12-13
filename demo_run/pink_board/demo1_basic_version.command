@@ -1,5 +1,6 @@
 #!/bin/bash
-# Demo 1 [demo_run/pink_board, was demo14_pink_1215.command] = the EXACT launcher of the good pink run 2026-12-13 12:15 (outputs/run_20261213_121538), restored.
+# Demo 1 BASIC VERSION (2026-12-13 21:32: user confirmed on the pink board = our base version; git tag basic-v1).
+# [demo_run/pink_board, was demo1_pink_1215.command / demo14_pink_1215.command] = the EXACT launcher of the good pink run 2026-12-13 12:15 (outputs/run_20261213_121538), restored.
 # (It was demo5_universal_pink.command; later renamed demo5_pink.command and given the room map 19.)
 # NO map, run_demo17.py (mirror guard), config/universal_pink.json (unchanged since 11:49, before that run).
 # (original text:) UNIVERSAL, PINK board with black or blue marker (route B or any other).
