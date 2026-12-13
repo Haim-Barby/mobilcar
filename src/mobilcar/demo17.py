@@ -99,6 +99,21 @@ class MirrorGuardConfig:
     tb_left: float = 0.0
     tb_right: float = 0.0
     tb_max_s: float = 2.0
+    # Demo 6 (2026-12-13, after run 22:23): tb_acc True = the WHOLE-TURN budget, both sides. Run 22:23 showed the
+    # demo 5 rule never fired: the left U was split into two HOLDs by one tracked frame steering right (net 1.52 <
+    # 1.75), and the same fault happened on the RIGHT (4.5 s full right after the top-right U = 360 spin; 3 s full
+    # right after the sign hump into the middle of the board). With tb_acc: the turn's steer is summed backwards
+    # from now (|wheel-50|/50 * dt of frames steering at least tb_d to that side, at most tb_w s back; frames near
+    # straight add nothing but do not end the turn; the turn ends only where the wheel was on the OTHER side
+    # (>= tb_d) for tb_gap s in a row, so one tracked frame the other way does not reset it). It is checked on EVERY
+    # HOLD frame at a lock (not only the first), so it also cuts a HOLD that runs too long. Over budget (tb_left /
+    # tb_right) -> lock to the other side until tracked again (at most tb_max_s). tb_s is not used then.
+    tb_acc: bool = False
+    tb_d: float = 20.0
+    tb_gap: float = 0.4
+    tb_w: float = 4.0
+    tb_net_left: float = 0.0    # with tb_acc: ALSO the demo 5 rule (first HOLD frame, net left over tb_s >= this);
+                                # demo 6 keeps 1.75 because it fires ~1 s earlier in the classic case after the left U
 
 
 class HoldSide:
@@ -218,7 +233,31 @@ class TurnBudget:
 
     def note(self, t: float, wheel: float, speed: float) -> None:
         self.hist.append((t, wheel, speed))
-        self.hist = [x for x in self.hist if t - x[0] <= self.cfg.tb_s + 0.5]
+        keep = (self.cfg.tb_w if self.cfg.tb_acc else self.cfg.tb_s) + 0.5
+        self.hist = [x for x in self.hist if t - x[0] <= keep]
+
+    def turn(self, t: float, side: int) -> float:
+        """Demo 6: steer to `side` (+1 right, -1 left) of the current turn, full-lock seconds (see tb_acc)."""
+        c = self.cfg
+        a = opp = 0.0
+        h = self.hist
+        for j in range(len(h) - 1, -1, -1):
+            ta, w, s = h[j]
+            if ta >= t:
+                continue
+            if t - ta > c.tb_w:
+                break
+            dt = (h[j + 1][0] if j + 1 < len(h) else t) - ta
+            d = (w - 50.0) * side
+            if d <= -c.tb_d:
+                opp += dt
+                if opp >= c.tb_gap:
+                    break
+            else:
+                opp = 0.0
+                if s > 0.0 and d >= c.tb_d:
+                    a += d / 50.0 * dt
+        return a
 
     def net_left(self, t: float) -> float:
         """Net left steer (full-lock seconds) of the sent wheel over the last tb_s; right counts negative."""
@@ -233,7 +272,20 @@ class TurnBudget:
         if mode != "hold":
             self.side, self.in_hold = 0, False
             return wheel, False
-        if not self.in_hold:                        # the first HOLD frame decides
+        if c.tb_acc:                                # demo 6: every HOLD frame, both sides, whole turn
+            hold = wheel - 50.0
+            if self.side == 0 and abs(hold) >= c.cs_d:
+                side = 1 if hold > 0.0 else -1
+                budget = c.tb_right if side > 0 else c.tb_left
+                first = not self.in_hold
+                if budget > 0.0 and self.turn(t, side) >= budget:
+                    self.side, self.t0 = -side, t
+                    self.fired += 1
+                elif first and side < 0 and c.tb_net_left > 0.0 and self.net_left(t) >= c.tb_net_left:
+                    self.side, self.t0 = 1, t
+                    self.fired += 1
+            self.in_hold = True
+        elif not self.in_hold:                      # the first HOLD frame decides
             self.in_hold = True
             hold = wheel - 50.0
             if abs(hold) >= c.cs_d:
