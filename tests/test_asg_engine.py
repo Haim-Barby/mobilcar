@@ -161,6 +161,7 @@ LAUNCHERS = {
     "demo_run/simulator/demo2_sim_mini_monaco.command": ("sim_mini_monaco", False),
     "demo_run/simulator/demo3_sim_universal.command": ("universal", False),
     "demo_run/pink_board/demo1_basic_version.command": ("universal_pink", True),   # base version (21:32)
+    "demo_run/pink_board/demo2_curve_side.command": ("universal_pink_curveside", True),   # basic + curve side
 }
 ARCHIVED = ("demo3_sim_generated_track", "demo5_real_car_regular", "demo6_real_car_fast", "demo7_real_car_watch",
             "demo8_real_car_turnfix", "demo10_real_car_regular", "demo11_real_car_fast", "demo12_real_car_curve",
@@ -329,7 +330,7 @@ ACTIVE_CONFIGS = ("default", "sim_mini_monaco", "real_car_slow", "real_car_slow_
                   "real_car_v10_xguard", "real_car_v11_wide", "real_car_v12_mirror",
                   "universal", "universal_pink", "universal_black_white", "universal_black_yellow",
                   "universal_paper140", "universal_pink_veto", "universal_pink_fliplock",
-                  "universal_pink_holdside")
+                  "universal_pink_holdside", "universal_pink_curveside")
 
 
 def test_config_folder_holds_only_the_active_configs():
@@ -909,6 +910,67 @@ def test_mirror_guard_bend_veto():
     g3.note_bend(0.05, (-15.0, 0.10, 0.0, 0.2))
     g3.apply(100.0, 0.10, "pass", True, 2.0)
     assert g3.apply(0.0, 0.15, "hold", False, -4.0) == (100.0, True)
+
+
+def test_curve_side_locks_to_the_curve_lane_side_until_tracked_again():
+    """Demo 2 (after run 21:32): a HOLD at full left while the curve lane saw a sharp RIGHT turn -> full right, kept."""
+    from types import SimpleNamespace as NS
+    from mobilcar.demo17 import CurveSide, MirrorGuardConfig
+    cfg = MirrorGuardConfig(cs_s=0.4)
+    right_turn = NS(turn=1, source="center", e_far=0.1)
+    right_far = NS(turn=0, source="center", e_far=1.1)
+    left_far = NS(turn=0, source="center", e_far=-0.9)
+    cs = CurveSide(cfg)
+    for t, w in ((19.75, 35.0), (19.82, 18.0), (19.88, 5.0), (19.92, 19.0)):   # tracked, wheel not yet at a lock
+        cs.apply(w, t, "pass", True)
+    cs.note(19.75, right_turn)
+    cs.note(19.85, right_turn)
+    assert cs.apply(0.0, 19.95, "hold") == (100.0, True)
+    cs.note(20.00, left_far)                           # later votes do not undo it ...
+    cs.note(20.05, left_far)
+    cs.note(20.10, left_far)
+    assert cs.apply(0.0, 20.5, "hold") == (100.0, True)  # ... and it outlives the 0.4 s window
+    assert cs.apply(30.0, 20.6, "pass") == (30.0, False)  # tracked again: released
+    assert cs.apply(0.0, 20.7, "hold") == (0.0, False)    # votes too old now
+    e = CurveSide(cfg)                                   # e_far votes alone (no sharp-turn cue): no change
+    e.apply(30.0, 17.8, "pass", True)
+    for t in (17.85, 18.05, 18.08):
+        e.note(t, right_far)
+    assert e.apply(0.0, 18.08, "hold") == (0.0, False)
+    a = CurveSide(cfg)                                   # curve lane agrees with the HOLD: nothing to do
+    a.apply(70.0, 1.0, "pass", True)
+    a.note(1.0, right_turn)
+    a.note(1.1, right_turn)
+    assert a.apply(100.0, 1.2, "hold") == (100.0, False)
+    off = CurveSide(cfg)                                 # a wheel near the centre is not a lock to one side
+    off.apply(40.0, 1.0, "pass", True)
+    off.note(1.0, right_turn)
+    off.note(1.1, right_turn)
+    assert off.apply(40.0, 1.2, "hold") == (40.0, False)
+    k = CurveSide(cfg)                                   # already at full left before the HOLD (a real left turn
+    for t in (6.7, 6.8, 6.9):                            # going on, 12:15 6.9 s): the HOLD is kept
+        k.apply(0.0, t, "pass", True)
+    k.note(6.8, right_turn)
+    k.note(6.9, right_turn)
+    assert k.apply(0.0, 6.95, "hold") == (0.0, False)
+    r = CurveSide(cfg)                                   # ASG4 clearly saw the turn (13:23 42.2 s, a real right U):
+    for t, w, ef in ((41.95, 64.0, 1.08), (41.99, 100.0, 1.73), (42.02, 100.0, 2.04)):   # a mirrored curve-lane
+        r.apply(w, t, "pass", True, ef)                                                  # cue must not flip it
+    r.note(42.0, NS(turn=-1, source="center", e_far=-0.7))
+    r.note(42.05, NS(turn=-1, source="center", e_far=-0.7))
+    assert r.apply(100.0, 42.06, "hold") == (100.0, False)
+    m = CurveSide(cfg)                                   # cues for BOTH sides in the window: no flip
+    m.apply(60.0, 41.9, "pass", True, 0.5)
+    m.note(41.9, NS(turn=1, source="center", e_far=0.5))
+    for t in (41.95, 42.0, 42.05):
+        m.note(t, NS(turn=-1, source="center", e_far=-0.7))
+    assert m.apply(100.0, 42.06, "hold") == (100.0, False)
+
+
+def test_curve_side_is_off_in_the_basic_version():
+    from mobilcar.demo17 import load_demo17
+    assert load_demo17(ROOT / "config" / "universal_pink.json").cs_s == 0.0
+    assert load_demo17(ROOT / "config" / "universal_pink_curveside.json").cs_s == 0.4
 
 
 def test_hold_flip_lock_holds_full_lock_on_the_tracked_side():

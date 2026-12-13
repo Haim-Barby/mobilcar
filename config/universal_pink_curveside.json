@@ -1,0 +1,73 @@
+{
+  "_comment": "DEMO 2 = basic version (universal_pink.json, tag basic-v1) + ONE change: curve side (src/mobilcar/demo17.py CurveSide, mirror_guard cs_* keys). When ASG4 goes blind (HOLD) holding a lock to one side while the curve lane (dashes on the ground) saw the line/turn on the OTHER side, lock to the curve lane's side until the line is tracked again. Run 21:32: fixes the 2 spins before the right U by the sign. PINK board, black or blue marker: = universal.json + asg.view \"wb\" (white balance on the board, gains from the lowest quarter of the first 8 frames: START ON THE BOARD). Offline check tools/surface_trials.py: same detection as the white board on 8 floors, also light blue marker.",
+  "_demo17": {
+    "mirror_guard": {
+      "_comment": "see src/mobilcar/demo17.py",
+      "enabled": true,
+      "pre_ef": 1.0,
+      "jump": 2.0,
+      "max_s": 2.0,
+      "wheel_right": 100.0,
+      "wheel_left": 0.0,
+      "cs_s": 0.4,
+      "cs_ef": 0.6,
+      "cs_votes": 2,
+      "cs_d": 25.0,
+      "cs_max_s": 2.0,
+      "cs_pre_s": 0.3,
+      "cs_pre_d": 35.0,
+      "cs_pre_ef": 1.2,
+      "cs_need_turn": true
+    }
+  },
+  "asg": {
+    "enabled": true,
+    "config": "vendor/asg4/app/control/config/tuned_real_comp_crawl_s14z.yaml",
+    "pd": {
+      "inside_cap": 0.0,
+      "k_inside": 6.0,
+      "inside_max_share": 0.0,
+      "v_min": 20.0,
+      "hold_v_floor": 20.0,
+      "lock_v_floor": 20.0
+    },
+    "lock_guard_s": 4.5,
+    "lock_guard_gap_s": 0.3,
+    "hold_flip_s": 0.3,
+    "curve": {
+      "enabled": true,
+      "vet": false,
+      "fill": false,
+      "prefer_chain": false,
+      "relock": false,
+      "far_override": false,
+      "turn_clamp": false
+    },
+    "sharp_k": 2.0,
+    "sharp_lock": false,
+    "sharp_speed": 16.0,
+    "sharp_view": 0.25,
+    "view": "wb"
+  },
+  "car": {
+    "command_map": "asg4",
+    "asg_throttle_deadzone": 16
+  },
+  "stream": {
+    "source": "udp",
+    "udp_fallback_rtsp": true,
+    "rtsp_latency_s": 0.35,
+    "low_delay": true,
+    "validate_frames": true,
+    "frozen_check": true
+  },
+  "live": {
+    "lean": true
+  },
+  "timing": {
+    "enabled": true,
+    "csv": true,
+    "console_every_s": 2.0,
+    "overlay": true
+  }
+}

@@ -63,6 +63,29 @@ class MirrorGuardConfig:
     side_votes: int = 2
     wait_s: float = 0.0
     wait_d: float = 35.0
+    # Curve side (2026-12-13 21:32, demo 2 on top of the basic version; cs_s 0 = off). Run 21:32: both spins were the
+    # end of the left bend before the RIGHT U by the sign: ASG4's far point read LEFT, the line went blind and the HOLD
+    # kept full LEFT ~2 s (a full circle), while the curve lane saw the right U the whole time (turn cue R88, e_far
+    # +0.1..+1.6). A curve-lane reading votes for a side: its turn cue (-1 / +1) if it has one, otherwise the sign
+    # of its e_far when it is confident (dashes or both edges) and |e_far| >= cs_ef. During a HOLD whose wheel is
+    # at least cs_d off centre, if the net vote of the last cs_s is >= cs_votes for the OTHER side, the wheel is
+    # locked on the curve lane's side and KEPT until the line is tracked again (at most cs_max_s), whatever later
+    # votes say (demo 3's hold side let go after 0.3 s when its window ran out).
+    cs_s: float = 0.0
+    cs_ef: float = 0.6
+    cs_votes: int = 2
+    cs_d: float = 25.0
+    cs_max_s: float = 2.0
+    cs_pre_s: float = 0.3       # ... and only if the tracked wheel of the last cs_pre_s before the HOLD was NOT already a
+    cs_pre_d: float = 35.0      # lock: |mean - 50| < cs_pre_d (all-day replay: HOLDs that continue a full-lock turn
+                                # were flipped 15 times, e.g. 12:15 6.9 s; the 21:32 spins came from a wheel at 20-35)
+    cs_pre_ef: float = 1.2      # ... and ASG4's far point in the last 3 tracked frames was not clearly to one side either:
+                                # max |e_far| < cs_pre_ef (replay: in real right turns ASG4 read +1.6..+2.9 and the curve
+                                # lane mirrored to LEFT in the last frames -> wrong flips; the spins: -0.6..-1.04).
+                                # Also no fire if the window holds a sharp-turn cue for the HOLD's OWN side too
+                                # (13:23 42.2 s: cue R61 then mirrored L63 within 0.3 s).
+    cs_need_turn: bool = True   # fire only if at least one of the votes is the curve lane's sharp-turn cue (>= 60 deg):
+                                # replay 21:32 18.08 s, e_far votes +0.6..+0.9 alone mid-way through the left bend
 
 
 class HoldSide:
@@ -112,6 +135,61 @@ class HoldSide:
             return self.last_w, self.last_w != wheel
         self.tag = ""
         return wheel, False
+
+
+class CurveSide:
+    """Per-pipeline state of the demo 2 (basic version + curve side) rule; apply() runs after the mirror guard."""
+
+    def __init__(self, cfg: MirrorGuardConfig):
+        self.cfg = cfg
+        self.votes: list[tuple[float, int, bool]] = []    # (t, side, is a turn cue) of the curve lane's readings
+        self.side = 0                               # != 0: locked on this side for the rest of this HOLD
+        self.t0 = 0.0
+        self.fired = 0
+        self.tracked: list[tuple[float, float, float]] = []   # (t, wheel, ASG4 e_far) of the last tracked frames
+        self.in_hold = False
+        self.pre_ok = False                             # decided on the first HOLD frame
+
+    def note(self, t: float, cr) -> None:
+        c = self.cfg
+        if cr is not None:
+            if cr.turn:
+                self.votes.append((t, 1 if cr.turn > 0 else -1, True))
+            elif cr.source in ("center", "edges") and cr.e_far is not None and abs(cr.e_far) >= c.cs_ef:
+                self.votes.append((t, 1 if cr.e_far > 0.0 else -1, False))
+        self.votes = [v for v in self.votes if t - v[0] <= c.cs_s]
+
+    def apply(self, wheel: float, t: float, mode: str, tracked: bool = True, e_far: float = 0.0) -> tuple[float, bool]:
+        c = self.cfg
+        if mode != "hold":
+            self.side, self.in_hold = 0, False
+            if tracked:
+                self.tracked.append((t, wheel, e_far))
+                self.tracked = [x for x in self.tracked if t - x[0] <= c.cs_pre_s]
+            return wheel, False
+        if not self.in_hold:                        # first HOLD frame: was the car already at a lock before it?
+            self.in_hold = True
+            pre = [(w, ef) for tw, w, ef in self.tracked if t - tw <= c.cs_pre_s + 0.15]
+            self.pre_ok = c.cs_pre_s <= 0.0 or (
+                bool(pre) and abs(sum(w for w, _ in pre) / len(pre) - 50.0) < c.cs_pre_d
+                and max(abs(ef) for _, ef in pre[-3:]) < c.cs_pre_ef)
+        if self.side == 0 and self.pre_ok:
+            hold = wheel - 50.0
+            recent = [(sd, turn) for tv, sd, turn in self.votes if t - tv <= c.cs_s]
+            vote = sum(sd for sd, _ in recent)
+            turn_ok = (not c.cs_need_turn or any(turn and sd * vote > 0 for sd, turn in recent)) and not any(
+                turn and sd * hold > 0 for sd, turn in recent)
+            if abs(hold) >= c.cs_d and abs(vote) >= c.cs_votes and vote * hold < 0.0 and turn_ok:
+                self.side, self.t0 = (1 if vote > 0 else -1), t
+                self.fired += 1
+        if self.side == 0 or t - self.t0 > c.cs_max_s:
+            return wheel, False
+        lock = c.wheel_right if self.side > 0 else c.wheel_left
+        return lock, lock != wheel
+
+    @property
+    def active(self) -> bool:
+        return self.side != 0
 
 
 class MirrorGuard:
@@ -202,6 +280,13 @@ def install(cfg: MirrorGuardConfig) -> None:
             wheel, changed = hs.apply(wheel, t, mode, tracked)
             if changed:
                 self._set_history(t, wheel=wheel)
+        if _installed.cs_s > 0.0:
+            cs = self.__dict__.get("_curve_side")
+            if cs is None:
+                cs = self.__dict__["_curve_side"] = CurveSide(_installed)
+            wheel, changed = cs.apply(wheel, t, mode, tracked, e_far)
+            if changed:
+                self._set_history(t, wheel=wheel)
         return wheel
 
     def step_mg(self, frame, t, **kw):
@@ -219,6 +304,13 @@ def install(cfg: MirrorGuardConfig) -> None:
                 res.detection.source += "/" + hs.tag
             if _installed.side_s > 0.0:
                 hs.note(t, res.curve)              # read every frame, HOLD included; used from the next frame
+        if _installed.cs_s > 0.0:
+            cs = self.__dict__.get("_curve_side")
+            if cs is None:
+                cs = self.__dict__["_curve_side"] = CurveSide(_installed)
+            if cs.active and res.command.state == "HOLD":
+                res.detection.source += "/cside"
+            cs.note(t, res.curve)                  # read every frame, HOLD included; used from the next frame
         return res
 
     asg_engine.AsgPipeline.hold_flip = hold_flip_mg

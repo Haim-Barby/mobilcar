@@ -137,6 +137,7 @@ older root names (history).
 | Folder | Demo | Config | What it is |
 |---|---|---|---|
 | `pink_board/` | `demo1_basic_version` | `universal_pink.json` | **base version** |
+| | `demo2_curve_side` | `universal_pink_curveside.json` | base + curve side: a blind HOLD locked to one side while the curve lane saw a sharp turn the OTHER way -> lock to the curve lane's side (fixes the 21:32 spins); untested on car |
 | `simulator/` | `demo1_sim_warren`, `demo2_sim_mini_monaco`, `demo3_sim_universal` | | Donkey sim x2, our sim (`tools/sim_lap.py`) |
 
 All other demos (pink 2-7, white board 1-4, black/white, black/yellow) were moved to `archive_demos/old1213pm_*`;
