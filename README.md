@@ -138,6 +138,7 @@ older root names (history).
 |---|---|---|---|
 | `pink_board/` | `demo1_basic_version` | `universal_pink.json` | **base version** |
 | | `demo2_curve_side` | `universal_pink_curveside.json` | base + curve side: a blind HOLD locked to one side while the curve lane saw a sharp turn the OTHER way -> lock to the curve lane's side (fixes the 21:32 spins); untested on car |
+| | `demo5_left_budget` | `universal_pink_leftbudget.json` | demo 2 + turn budget: a full-LEFT HOLD after the left U is already done (>= 1.75 full-lock s net left in 2.5 s) locks RIGHT into the hump by the sign (21:59 69.8 s, 21:32, 17:17, 17:18, 16:20); pink board, usual direction; untested on car |
 | `simulator/` | `demo1_sim_warren`, `demo2_sim_mini_monaco`, `demo3_sim_universal` | | Donkey sim x2, our sim (`tools/sim_lap.py`) |
 
 All other demos (pink 2-7, white board 1-4, black/white, black/yellow) were moved to `archive_demos/old1213pm_*`;

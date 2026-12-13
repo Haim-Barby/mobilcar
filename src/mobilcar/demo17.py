@@ -86,6 +86,19 @@ class MirrorGuardConfig:
                                 # (13:23 42.2 s: cue R61 then mirrored L63 within 0.3 s).
     cs_need_turn: bool = True   # fire only if at least one of the votes is the curve lane's sharp-turn cue (>= 60 deg):
                                 # replay 21:32 18.08 s, e_far votes +0.6..+0.9 alone mid-way through the left bend
+    # Turn budget (2026-12-13 21:59, demo 5 = demo 2 + this; tb_left 0 and tb_right 0 = off). On the pink board the
+    # only left turn is the U at the bottom; the sharp right hump by the sign comes right after it. Every known
+    # fall there (16:20 7.6 + 56.5, 17:17 53.7, 17:18 15.4, 21:32 19.95, 21:59 46.4 + 69.8) was a HOLD at full LEFT
+    # that started after the car had already steered left for 1.8-1.9 s (full-lock seconds) in the last 2.5 s:
+    # the U was already done. Left HOLDs inside the U itself and everywhere else stay below 1.75 (all 31 runs of
+    # the day, 212 left HOLDs). Rule: on the FIRST frame of a HOLD whose wheel is at least cs_d to one side, if the
+    # sent wheel's net steer to that side over the last tb_s (sum of |wheel-50|/50 * dt, the other side counts
+    # negative, stopped frames not counted) is >= tb_left (left) / tb_right (right), the HOLD locks to the OTHER side
+    # until the line is tracked again (at most tb_max_s). It runs last, after the mirror guard and the curve side.
+    tb_s: float = 2.5
+    tb_left: float = 0.0
+    tb_right: float = 0.0
+    tb_max_s: float = 2.0
 
 
 class HoldSide:
@@ -192,6 +205,55 @@ class CurveSide:
         return self.side != 0
 
 
+class TurnBudget:
+    """Per-pipeline state of the demo 5 turn budget; apply() runs after the curve side, note() after each step."""
+
+    def __init__(self, cfg: MirrorGuardConfig):
+        self.cfg = cfg
+        self.hist: list[tuple[float, float, float]] = []   # (t, sent wheel, sent speed)
+        self.in_hold = False
+        self.side = 0                                       # != 0: locked on this side for the rest of this HOLD
+        self.t0 = 0.0
+        self.fired = 0
+
+    def note(self, t: float, wheel: float, speed: float) -> None:
+        self.hist.append((t, wheel, speed))
+        self.hist = [x for x in self.hist if t - x[0] <= self.cfg.tb_s + 0.5]
+
+    def net_left(self, t: float) -> float:
+        """Net left steer (full-lock seconds) of the sent wheel over the last tb_s; right counts negative."""
+        n = 0.0
+        for (ta, w, s), (tb, _, _) in zip(self.hist, self.hist[1:]):
+            if t - self.cfg.tb_s <= ta < t and s > 0.0:
+                n += (50.0 - w) / 50.0 * (tb - ta)
+        return n
+
+    def apply(self, wheel: float, t: float, mode: str) -> tuple[float, bool]:
+        c = self.cfg
+        if mode != "hold":
+            self.side, self.in_hold = 0, False
+            return wheel, False
+        if not self.in_hold:                        # the first HOLD frame decides
+            self.in_hold = True
+            hold = wheel - 50.0
+            if abs(hold) >= c.cs_d:
+                n = self.net_left(t)
+                if hold < 0.0 and c.tb_left > 0.0 and n >= c.tb_left:
+                    self.side, self.t0 = 1, t
+                elif hold > 0.0 and c.tb_right > 0.0 and -n >= c.tb_right:
+                    self.side, self.t0 = -1, t
+                if self.side:
+                    self.fired += 1
+        if self.side == 0 or t - self.t0 > c.tb_max_s:
+            return wheel, False
+        lock = c.wheel_right if self.side > 0 else c.wheel_left
+        return lock, lock != wheel
+
+    @property
+    def active(self) -> bool:
+        return self.side != 0
+
+
 class MirrorGuard:
     """Per-pipeline state; apply() runs right after AsgPipeline.hold_flip, before the spin guard and U logic."""
 
@@ -287,6 +349,13 @@ def install(cfg: MirrorGuardConfig) -> None:
             wheel, changed = cs.apply(wheel, t, mode, tracked, e_far)
             if changed:
                 self._set_history(t, wheel=wheel)
+        if _installed.tb_left > 0.0 or _installed.tb_right > 0.0:
+            tb = self.__dict__.get("_turn_budget")
+            if tb is None:
+                tb = self.__dict__["_turn_budget"] = TurnBudget(_installed)
+            wheel, changed = tb.apply(wheel, t, mode)
+            if changed:
+                self._set_history(t, wheel=wheel)
         return wheel
 
     def step_mg(self, frame, t, **kw):
@@ -311,6 +380,13 @@ def install(cfg: MirrorGuardConfig) -> None:
             if cs.active and res.command.state == "HOLD":
                 res.detection.source += "/cside"
             cs.note(t, res.curve)                  # read every frame, HOLD included; used from the next frame
+        if _installed.tb_left > 0.0 or _installed.tb_right > 0.0:
+            tb = self.__dict__.get("_turn_budget")
+            if tb is None:
+                tb = self.__dict__["_turn_budget"] = TurnBudget(_installed)
+            if tb.active and res.command.state == "HOLD":
+                res.detection.source += "/budget"
+            tb.note(t, res.command.wheel, res.command.speed)   # what is sent; used from the next frame
         return res
 
     asg_engine.AsgPipeline.hold_flip = hold_flip_mg

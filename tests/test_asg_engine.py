@@ -162,6 +162,7 @@ LAUNCHERS = {
     "demo_run/simulator/demo3_sim_universal.command": ("universal", False),
     "demo_run/pink_board/demo1_basic_version.command": ("universal_pink", True),   # base version (21:32)
     "demo_run/pink_board/demo2_curve_side.command": ("universal_pink_curveside", True),   # basic + curve side
+    "demo_run/pink_board/demo5_left_budget.command": ("universal_pink_leftbudget", True),   # demo 2 + turn budget
 }
 ARCHIVED = ("demo3_sim_generated_track", "demo5_real_car_regular", "demo6_real_car_fast", "demo7_real_car_watch",
             "demo8_real_car_turnfix", "demo10_real_car_regular", "demo11_real_car_fast", "demo12_real_car_curve",
@@ -330,7 +331,8 @@ ACTIVE_CONFIGS = ("default", "sim_mini_monaco", "real_car_slow", "real_car_slow_
                   "real_car_v10_xguard", "real_car_v11_wide", "real_car_v12_mirror",
                   "universal", "universal_pink", "universal_black_white", "universal_black_yellow",
                   "universal_paper140", "universal_pink_veto", "universal_pink_fliplock",
-                  "universal_pink_holdside", "universal_pink_curveside")
+                  "universal_pink_holdside", "universal_pink_curveside",
+                  "universal_pink_leftbudget")
 
 
 def test_config_folder_holds_only_the_active_configs():
@@ -971,6 +973,46 @@ def test_curve_side_is_off_in_the_basic_version():
     from mobilcar.demo17 import load_demo17
     assert load_demo17(ROOT / "config" / "universal_pink.json").cs_s == 0.0
     assert load_demo17(ROOT / "config" / "universal_pink_curveside.json").cs_s == 0.4
+
+
+def test_turn_budget_flips_a_left_hold_after_the_u():
+    """Demo 5 (run 21:59 69.8 s): a full-left HOLD after >= tb_left net left steer in tb_s locks RIGHT until tracked."""
+    from mobilcar.demo17 import MirrorGuardConfig, TurnBudget, load_demo17
+    cfg = MirrorGuardConfig(tb_s=2.5, tb_left=1.75)
+    tb = TurnBudget(cfg)
+    t = 0.0
+    while t < 2.0:                                      # the U: 2 s at full left
+        tb.note(t, 0.0, 20.0)
+        t = round(t + 0.04, 2)
+    assert tb.net_left(t) >= 1.75
+    assert tb.apply(0.0, t, "hold") == (100.0, True)    # first HOLD frame decides: lock right
+    assert tb.apply(0.0, t + 1.0, "hold") == (100.0, True)
+    assert tb.apply(0.0, t + 2.1, "hold") == (0.0, False)   # at most tb_max_s
+    assert tb.apply(30.0, t + 2.2, "pass") == (30.0, False)  # tracked again: released
+    short = TurnBudget(cfg)                             # only 1 s of left (inside the U itself): unchanged
+    for k in range(25):
+        short.note(k * 0.04, 0.0, 20.0)
+    assert short.apply(0.0, 1.0, "hold") == (0.0, False)
+    stopped = TurnBudget(cfg)                           # stopped frames do not count
+    for k in range(60):
+        stopped.note(k * 0.04, 0.0, 0.0)
+    assert stopped.apply(0.0, 2.4, "hold") == (0.0, False)
+    right = TurnBudget(cfg)                             # right HOLDs are not touched (tb_right 0)
+    for k in range(60):
+        right.note(k * 0.04, 100.0, 20.0)
+    assert right.apply(100.0, 2.4, "hold") == (100.0, False)
+    assert load_demo17(ROOT / "config" / "universal_pink_curveside.json").tb_left == 0.0
+    d4 = load_demo17(ROOT / "config" / "universal_pink_leftbudget.json")
+    assert (d4.tb_left, d4.tb_s, d4.tb_right, d4.cs_s) == (1.75, 2.5, 0.0, 0.4)
+
+
+def test_demo5_config_is_demo2_plus_turn_budget_only():
+    d2 = json.loads((ROOT / "config" / "universal_pink_curveside.json").read_text())
+    d4 = json.loads((ROOT / "config" / "universal_pink_leftbudget.json").read_text())
+    for d in (d2, d4):
+        d.pop("_comment", None)
+    tb = {k: d4["_demo17"]["mirror_guard"].pop(k) for k in ("tb_s", "tb_left", "tb_right", "tb_max_s")}
+    assert d4 == d2 and tb["tb_left"] == 1.75
 
 
 def test_hold_flip_lock_holds_full_lock_on_the_tracked_side():
