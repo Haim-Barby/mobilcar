@@ -686,6 +686,10 @@ class AsgConfig:
     hold_flip_min: float = 25.0
     hold_flip_ef: float = 0.6
     hold_flip_jump: float = 1.5
+    # 2026-12-13 (demo 15): True = while the flip guard holds, steer FULL lock to the tracked turn's side instead of the
+    # last tracked wheel. Runs 16:20 (62 s, wheel 82), 16:57 (16.7 s, 65), 17:03 (18.9 s, 88): the guard held a partial
+    # wheel blind for 0.9-2.2 s while the board ahead shrank to nothing -> off the board (good runs: never).
+    hold_flip_lock: bool = False
     # v7.0 U entry after a right lock (demo12): a right lock (wheel >= u_right_lock) held at least u_right_min_s
     # arms a window of u_after_right_s after it ends; inside the window, and through a left turn that starts in
     # it (e_far <= u_left_ef, kept u_left_hold_s after the last such frame), speed <= u_speed; before that left

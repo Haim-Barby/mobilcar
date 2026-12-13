@@ -722,6 +722,8 @@ class AsgPipeline:
         if not self.flip_active and self._trk is not None and side and side != self._trk[0] \
                 and self._last_road == self._trk[0] and t - self._trk[2] <= a.hold_flip_s:
             self.flip_active, self._flip_wheel = True, self._trk[1]
+            if a.hold_flip_lock:                   # the HOLD's own design is full lock: keep the side, not the partial wheel
+                self._flip_wheel = 100.0 if self._trk[0] > 0 else 0.0
         if not self.flip_active:
             return wheel
         self._set_history(t, wheel=self._flip_wheel)
