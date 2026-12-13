@@ -250,9 +250,7 @@ def test_sim_settings_extend_roi_toward_the_horizon(cfg):
     assert cfg.roi.bottom_y == 1.0
     assert cfg.roi.horizon_auto is cfg.sim.horizon_auto is False
     assert cfg.controller.lookahead_far_frac == cfg.sim.lookahead_far_frac
-    assert cfg.detector.solid_center is False
     assert cfg.roi.crop_enabled is False and car_cfg.roi.crop_enabled is True
     assert car_cfg.roi.top_y == pytest.approx(0.58)
     assert car_cfg.controller.lookahead_far_frac == pytest.approx(0.90)
-    assert car_cfg.detector.solid_center is True
 

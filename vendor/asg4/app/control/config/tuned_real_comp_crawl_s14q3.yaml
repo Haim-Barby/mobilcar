@@ -1,0 +1,37 @@
+# S14q3 (drive 20261207_083707 / _083747 + phone races/s14q2_phone.mp4): = _s14q2 + hold-only fallback. The one lap that
+# passed the right U held full lock for 2.2 s (no edge found -> hold); in the 3 failed laps the tracker found the edge and
+# aimed at a centre point almost straight ahead (W45-60 for 0.3-0.4 s at bend 3) -> wide into the book. Replay: frames
+# < W70 in the U 9-11 -> 0-1; sim (gain 1.6) 25 -> 22 exits.
+# S14q2 (drive 20261207_000659 + phone): = tuned_real_comp_crawl_s14q.yaml + steer_gain 1.6 (full lock earlier in tight
+# corners: the exit after the S ran at u -0.62..-0.77, full lock 1 s late; sim exits 37 -> 25, 2.0 -> 22).
+# S14q base: tuned_real_comp_crawl_track.yaml + (b) tracker continuity + (c) lock throttle floor.
+# Drive 224945: at the top-right corner the tracker followed the OUTER edge and aimed at the outer lane
+# (steered right into a left corner) -> keep_offset (target = the trusted centre's distance from the edge)
+# + prefer_inner (remember the inside edge of the turn). In the S U the car stalled at W100 / speed 18 ->
+# lock_v_floor 28 (CH2 ~21 instead of ~18 at full lock; a stop stays a stop).
+# (a) curvature feedforward + lateral deadband was tried and rejected in the sim (ROADMAP S14q).
+# Use: python -m app.web.server --source real --config app/control/config/tuned_real_comp_crawl_s14q3.yaml
+# (page speed cap >= 30 %, as for the floor file)
+pd:
+  k_bend: 2.6154
+  k_curv: 3.1231
+  k_err: 2.0981
+  kd: 0.0777
+  kf: 0.3061
+  kp: 0.2078
+  steer_gain: 1.6
+  v_max: 30.0
+  v_min: 22.0
+  lat_comp: 1
+  hold_v_floor: 18.0
+  hold_floor_s: 2.0
+  lock_v_floor: 28.0
+  lock_knee: 0.8
+selector:
+  relock_frames: 2
+edge_track:
+  enabled: true
+  keep_offset: true
+  prefer_inner: true
+  track_s: 0.0
+  hold_s: 2.5

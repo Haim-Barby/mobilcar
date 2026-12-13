@@ -1,0 +1,73 @@
+{
+  "_comment": "Demo 15 (v10.0) = demo 13 (real_car_v8_uturnin.json, the best U so far: 4/4 through in run 23:03) + the cross-line guard. The curve lane (dashes on the ground, any direction) runs observe-only and only in turns (x_lazy). Right after a U (within 2 s of its end), when the dashes run ACROSS the picture (car in the middle of a sharp turn) the wheel may not go to the other side of the turn it is in: such a line can be read either way, and in run 23:03 lap 4 the right turn after the U was ended by a chain read to the left -> full left -> off the board. The guard ends as soon as the dashes point ahead again.",
+  "asg": {
+    "enabled": true,
+    "config": "vendor/asg4/app/control/config/tuned_real_comp_crawl_s14z.yaml",
+    "pd": {
+      "inside_cap": 0.0,
+      "k_inside": 6.0,
+      "inside_max_share": 0.0,
+      "v_min": 20.0,
+      "hold_v_floor": 20.0,
+      "lock_v_floor": 20.0
+    },
+    "left_cap_speed": 16.0,
+    "left_cap_ef": -0.4,
+    "lock_guard_s": 4.5,
+    "lock_guard_gap_s": 0.3,
+    "hold_flip_s": 0.3,
+    "u_after_right_s": 1.5,
+    "u_speed": 9.0,
+    "u_offset": 0.0,
+    "u_turn_in": true,
+    "u_early_ef": 0.4,
+    "u_lock_wheel": 0.0,
+    "u_exit_s": 0.25,
+    "u_lock_max_s": 4.0,
+    "u_right_speed": 13.0,
+    "u_stall_motion": 2.5,
+    "u_stall_s": 0.3,
+    "u_stall_speed": 16.0,
+    "curve": {
+      "enabled": true,
+      "vet": false,
+      "fill": false,
+      "prefer_chain": false,
+      "relock": false,
+      "far_override": false,
+      "turn_clamp": false
+    },
+    "x_guard_s": 0.4,
+    "x_lock": 35.0,
+    "x_side_deg": 60.0,
+    "x_ahead_deg": 40.0,
+    "x_seen_s": 0.4,
+    "x_max_s": 1.5,
+    "x_lazy": true,
+    "x_lazy_w": 25.0,
+    "x_after_u_s": 2.0
+  },
+  "car": {
+    "command_map": "asg4",
+    "asg_steer_right_max": 60,
+    "asg_steer_right_sat": 60,
+    "asg_throttle_deadzone": 16
+  },
+  "stream": {
+    "source": "udp",
+    "udp_fallback_rtsp": true,
+    "rtsp_latency_s": 0.35,
+    "low_delay": true,
+    "validate_frames": true,
+    "frozen_check": true
+  },
+  "live": {
+    "lean": true
+  },
+  "timing": {
+    "enabled": true,
+    "csv": true,
+    "console_every_s": 2.0,
+    "overlay": true
+  }
+}

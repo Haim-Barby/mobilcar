@@ -1,0 +1,28 @@
+# S14q: tuned_real_comp_crawl_track.yaml + (b) tracker continuity + (c) lock throttle floor.
+# Drive 224945: at the top-right corner the tracker followed the OUTER edge and aimed at the outer lane
+# (steered right into a left corner) -> keep_offset (target = the trusted centre's distance from the edge)
+# + prefer_inner (remember the inside edge of the turn). In the S U the car stalled at W100 / speed 18 ->
+# lock_v_floor 28 (CH2 ~21 instead of ~18 at full lock; a stop stays a stop).
+# (a) curvature feedforward + lateral deadband was tried and rejected in the sim (ROADMAP S14q).
+# Use: python -m app.web.server --source real --config app/control/config/tuned_real_comp_crawl_s14q.yaml
+# (page speed cap >= 30 %, as for the floor file)
+pd:
+  k_bend: 2.6154
+  k_curv: 3.1231
+  k_err: 2.0981
+  kd: 0.0777
+  kf: 0.3061
+  kp: 0.2078
+  v_max: 30.0
+  v_min: 22.0
+  lat_comp: 1
+  hold_v_floor: 18.0
+  hold_floor_s: 2.0
+  lock_v_floor: 28.0
+  lock_knee: 0.8
+selector:
+  relock_frames: 2
+edge_track:
+  enabled: true
+  keep_offset: true
+  prefer_inner: true

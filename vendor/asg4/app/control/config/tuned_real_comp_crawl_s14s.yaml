@@ -1,0 +1,28 @@
+# S14s (2026-12-07, sim only, not driven yet; decided with the user for the next real block): = _s14q5 with kf 0.3061 -> 0.40.
+# Gate (benchmark --car real --mode full, m_tight m_uturn m_hairpin m_chicane m_oval x_friend, 3 seeds x 30 s):
+#   q5 6 exits | kf 0.35 6 (chicane 1) | 0.40 6 (oval/chicane/hairpin 0) | 0.45 8 (chicane 1) | 0.50 8 (hairpin 1, chicane 1).
+# Board (board_sweep, 10 seeds): q5 4/25 passes <= 1.5 cm (16 %), median +3.3 cm, lost 1;
+#   kf 0.40 6/26 (23 %), median +2.5 cm, lost 1. Small gain, within noise of 10 seeds.
+# Use: python -m app.web.server --source real --config app/control/config/tuned_real_comp_crawl_s14s.yaml (page cap 30 %)
+pd:
+  k_bend: 2.6154
+  k_curv: 3.1231
+  k_err: 2.0981
+  kd: 0.0777
+  kf: 0.40
+  kp: 0.2078
+  steer_gain: 2.0
+  inside_hold: 1
+  v_max: 30.0
+  v_min: 16.0
+  lat_comp: 1
+  hold_v_floor: 16.0
+  hold_floor_s: 2.0
+selector:
+  relock_frames: 2
+edge_track:
+  enabled: true
+  keep_offset: true
+  prefer_inner: true
+  track_s: 0.0
+  hold_s: 2.0

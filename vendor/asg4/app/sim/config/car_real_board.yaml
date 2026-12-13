@@ -1,0 +1,39 @@
+# S14r: the real micro car as it drove the HOME BOARD on 2026-12-07 (S14q drives 093301 / 093404, with
+# steer_right_sat 96 / steer_left_sat 127). Select with `--car real_board`. A copy of car_real.yaml with
+# the values the drives measured; car_real.yaml itself is unchanged. Ranges are narrow: this profile is
+# for screening configs for THIS board, not for tuning.
+#
+# Yaw at full lock from the car video (races/s14q/yaw.py): left 53-61 deg/s at speed 16 %. Speed from the
+# phone path projected on x_home: 0.12-0.17 m/s at 16-19 % (lap ~21 s / 3.10 m). -> left R = v / yaw
+# = 0.146 m = 16.8 deg. Right: only one 0.5 s window (53 deg/s, at the onset), so from the 28 % windows
+# before the saturation (right / left yaw 71-76 / 63-66 = 1.13) x the saturation gain (right +15 %, left
+# +7 %, S14p) -> right R ~0.125 m = 19.5 deg. Estimated, not measured: re-measure on the next block.
+wheelbase_m:      {nominal: 0.044, range: [0.043, 0.045]}
+track_m:          {nominal: 0.027, range: [0.026, 0.028]}
+max_steer_deg:       18.5                                     # R_min for the referee's segment classes only
+max_steer_right_deg: {nominal: 19.5, range: [18.5, 20.5]}
+max_steer_left_deg:  {nominal: 16.8, range: [16.0, 17.6]}
+steer_rate_dps:   {nominal: 500.0, range: [300.0, 900.0]}
+steer_deadzone:   {nominal: 2.0, range: [0.0, 4.0]}
+steer_bias_deg:   {nominal: 0.0, range: [-0.5, 0.5]}
+latency_s:        {nominal: 0.18, range: [0.165, 0.20]}
+speed_scale:      {nominal: 1.0, range: [0.85, 1.15]}
+tau_v_s:          {nominal: 0.10, range: [0.05, 0.25]}
+a_max:            {nominal: 3.0, range: [1.5, 5.0]}
+a_coast:          {nominal: 1.5, range: [1.0, 2.5]}
+cam_forward_m:    {nominal: 0.036, range: [0.034, 0.038]}
+hfov_deg:         {nominal: 98.0, range: [95.0, 104.0]}
+cam_height_m:     {nominal: 0.032, range: [0.031, 0.034]}
+cam_vp_y:         {nominal: 192.0, range: [188.0, 196.0]}
+lane_w_m:         0.05                                        # x_home carries its measured widths
+
+# speed % -> m/s on the board paper: 16 % = 0.14 and 19 % = 0.155 (phone path); 28 % = 0.19 (74 deg/s at
+# R 0.14 m); above that car_real.yaml's sysid values.
+speed_curve:
+  - [0, 0.0]
+  - [5, 0.0]
+  - [16, 0.14]
+  - [19, 0.155]
+  - [28, 0.19]
+  - [58, 0.37]
+  - [100, 0.47]

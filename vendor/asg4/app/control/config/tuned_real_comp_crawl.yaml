@@ -1,0 +1,16 @@
+# S13r diagnostic 2: tuned_real_comp.yaml with v_min 35.9 -> 22 and v_max 88 -> 30 (gains and lat_comp unchanged).
+# Home board, 2026-12-06: at v_max 88 the car crossed the lane in every bend (0 laps, ~13 exits in 92 s).
+# v_max 60 alone barely slowed the car (speed p50 39 -> 37: v_min 35.9 is the floor). Crawl (CH2 ~19-21, ~0.16 m/s) separates speed / latency (slow clears the bends) from radius / perception (slow still exits).
+# Use: python -m app.web.server --source real --config app/control/config/tuned_real_comp_crawl.yaml
+pd:
+  k_bend: 2.6154
+  k_curv: 3.1231
+  k_err: 2.0981
+  kd: 0.0777
+  kf: 0.3061
+  kp: 0.2078
+  v_max: 30.0
+  v_min: 22.0
+  lat_comp: 1
+selector:
+  relock_frames: 2

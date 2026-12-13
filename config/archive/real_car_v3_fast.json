@@ -1,0 +1,36 @@
+{
+  "_comment": "Demo 11 (v3.0): demo 9 + straight speed 55 % (byte 155) when the road ahead reads straight; bends at demo 9's speed, brake 0.15 s on entry. RTSP fallback: delay model 0.35 s (sim at 0.55 s real: 0 exits / 12 laps; 0.18 -> 11, 0.45 -> 9).",
+  "asg": {
+    "enabled": true,
+    "config": "vendor/asg4/app/control/config/tuned_real_comp_crawl_s14z.yaml",
+    "pd": {
+      "inside_cap": 0.0,
+      "k_inside": 6.0,
+      "inside_max_share": 0.0,
+      "v_min": 20.0,
+      "hold_v_floor": 20.0
+    },
+    "straight_speed": 55.0,
+    "brake_s": 0.15
+  },
+  "car": {
+    "command_map": "asg4"
+  },
+  "stream": {
+    "source": "udp",
+    "udp_fallback_rtsp": true,
+    "rtsp_latency_s": 0.35,
+    "low_delay": true,
+    "validate_frames": true,
+    "frozen_check": true
+  },
+  "live": {
+    "lean": true
+  },
+  "timing": {
+    "enabled": true,
+    "csv": true,
+    "console_every_s": 2.0,
+    "overlay": true
+  }
+}

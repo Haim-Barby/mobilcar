@@ -1,0 +1,31 @@
+# S9b candidate for a CALIBRATED camera (use after S13/S14, not before): tuned.yaml + looser
+# BEV sanity limits on bends + slower selector trust.
+# Nominal car, full render, 5 tracks x 5 seeds (races/eval_sim/s9b_grid/C): 0 exits, bend sanity
+# fails 33 -> 14 %, switches 48 -> 1.2 /min, distance +18 %. Randomised hold-out cars (camera
+# FOV / pitch off): fresh-car p10 41 -> 7 m, because on those cars the bend fails were real and
+# PD fallback saved them. Re-check on the real car once its camera model is measured.
+# (The grid ran with a 3-frame ramp; relock_frames follows tuned.yaml.)
+pd:
+  k_bend: 0.8105
+  k_curv: 3.1403
+  k_err: 1.3552
+  kd: 0.0303
+  kf: 0.1825
+  kp: 0.7166
+  v_max: 67.5399
+  v_min: 25.6288
+pp:
+  L0: 2.1519
+  a_lat_max: 5.0888
+  conf_full: 0.2966
+  k_err: 0.9879
+  k_v: 0.1656
+  steer_gain: 1.2658
+  v_max: 59.8977
+selector:
+  relock_frames: 2
+  trust_alpha: 0.1
+  trust_off: 0.4
+sanity:
+  bend_angle_gain: 0.5
+  bend_wchange_gain: 0.5

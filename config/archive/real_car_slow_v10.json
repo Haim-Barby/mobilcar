@@ -1,0 +1,130 @@
+{
+  "roi": {
+    "top_left_x": 0.3353,
+    "top_right_x": 0.6647,
+    "bottom_left_x": -0.715,
+    "bottom_right_x": 1.715,
+    "horizon_auto": true,
+    "horizon_adaptive": true
+  },
+  "detector": {
+    "dark_lines": true,
+    "dark_line_v_max": 165,
+    "max_mask_blobs": 120,
+    "road_check": false,
+    "tophat_size": 35,
+    "tophat_min": 35,
+    "min_blob_area": 22,
+    "half_lane_px": 44,
+    "center_gate_px": 50,
+    "dash_max_length_px": 70.0,
+    "dash_max_angle_deg": 84.0,
+    "solid_max_angle_deg": 84.0,
+    "boundary_match_px": 37.0,
+    "solid_min_length_px": 130.0,
+    "line_max_thickness_px": 30.0,
+    "smoothing": 0.0,
+    "memory_frames": 1,
+    "extend_along_borders": true
+  },
+  "obstacle": {
+    "enabled": true,
+    "s_min": 130,
+    "min_width_bird_px": 10.0,
+    "max_width_bird_px": 75.0,
+    "any_color": true,
+    "any_color_diff_min": 65,
+    "any_color_open_px": 19,
+    "any_color_min_fill": 0.48,
+    "horizon_ignore_px": 18
+  },
+  "controller": {
+    "avoidance_enabled": true,
+    "vehicle_width_px": 28.0,
+    "obstacle_safety_margin_px": 7.0,
+    "lookahead_near_frac": 0.13,
+    "curve_lookahead_reduction": 0.18,
+    "wheelbase_px": 47.0,
+    "steer_gain": 1.15,
+    "kp_offset": 0.1,
+    "kd_offset": 0.04,
+    "wheel_smoothing": 0.0,
+    "max_wheel_rate_per_s": 150.0,
+    "wheel_deadband": 1.5,
+    "plan_smoothing": 0.5,
+    "curve_straight_deg": 7.0,
+    "curve_sharp_deg": 28.0,
+    "brake_distance_frac": 0.95,
+    "inner_hug_offset": 0.0,
+    "slow_down": 0.3,
+    "speed_straight_max": 61,
+    "speed_curve_min": 50,
+    "accel_per_s": 50,
+    "decel_per_s": 380.0,
+    "lost_turn_min_dev": 12.0,
+    "lost_turn_speed": 50,
+    "lost_turn_timeout_s": 1.8,
+    "latency_s": 0.55,
+    "motion_px_s_per_pct": 3.1,
+    "motion_dead_pct": 15.8,
+    "lost_follow_path": true,
+    "steer_left_scale": 0.63,
+    "steer_right_scale": 0.63,
+    "steer_center_deg": -1.0,
+    "steer_curve": [
+      [
+        0,
+        -19.0
+      ],
+      [
+        50,
+        -1.0
+      ],
+      [
+        100,
+        19.0
+      ]
+    ],
+    "steer_map_real_lock": true,
+    "measure_speed": false,
+    "lookahead_time_s": 0.7,
+    "sharp_commit_frac": 0.0,
+    "corner_hold": true,
+    "corner_exit_confirm_frames": 3,
+    "trim_rate": 0.05,
+    "sharp_reach_s": 0.3,
+    "s_switch": true,
+    "straight_lookahead_px": 150.0,
+    "straight_wheel_cap": 25.0,
+    "corner_hold_arm_frames": 3,
+    "far_jog_trim": true,
+    "s_switch_min_dist": 0.08,
+    "s_switch_snap": true,
+    "s_switch_pause_s": 0.4,
+    "lane_keep_tol_px": 25.0,
+    "lane_keep_gain": 0.6,
+    "lane_keep_force_tol_px": 35.0
+  },
+  "car": {
+    "throttle_max_byte": 166,
+    "steering_min_byte": 32
+  },
+  "stream": {
+    "low_delay": true,
+    "rtsp_transport": "",
+    "max_delay_us": 0,
+    "analyzeduration_us": 0,
+    "validate_frames": true,
+    "frozen_check": true
+  },
+  "live": {
+    "lean": true,
+    "hide_birdseye": false
+  },
+  "timing": {
+    "enabled": true,
+    "csv": true,
+    "console_every_s": 2.0,
+    "overlay": true
+  }
+}

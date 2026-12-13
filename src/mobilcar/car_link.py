@@ -45,14 +45,41 @@ def build_packet(steering: int, throttle: int) -> bytes:
     return bytes(packet)
 
 
+def asg4_bytes(cfg: CarConfig, wheel: float, speed: float) -> tuple[int, int]:
+    """ASG4_OOP's CommandMap (app/real/config.py ch1 / ch2), with this config's asg_* values."""
+    import math
+    w = 50.0 if not math.isfinite(wheel) else min(100.0, max(0.0, float(wheel)))
+    d = (w - 50.0) / 50.0
+    if d > 0:
+        mx, sat = cfg.asg_steer_right_max, cfg.asg_steer_right_sat
+    else:
+        mx, sat = cfg.asg_steer_left_max, cfg.asg_steer_left_sat
+    a, k = abs(d), cfg.asg_steer_ext_knee
+    mag = a * mx
+    if sat > mx and a > k:
+        mag = k * mx + (a - k) / (1.0 - k) * (sat - k * mx)
+    ch1 = max(0, min(255, round(0x80 + cfg.asg_steer_trim + math.copysign(mag, d))))
+    s = 0.0 if not math.isfinite(speed) else min(100.0, max(0.0, float(speed)))
+    if s <= 0.0:
+        ch2 = 0x80
+    else:
+        v = cfg.asg_throttle_deadzone + s / 100.0 * (cfg.asg_throttle_max - cfg.asg_throttle_deadzone)
+        ch2 = max(0x80, min(0x80 + cfg.asg_throttle_max, round(0x80 + v)))
+    return ch1, ch2
+
+
 def wheel_to_byte(cfg: CarConfig, wheel: float) -> int:
     """Wheel 0..100 % -> steering byte (50 % -> straight 0x80)."""
+    if cfg.command_map == "asg4":
+        return asg4_bytes(cfg, wheel, 0.0)[0]
     wheel = max(0.0, min(100.0, wheel))
     return int(round(cfg.steering_min_byte + (cfg.steering_max_byte - cfg.steering_min_byte) * wheel / 100.0))
 
 
 def speed_to_byte(cfg: CarConfig, speed: float) -> int:
     """Speed 0..100 % (forward only) -> throttle byte (0 % -> stop 0x80)."""
+    if cfg.command_map == "asg4":
+        return asg4_bytes(cfg, 50.0, speed)[1]
     speed = max(0.0, min(100.0, speed))
     return int(round(cfg.throttle_stop_byte + (cfg.throttle_max_byte - cfg.throttle_stop_byte) * speed / 100.0))
 

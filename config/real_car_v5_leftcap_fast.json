@@ -1,0 +1,39 @@
+{
+  "_comment": "Demo 8 (v5.0 + fast straights): = real_car_v5_leftcap.json (demo 6) + the straight-speed settings of real_car_v3_regular.json (straight_speed 40, brake_s 0.1: Speed 0 for 0.1 s when the speed drops by more than brake_drop). The left cap (16 % at e_far <= -0.4) is applied after the straight speed, so the drop into the left U is 40 -> 16. For faster laps once the U works with demo 6.",
+  "asg": {
+    "enabled": true,
+    "config": "vendor/asg4/app/control/config/tuned_real_comp_crawl_s14z.yaml",
+    "pd": {
+      "inside_cap": 0.0,
+      "k_inside": 6.0,
+      "inside_max_share": 0.0,
+      "v_min": 20.0,
+      "hold_v_floor": 20.0,
+      "lock_v_floor": 20.0
+    },
+    "left_cap_speed": 16.0,
+    "left_cap_ef": -0.4,
+    "straight_speed": 40.0,
+    "brake_s": 0.1
+  },
+  "car": {
+    "command_map": "asg4"
+  },
+  "stream": {
+    "source": "udp",
+    "udp_fallback_rtsp": true,
+    "rtsp_latency_s": 0.35,
+    "low_delay": true,
+    "validate_frames": true,
+    "frozen_check": true
+  },
+  "live": {
+    "lean": true
+  },
+  "timing": {
+    "enabled": true,
+    "csv": true,
+    "console_every_s": 2.0,
+    "overlay": true
+  }
+}

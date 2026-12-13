@@ -61,12 +61,41 @@ class ObstacleDetector:
         mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
         return mask
 
-    def _raw_detections(self, frame_bgr: np.ndarray, roi: Roi, horizon_row: int) -> list[Obstacle]:
+    def generic_mask(self, frame_bgr: np.ndarray) -> np.ndarray:
+        """Binary mask of any-color solid 3D objects contrasting against a light road surface.
+        Estimates the local road background via morphological closing at 1/4 scale (covers
+        objects up to ~140 px wide and runs very fast), then applies morphological opening
+        to erase thin painted lane lines while keeping solid 3D objects."""
+        c = self.cfg
+        fh, fw = frame_bgr.shape[:2]
+        small = cv2.resize(frame_bgr, (max(1, fw // 4), max(1, fh // 4)), interpolation=cv2.INTER_AREA)
+        k_bg = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (35, 35))
+        bg_small = cv2.morphologyEx(small, cv2.MORPH_CLOSE, k_bg)
+        bg = cv2.resize(bg_small, (fw, fh), interpolation=cv2.INTER_LINEAR)
+        delta = cv2.subtract(bg, frame_bgr)  # saturated uint8 subtraction; no wrapped negative differences
+        diff = cv2.max(cv2.max(delta[..., 0], delta[..., 1]), delta[..., 2])
+        mask = (diff >= c.any_color_diff_min).astype(np.uint8) * 255
+        k_sz = max(5, int(c.any_color_open_px) | 1)
+        k_open = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k_sz, k_sz))
+        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, k_open)
+        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+        return mask
+
+    def _raw_detections(
+        self,
+        frame_bgr: np.ndarray,
+        roi: Roi,
+        horizon_row: int,
+        det: Detection | None = None,
+    ) -> list[Obstacle]:
         c = self.cfg
         fh, fw = frame_bgr.shape[:2]
         bw, bh = roi.bird_size
-        mask = self.cone_mask(frame_bgr)
+        cone = self.cone_mask(frame_bgr)
+        mask = cv2.bitwise_or(cone, self.generic_mask(frame_bgr)) if c.any_color else cone
         min_ground_y = max(roi.top_row, int(horizon_row))
+        if c.any_color:
+            min_ground_y += int(c.horizon_ignore_px)
 
         n, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
         hsv = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2HSV)
@@ -92,6 +121,10 @@ class ObstacleDetector:
 
             # Measure base width from the lowest 25% of rows of this blob.
             comp = labels[y0:y0 + h, x0:x0 + w] == i
+            if c.any_color:
+                is_cone = float(np.mean(cone[y0:y0 + h, x0:x0 + w][comp] > 0)) >= 0.30
+                if not is_cone and (area / max(w * h, 1)) < c.any_color_min_fill:
+                    continue
             base_band_start = max(0, int(h * 0.75))
             _, bx = np.nonzero(comp[base_band_start:])
             if len(bx) == 0:
@@ -110,10 +143,39 @@ class ObstacleDetector:
 
             if not (0.0 <= by < bh):
                 continue
+            if c.any_color and by < 0.15 * bh:
+                continue
             if not (c.min_width_bird_px <= width_bird <= c.max_width_bird_px):
                 continue
             if not (-bw <= center_bird <= 2.0 * bw):
                 continue
+
+            if c.any_color:
+                is_cone = float(np.mean(cone[y0:y0 + h, x0:x0 + w][comp] > 0)) >= 0.30
+                if not is_cone:
+                    # Reject room/wall objects extending from above the horizon or sitting on dark/off-paper floor
+                    if y0 <= min_ground_y:
+                        continue
+                    band_y0 = max(0, y_base - 8)
+                    band_y1 = min(fh, y_base + 2)
+                    l_x0, l_x1 = max(0, x0 - 14), max(0, x0 - 2)
+                    r_x0, r_x1 = min(fw, x0 + w + 2), min(fw, x0 + w + 14)
+                    side_vals = []
+                    if l_x1 > l_x0:
+                        side_vals.append(float(np.mean(frame_bgr[band_y0:band_y1, l_x0:l_x1])))
+                    if r_x1 > r_x0:
+                        side_vals.append(float(np.mean(frame_bgr[band_y0:band_y1, r_x0:r_x1])))
+                    if side_vals and max(side_vals) < 125.0:
+                        continue
+                if not is_cone and det is not None and width_bird < 22.0:
+                    # Ignore thick hand-drawn lane lines sitting right on a detected lane boundary
+                    on_boundary = False
+                    for bp in (det.left_poly, det.right_poly, det.outer_left_poly, det.outer_right_poly):
+                        if bp is not None and abs(center_bird - float(np.polyval(bp, by))) <= 12.0:
+                            on_boundary = True
+                            break
+                    if on_boundary:
+                        continue
 
             mean_s = float(np.mean(hsv[y0:y0 + h, x0:x0 + w, 1][comp]))
             area_score = min(1.0, area / max(c.min_area_px * 4.0, 1.0))
@@ -164,7 +226,7 @@ class ObstacleDetector:
             self._tracks.clear()
             return []
 
-        raw = self._raw_detections(frame_bgr, roi, horizon_row)
+        raw = self._raw_detections(frame_bgr, roi, horizon_row, det=det)
 
         # Associate raw detections with existing tracks (nearest in bird's-eye space).
         matched_tracks: set[int] = set()

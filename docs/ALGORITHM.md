@@ -1,7 +1,217 @@
-# mobilcar — Lane-following algorithm v0.6
+# mobilcar — Lane-following algorithm v3.0
 
-Version 0.6, 2026-12-01 (edge side from the car). Version 0.5, 2026-12-01 (any-color center line). Version 0.4, 2026-12-01 (fixed crop, safety). Version 0.3, 2026-12-01 (road crop).
+## v3.0 — low-delay video + ASG4 engine + keep the lane centre (demos 9–11)
+
+Pipeline (`config.asg.enabled`): car UDP video (`udp_video.py`, ASG4 capture worker) → resize 640×360
+(no crop, no trapezoid) → ASG4 `LaneDetector` (scan bands below the horizon; dashed centre, solid edges,
+paper / dark polarity) → `LaneFilter` (alpha-beta, fallback tiers 0–3) → `EdgeTracker` (keeps the turn
+through dropouts, `hold` = full lock toward the bend for ≤ 2 s) → [our `OutsideLine`, off in the demos]
+→ `PDImageController`: u = kp·e + kd·ė + kf·e_far (+ inward pull) with e, e_far read at the pose the car
+will have when the command lands (command-history replay over `latency_s` = 0.18 s) → Wheel / Speed
+in ASG4 units → `CarLink` with `command_map "asg4"`.
+
+Keep the lane centre: while the car is on the inside of the bend ahead (e·e_far < 0) the PD adds
+k_inside·e (k_inside 6, cap 0, no share limit), so before a sharp bend the car returns to the
+centre instead of riding the inner line. ASG4's default (cap 0.03, pull ≤ 0.8·|kf·e_far|) let the far
+term win, the car drifted onto the inner line at the S exit and the 174° corner after the S did not fit.
+
+Speed: ASG4's law v = v_min + (v_max − v_min) / (1 + k_curv·|κ| + k_bend·|e_far − e| + k_err·|e|),
+v_min 20, lock floor 28 at full lock, hold floor 20; demos 10/11 add `StraightSpeed`.
+
+Known limits (sim): in a tight bend the near-row error mixes the line's curvature with the car's offset,
+so inside the corner after the S the PD can read the car as centred while it is ~2 cm inside; extrapolating
+the line to the axle on the ground was too noisy (9 cm p90). An outside-line target (`outside_max`) made
+S-bends worse (the outside of one bend is the inside of the next) and is off.
+
+Tried and dropped: detecting the line on the board in cm with the measured fisheye lens (2026-12-11).
+It measured the line better but did not fix the U entry; see [NEW_DETECTION_TRIALS.md](NEW_DETECTION_TRIALS.md) E1.
+
+
+
+Version 1.0, 2026-12-08 (lap controller, real car). Version 0.7, 2026-12-07 (latency compensation, dead reckoning). Version 0.6, 2026-12-01 (edge side from the car). Version 0.5, 2026-12-01 (any-color center line). Version 0.4, 2026-12-01 (fixed crop, safety). Version 0.3, 2026-12-01 (road crop).
 Version 0.2, 2026-11-30. Traces to [SRS v0.2](SRS.md).
+
+## v1.0 — lap controller (real car, home board)
+
+`lap.enabled` (config/archive/real_car_lap.json, demo 11) replaces the Controller with
+`src/mobilcar/lap_controller.py`. The old controller stays the default elsewhere.
+
+Why. Measured in the simulator twin (ASG4_OOP, home board, the car's 0.53 s delay and steering):
+- The bird's-eye view is not isotropic (fisheye + homography): forward pixels are ~1.45x shorter
+  than sideways ones near the car, and not linear. The old delay prediction moved the car about
+  1.5x too little, so it turned late (run 19:16: wide at the S entry).
+- The bends (centre radius 5-9 cm) are tighter than the car turns (12.4 cm right, 15 cm left). An
+  offline optimum (dynamic programming over the car's motion) shows the S and the corner after
+  it can be driven with all wheels inside, but only by leaving the S's right U on its right side;
+  following the line cannot do that.
+- With the true line (`tools/sim_lap.py --oracle`) the planner passes every seed; the remaining
+  failures were the detected line: far dashes 4-7 cm off, single bad frames, a mislabelled edge
+  at the start.
+
+How (each frame): line -> metres (measured cubic fisheye fit); dashes trusted for 12 cm, then
+the centre from the edge lines shifted half a lane in metres; a line that does not continue
+the remembered one (at the start: the line under the car) is re-read from the edges, else
+refused; the lines of the last 0.6 s that agree are merged (longest confirmed line, median per
+point); the pose after the delay is predicted from the commands in flight; rollouts over a
+wheel angle per stage (0-0.2, 0.2-0.6, 0.6-1.4, 1.4-3.6 s) are scored by how far each wheel goes
+past the edge line (sum and worst moment) along the seen length; the planner counts on 92 % of
+each lock and sends its full lock as the full lock.
+
+Simulator result (tools/sim_matrix.py, 2026-12-08): first lap clean 24/24 seeds, two laps 21/24.
+Not robust yet to a wrong speed (+-20 %) or delay (+-0.08 s): the speed for Speed 50 % must
+match the car (`lap.mps_at_speed`, 0.125 m/s measured).
+
+## v0.7 — latency compensation and dead reckoning (real car, turns)
+
+**v0.7b — the real steering (runs 2026-12-08 00:40 slow, 00:43 normal).** The wheel was at
+0 % or 100 % about half of the time in every mode, 0 % even on straights with the car on
+the line. Measured on four runs, two ways that agree: (1) the car's radius while it
+follows the line steadily at full lock: left ~900-1360 bird px, right ~365-480; (2) the
+rotation of the ground between frames vs the Wheel % in force 0.6 s before: only Wheel
+0 % turns left, 3-60 % drive straight to slightly right. The servo is linear in the byte
+with straight at byte ~0x66 (Wheel ~30 %), so the left side gets only 38 bytes of travel
+(~4.6 deg) against 90 on the right (~11 deg); the model assumed straight at 50 and ~21 deg.
+Effects: asking for "a little left" drove right, so the controller banged to 0 %; the
+model predicted 2x more rotation than the car makes, so it let go of turns early; and the
+steering-speed coupling saw a turned wheel on straights and braked (stop-go at Normal).
+Fixes (all generic, no section-specific code):
+- `car.steering_center_byte` 0x66 -> `derive_steer_curve`: Wheel % -> wheel angle from the
+  bytes; the control (Pure Pursuit, PD, smoothing, speed coupling, line-lost logic) runs in
+  a linear wheel (50 = really straight, 0 / 100 = the real lock on that side) and only the
+  command to the car goes through the curve (`steer_right_scale` 0.37 = 11 deg). Lower
+  `steering_min_byte` after `tools/steer_range_test.py` and the curve follows by itself.
+- `sharp_commit_frac` 0.9 / `sharp_reach_s` 0.3: when the path at the car (after the delay
+  compensation) curves at ~the full lock or more, steer at least what its sharpest part
+  needs (full lock if beyond) in its direction, until the path at the car is no longer that
+  sharp. Run 00:40 frame 816: Wheel 59 % (right) in a 112 deg left turn because the car was
+  on the inside and the near center line to its right; replayed now: 0-1 % (full left).
+  Starting it ~0.9 s ahead, or at 60 % of the lock, cut corners on a car with a strong lock.
+- `trim_rate` 0.05: a slow learned trim on straights for what the curve does not get right.
+- The wheel rate limit holds for the Wheel % sent (the curve is steeper on the right).
+Twin (`whiteboard_sim.REAL_CAR_TWIN_V2`, the measured steering, 0.6 s delay), off the track /
+mean distance from the line, old -> new: Slow, tight layout 13.2 % / 24.5 px -> 1.2 % /
+7.3 px, wider layouts 12-15 px -> 1.6-2.0 px; Normal, wider layouts 15-17 px -> 2.1-2.6 px,
+speed 57-59 -> 63-64 %, less speed jitter; Fast: 22 px -> 3.7 px up to the first exit, wheel
+reversals 17-21 -> 3.5-7.5 a minute. Limit: a left turn tighter than ~R 900 bird px cannot be
+made with byte 0x40 as full left - the ~180 deg left hairpin needs more left travel.
+
+**Zigzag at regular speed: real speed measured from the camera.** Runs 2026-12-07 23:47
+(slow) and 23:49 (medium): processing took 11 ms a frame at 25 Hz, but the wheel was at
+0 % or 100 % half of the time, 40 swings a minute on the medium run. `tools/calibrate_motion.py`
+on that run: 3.30 px/s per Speed % (config 1.86), i.e. the car drove ~1.8x faster than
+the model. The delay compensation moved the path too little, the steering came late
+and over-corrected. The speed per Speed % changes from run to run (same ~50 %: ~60 px/s
+in one run, ~110 px/s in the next), so it is now measured: `odometry.SpeedMeter`
+phase-correlates the near half of consecutive bird's-eye frames (the road moves down by
+the distance driven), and `Controller.observe_speed` scales the motion model by
+measured / modelled (median of 2 s, smoothed over `measure_speed_tau_s` 3 s; on the
+medium run it settles at 1.81, the calibration says 1.8). `lookahead_time_s` 1.2: the
+steering target is at least 1.2 s of real driving ahead, so a faster car looks farther.
+Twin, car 1.8x faster than modelled with 0.84 s delay: off the track 24 % / 31 % ->
+20 % / 3.7 %, nominal twin unchanged. Left lock re-measured: 9 deg (two runs), 12 deg
+(older runs): `steer_left_scale` 0.35, right 0.70. `steer_center_deg` (wheel angle at
+Wheel 50) is fitted by the calibration tool but not consistent yet (1 and 5 deg), left 0.
+Recorder: the mp4 is encoded while driving; close() only finalizes it (instant).
+
+**Hairpins / slaloms (`detector.extend_along_borders`).** On the real FPV camera the far
+dashes of a tight turn are not detected; the path ended at the turn's entry, so the car
+steered into the turn late. The solid borders are seen farther, but in the turn they
+break into pieces that are too short or too sideways (> `solid_max_angle_deg`) to count
+as borders. `chain_border_fragments` continues each border from its far end through
+pieces that start within 45 px, go on in about the same direction (< 100°) and are not
+displaced sideways (a center dash is). Two borders that are the same line past a gap are
+joined. Then `extend_center_along_borders` offsets the border by half a lane
+(`_clean_offset` removes the loop the offset makes inside a curve tighter than half a
+lane) and continues the center path along it. Real run 2026-12-07, failed turns: median
+path 209 -> 236 px, lateral reach 112 -> 128 px.
+Limit: on the twin with the measured lock (18° / 14°) the tightest scaled slaloms are
+missed even with no delay: the curve is tighter than the car can turn. A model-predictive
+steering (roll the car model over many wheel plans) was tried and did not help there,
+so it was not kept. If the real car still runs wide in the hairpins, the next step is
+the steering range (`tools/steer_range_test.py`); driving slower does not help:
+the turn radius at full lock does not depend on speed.
+
+**What went wrong on the real track (runs of 2026-12-07).** In tight turns the car
+turned in late, ran wide until the lines lay across the picture, and lost the line
+mid-turn. At the turn exit the wheels were still locked, so it left the turn at an
+angle and then left the lane. The wheel swung 100% → 10% → 92% in a row.
+
+**Cause: the delay from camera to wheels.** Processing takes ~15 ms, but the RTSP
+picture over WiFi plus the servo add much more. Measured from the recordings:
+the cross-correlation between the commanded Wheel and the rotation of the picture
+(phase correlation of the far image rows) peaks at 14–16 frames. The same
+measurement on the whiteboard simulator with a known delay reads 2–3 frames too
+high, so the real delay is **~12–13 frames ≈ 0.5 s**. At that delay the simulator
+reproduces the real failures with the v0.6 configs (laps not completed, up to 48%
+off the track, wheel at full lock about half the time).
+
+**Fix 1 — steer from where the car will be (`latency_s`).** Every command is kept with
+its time. Before steering, the commands of the last `latency_s` seconds (sent, but not yet
+acted on when the new command acts) move the car through a bicycle model:
+speed `motion_px_s_per_pct × (Speed − motion_dead_pct)` bird's-eye px/s and curvature
+`tan(steer)/wheelbase_px`. The path is moved into that predicted pose, then
+the speed plan and Pure Pursuit run on it as before. The car turns in before the
+bend reaches it and unwinds before the exit, because it "knows" the wheels are
+still turned. The overlay still draws the target point on the camera picture.
+
+**Fix 2 — line lost: follow the remembered path (`lost_follow_path`).** The last seen
+path is kept. When the line is lost, the same model moves the car along it from
+the commands sent since then, and Pure Pursuit follows it. The path is extended
+straight along its last direction, so the car finishes the turn it saw and then
+leaves it straight. Before, it stayed at full lock (0% / 100%) until the timeout and
+spun out. The REQ-10/REQ-11 speed and timeout rules are unchanged. With
+`lost_follow_path: false` the old full-lock search is used.
+
+**Simulator results** (`whiteboard_sim`, both tracks, delays 10 / 13 / 16 frames):
+v0.6 configs: 13 of 24 runs failed or left the track. v0.7: 24 / 24 laps,
+0.0% off the track. The setting tolerates a delay error of about ±0.15 s and a speed
+error of ±40%. Too much compensation for a much shorter delay makes the fast
+profile weave in chicanes.
+
+**Calibration on the real car (`tools/calibrate_motion.py`).** The first values
+came from the simulator's throttle model. They were then measured from the
+recordings: the path seen in one frame, moved by the commands that were acting, must
+land on the path seen 5 frames later (3,300 frame pairs, error 7.7 px with no motion,
+3.9 px fitted). Result:
+
+| | measured | assumed before |
+|---|---|---|
+| delay camera → wheels | 0.55–0.6 s | – |
+| speed | ~4 bird px/s per throttle byte above ~6 (1.7 px/s per % at byte 170) | 3.0 |
+| full lock right (Wheel 100%) | ~18° (`steer_right_scale` 0.6) | 30° |
+| full lock left (Wheel 0%) | ~13.5° (`steer_left_scale` 0.45) | 30° |
+
+So the car turns **much less** than the controller assumed, and **less to the left
+than to the right**. This is why it turned in at only ~40% in sharp turns: the wheel
+it asked for was what a 30° car would need. With `steer_map_real_lock` Pure Pursuit
+turns the wanted angle into Wheel with the real lock on each side, and the motion
+model uses the same lock.
+
+At full lock the turning radius is ~220 bird px to the right and ~300 to the left.
+The tightest curves seen on the track are ~85–130 px. Those curves cannot be
+followed at Wheel 0%/100% at any speed. `tools/steer_range_test.py` checks whether the
+car's servo turns further past the bytes 0x40 / 0xC0 used today; if so, widen
+`car.steering_min_byte / steering_max_byte` and calibrate again.
+
+**Twin of the real car** (`whiteboard_sim.REAL_CAR_TWIN`: delay 13 frames, 146 px/s at
+byte 170, lock 18.7° / 14.0° at wheelbase 75). On the real layout the curves are too
+tight for this lock, so the comparison runs on the layout enlarged ×2.5–3 (curves the
+lock can make). Before (v0.6): 1.6–3% off the track and mean error 6–9 px for the
+medium and fast profiles. After: **0% off the track** for all four profiles, mean
+error about halved (3–5 px). It still works at delays of 9–16 frames, and when the car
+turns 30% more than measured.
+
+| config | `latency_s` | `motion_px_s_per_pct` | `motion_dead_pct` | `steer_left_scale` | `steer_right_scale` |
+|---|---:|---:|---:|---:|---:|
+| real_car_slow | 0.55 | 1.54 | 15.8 | 0.45 | 0.6 |
+| real_car_slow_turnfix | 0.55 | 1.70 | 14.3 | 0.45 | 0.6 |
+| real_car_medium | 0.55 | 1.86 | 13.0 | 0.45 | 0.6 |
+| real_car_whiteboard | 0.55 | 2.19 | 11.1 | 0.45 | 0.6 |
+
+**After each drive:** run `tools/calibrate_motion.py RUN_DIR --config CONFIG` on the run
+(commands.csv is now always saved) and copy the values it prints. By hand: if the car
+still turns in late, raise `latency_s` by 0.05; if it weaves, lower it.
+`latency_s: 0` and `steer_map_real_lock: false` give the v0.6 behaviour.
 
 ## v0.6 — the side of a single edge line (what changed from v0.5)
 With no dashes in view, a solid line's side (left / right edge) used to be

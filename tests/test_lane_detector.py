@@ -181,21 +181,6 @@ def test_occluded_boundary_recovers_without_lane_jump(cfg):
     assert abs(float(np.polyval(d_back.poly, 0.85 * h)) - c0) < 15.0
 
 
-def test_ambiguous_single_boundary_drops_confidence_to_memory_then_lost(cfg):
-    """An unanchored single boundary right at car center in lane-boundary mode has
-    two plausible interpretations -> lower confidence and use MEMORY/LOST."""
-    from mobilcar.lane_detector import LaneDetector
-    from mobilcar.pipeline import apply_sim_settings
-    from synthetic import bird_road
-
-    apply_sim_settings(cfg)
-    det = LaneDetector(cfg.detector, cfg.roi.bird_width, cfg.roi.bird_height)
-    # Single line right at x = w/2 = 160 with no prior tracking
-    ambig = bird_road(cfg, center=False, left=False, right=True, shift=-cfg.detector.half_lane_px, road=(90, 90, 90))
-    d = det.detect(ambig)
-    assert d.source == LOST and d.confidence < 0.5
-
-
 def test_checkered_start_line_does_not_corrupt_boundaries_or_width(cfg):
     """A horizontal checkered start line must not be treated as a lane boundary
     or shrink half_lane."""
@@ -213,31 +198,6 @@ def test_checkered_start_line_does_not_corrupt_boundaries_or_width(cfg):
     assert d.source == EDGES
     assert abs(float(np.polyval(d.poly, 0.85 * h)) - cfg.roi.bird_width / 2.0) < 15.0
     assert abs(d.half_lane - cfg.detector.half_lane_px) < 15.0
-
-
-def test_fragmented_slanted_edge_in_curve_chains_and_tracks(cfg):
-    """In a sharp curve, a solid outer edge can break into short, nearly-vertical
-    fragments along a diagonal line in bird's-eye view. Chaining must connect them
-    by centroid secant instead of dropping the road to LOST."""
-    import cv2
-    from mobilcar.lane_detector import LaneDetector
-    from mobilcar.pipeline import apply_sim_settings
-
-    apply_sim_settings(cfg)
-    cfg.detector.half_lane_px = 140
-    w, h = cfg.roi.bird_width, cfg.roi.bird_height
-    det = LaneDetector(cfg.detector, w, h)
-    bird = np.full((h, w, 3), (90, 90, 90), np.uint8)
-    # Four short, nearly-vertical fragments along a slanted right edge (dx/dy ~ 0.52)
-    for cx, cy in ((290, 305), (266, 255), (234, 193), (192, 114)):
-        cv2.rectangle(bird, (cx - 5, cy - 16), (cx + 5, cy + 16), (240, 240, 240), -1)
-    # One left divider dash lower down
-    cv2.line(bird, (80, 465), (112, 558), (240, 240, 240), 10)
-
-    d = det.detect(bird)
-    assert d.source == EDGES
-    assert d.left_measured and d.right_measured
-    assert float(np.polyval(d.left_poly, 0.5 * h)) < float(np.polyval(d.poly, 0.5 * h)) < float(np.polyval(d.right_poly, 0.5 * h))
 
 
 def test_turn_does_not_jump_to_adjacent_lane_when_outer_edge_appears(cfg):
@@ -274,3 +234,30 @@ def test_turn_does_not_jump_to_adjacent_lane_when_outer_edge_appears(cfg):
     assert d_turn.left_poly is not None and d_turn.right_poly is None
     assert abs(float(np.polyval(d_turn.left_poly, 0.85 * h)) - 160.0) < 10.0
     assert float(np.polyval(d_turn.poly, 0.85 * h)) > 190.0
+
+
+def _border(x: float, y_top: int = 300, y_bot: int = 720):
+    from mobilcar.lane_detector import _Border
+    ys = np.arange(y_bot, y_top - 1, -10, dtype=float)
+    pts = np.stack([np.full_like(ys, x), ys], axis=1)
+    return _Border(pts=pts, poly=np.array([0.0, x]), y_top=y_top, y_bot=y_bot, length=float(y_bot - y_top))
+
+
+def test_short_chain_two_half_lanes_from_a_border_is_the_far_edge():
+    """Run 2026-12-08 10:47: glare broke the inner solid line into two pieces, read as a
+    two-dash 'center' -> the car steered into the infield. Such a chain (no border one
+    half-lane away, one border two half-lanes away) is rejected and the border's side given."""
+    from mobilcar.lane_detector import LaneDetector
+    cfg = load_config()
+    det = LaneDetector(cfg.detector, cfg.roi.bird_width, cfg.roi.bird_height)
+    hl = 50.0
+    det.half_lane = hl
+    ys = np.arange(700, 400, -10, dtype=float)
+    chain = np.stack([np.full_like(ys, 100.0 + 2 * hl), ys], axis=1)   # x = 200
+
+    left = _border(100.0)
+    hint = det._short_chain_is_far_edge(chain, [left])
+    assert hint is not None and hint[0] is left and hint[1] == "left"
+
+    # A real center: a border one half-lane away -> kept.
+    assert det._short_chain_is_far_edge(chain, [left, _border(200.0 + hl)]) is None

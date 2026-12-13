@@ -1,0 +1,41 @@
+{
+  "_comment": "Demo 11 (v6.1, new car 'main'): = real_car_v5_leftcap.json (demo 6) + full RIGHT lock 0xBC (was 0xE0) + throttle +2 bytes + spin guard. (1) asg_steer_right_max = asg_steer_right_sat = 60 -> full right = byte 0xBC. Tape, calibration/main: 0x20 (full left) 26 cm outer circle, 0xB0 30, 0xC0 21, 0xE0 22. v6.0 had 0xB7 (~26 cm interpolated): run 20:41 it took the S's right U ~0.3 lane widths wider than demo 6 (median e_near 0.56-0.70 vs 0.17-0.44) and spun. 0xBC is between: less over-rotation at the S exit than 0xE0, more grip on the right U than 0xB7. (2) asg_throttle_deadzone 14 -> 16: left turns and the 20 % floors send byte 148 (demo 6: 146/147); run 20:41 fixed the crawl at the S entry (70-100 px/s vs 15-40). (3) asg.lock_guard_s 4.5: a one-sided lock (|wheel-50| >= 35) held more than 4.5 s is eased to 50 +- 15 until the engine lets go; real turns were <= 2.2 s right / 3.5 s left, the 20:41 spins 8-13 s; open-loop replays of 19:55 / 20:17 / 20:41: fires only in the 20:41 spins. Overlay source shows '/guard'.",
+  "asg": {
+    "enabled": true,
+    "config": "vendor/asg4/app/control/config/tuned_real_comp_crawl_s14z.yaml",
+    "pd": {
+      "inside_cap": 0.0,
+      "k_inside": 6.0,
+      "inside_max_share": 0.0,
+      "v_min": 20.0,
+      "hold_v_floor": 20.0,
+      "lock_v_floor": 20.0
+    },
+    "left_cap_speed": 16.0,
+    "left_cap_ef": -0.4,
+    "lock_guard_s": 4.5
+  },
+  "car": {
+    "command_map": "asg4",
+    "asg_steer_right_max": 60,
+    "asg_steer_right_sat": 60,
+    "asg_throttle_deadzone": 16
+  },
+  "stream": {
+    "source": "udp",
+    "udp_fallback_rtsp": true,
+    "rtsp_latency_s": 0.35,
+    "low_delay": true,
+    "validate_frames": true,
+    "frozen_check": true
+  },
+  "live": {
+    "lean": true
+  },
+  "timing": {
+    "enabled": true,
+    "csv": true,
+    "console_every_s": 2.0,
+    "overlay": true
+  }
+}

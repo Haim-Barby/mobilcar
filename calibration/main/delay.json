@@ -1,0 +1,19 @@
+{
+ "stage": "delay",
+ "car": "main",
+ "measured_at": "2026-12-09T19:34:03",
+ "cmd_to_seen_onset_s": 0.4731782924209256,
+ "cmd_to_seen_t50_s": 0.522571718582185,
+ "cmd_to_seen_t80_s": 0.5462468926270958,
+ "slew_20_80_s": 0.05371311563067138,
+ "n_steps": 12,
+ "throttle": 147,
+ "straight_byte": 116,
+ "into_lock_t50_s": 0.5188498280476779,
+ "release_t50_s": 0.5310728494659998,
+ "camera_latency_s": 0.5194093749742024,
+ "processing_s": 0.011705,
+ "latency_s_for_config": 0.534276718582185,
+ "servo_onset_s": -0.04623108255327679,
+ "servo_t50_s": 0.0031623436079826206
+}

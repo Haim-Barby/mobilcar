@@ -123,9 +123,9 @@ def test_live_record_overlay_has_every_frame(cfg, tmp_path, monkeypatch):
 
     real_step = pipeline.LanePipeline.step
 
-    def slow_step(self, frame, t):                            # 50 fps, slower than the stream
+    def slow_step(self, frame, t, **kwargs):                  # 50 fps, slower than the stream
         time.sleep(0.02)                                      # on any computer (a fast Mac
-        return real_step(self, frame, t)                      # skipped no frames before)
+        return real_step(self, frame, t, **kwargs)            # skipped no frames before)
 
     monkeypatch.setattr(pipeline.cv2, "VideoCapture", FakeCap)
     monkeypatch.setattr(pipeline.LanePipeline, "step", slow_step)

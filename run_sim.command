@@ -21,6 +21,8 @@ cd "$(dirname "$0")" || exit 1
 SCENE="${1:-generated_track}"
 SECONDS_ARG=()
 if [ -n "${2:-}" ]; then SECONDS_ARG=(--seconds "$2"); fi
+CONFIG_ARG=()
+if [ -n "${3:-}" ]; then CONFIG_ARG=(--config "$3"); fi
 PORT=9091
 
 say() { printf '\n== %s\n' "$*"; }
@@ -70,7 +72,7 @@ trap cleanup EXIT INT TERM
 
 # ---------------------------------------------------------------- 3. drive
 say "Driving scene '$SCENE' (window: q = stop). Videos are recorded."
-"$PY" run.py --sim "$SCENE" --record ${SECONDS_ARG[@]+"${SECONDS_ARG[@]}"} || fail "run.py stopped with an error (see above)."
+"$PY" run.py --sim "$SCENE" --record ${SECONDS_ARG[@]+"${SECONDS_ARG[@]}"} ${CONFIG_ARG[@]+"${CONFIG_ARG[@]}"} || fail "run.py stopped with an error (see above)."
 
 # ---------------------------------------------------------------- 4. results
 LAST=$(ls -td outputs/run_* 2>/dev/null | head -n 1)

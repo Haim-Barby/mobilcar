@@ -1,0 +1,43 @@
+# The real micro car, measured (S14, from S13a / S13 / S13b, docs/assets/real_car_findings.md §4, §8, §10).
+# Select with `--car real` (benchmark, tune, holdout_report). The ranges are narrow around the
+# measurement (PLAN 6c) and wider only where nothing was measured; the comment says which.
+# car.yaml (the S6 guesses for a ~0.26 m car) stays for the Gate 2b / golden regression runs.
+#
+# Steering radius vs. track (the reason for the micro tracks in track_gen, MICRO_*):
+#   R_min = wheelbase / tan(max_steer) = 0.044 / tan(18.7 deg) = 0.130 m (sysid run 2, both sides),
+#   range 0.128-0.144 m over the draws below. The home board's tightest bend has a centre-line
+#   radius of ~0.115 m (lane edge at 0.165 m), so the car CANNOT follow the centre line there at
+#   any speed: it has to ride >= ~1.5 cm outside it. The `m_tight` / `m_board` tracks have that bend.
+wheelbase_m:      {nominal: 0.044, range: [0.043, 0.045]}   # ruler (S13)
+track_m:          {nominal: 0.027, range: [0.026, 0.028]}   # ruler: front 0.026, rear 0.028
+max_steer_deg:    {nominal: 18.7, range: [17.0, 19.0]}      # sysid run 2: 18.7 both sides (R 0.13 m); run 1 17.4;
+                                                            # at wheel 100 (CH1 64) right reached ~0.9 of the saturated yaw rate -> 17.0
+steer_rate_dps:   {nominal: 500.0, range: [300.0, 900.0]}   # NOT measured (micro servo; screen -> motion 22.5 ms is in latency_s)
+steer_deadzone:   {nominal: 2.0, range: [0.0, 6.0]}         # NOT measured for steering (CH1 32 of 64 already turns 50-75 deg/s)
+steer_bias_deg:   {nominal: 0.0, range: [-0.5, 0.5]}        # drift after neutral -0.3..-1.4 deg/s at ~0.37 m/s = 0.03-0.17 deg
+# Everything between glass and wheel: the sim shows the frame at capture time and draws the laptop step
+# (proc) from noise_real.yaml, so latency_s = camera -> loop (S13b live, 157.5 / 194 ms p50 / p95; includes
+# the ~11 / 29 ms laptop arrival -> loop) + command -> wheel motion (S13a, 22.5 / 28.9 ms) = ~0.18 / ~0.22 s.
+latency_s:        {nominal: 0.18, range: [0.155, 0.22]}
+speed_scale:      {nominal: 1.0, range: [0.8, 1.2]}         # battery: +28 gave 0.37 m/s full vs 0.31 used (-16 %); S13 asks >= +-20 %
+tau_v_s:          {nominal: 0.10, range: [0.05, 0.25]}      # 1.5 s at +28 covered 0.56 m = 0.37 m/s average: near-instant spin-up
+a_max:            {nominal: 3.0, range: [1.5, 5.0]}         # not measured directly (fast spin-up)
+a_coast:          {nominal: 1.5, range: [1.0, 2.5]}         # neutral stops the car from ~0.37 m/s in 0.2-0.3 s (S13a / §8)
+cam_forward_m:    {nominal: 0.036, range: [0.034, 0.038]}   # ruler: camera 0.036 m ahead of the rear axle
+# Pinhole stand-in for the 113 deg (k1 -0.17) lens in the scan band: the centre focal length is fx 572 px at
+# 720p = 286 px proc (= a 96 deg pinhole); barrel distortion lowers it by up to ~7 % at the band's radius.
+hfov_deg:         {nominal: 98.0, range: [95.0, 104.0]}
+cam_height_m:     {nominal: 0.032, range: [0.031, 0.034]}   # ruler 0.032-0.033 m
+cam_vp_y:         {nominal: 192.0, range: [188.0, 196.0]}   # horizon 0.533 H = proc 192 (S13b); +-4 px for the warped board / load
+lane_w_m:         {nominal: 0.05, range: [0.045, 0.06]}     # one lane (centre line to edge line): road 10 cm, 9 cm min;
+                                                            # the 14-15 cm stretches are local and only add margin
+
+# speed % -> m/s (before speed_scale), full battery. RealCar maps speed > 0 linearly onto CH2
+# throttle_deadzone 14 .. throttle_max 38 (real_car.yaml), so CH2 20 / 28 / 38 = 25 / 58 / 100 %;
+# sysid run 2 measured 0.16 / 0.37 / 0.47 m/s there. Breakaway +8-9 (full) .. +14 (used battery).
+speed_curve:
+  - [0, 0.0]
+  - [5, 0.0]
+  - [25, 0.16]
+  - [58, 0.37]
+  - [100, 0.47]

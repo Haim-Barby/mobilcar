@@ -1,0 +1,38 @@
+# RealCar: link + command mapping (S13). Protocol facts are from S13a (docs/assets/real_car_findings.md).
+# The mapping values are HOME-FLOOR BASELINES (tiles, 2026-12-03): re-measure on the race surface with
+# `python -m app.training.sysid` and paste its `mapping:` block here.
+link:
+  car_ip: 172.16.11.1
+  car_cmd_port: 23459        # session / video start (0x21, 0x20 at 1 Hz)
+  local_cmd_port: 23459      # the app uses the same local port; 0 = any
+  car_ctl_port: 23458        # control packets
+  video_port: 1234           # the car streams to this local UDP port
+  keepalive_hz: 20           # control packet rate; the car stops ~1 s after the last packet
+  deadman_s: 0.3             # no set_control() for this long -> the keepalive sends neutral
+  frame_restart_s: 3.0       # no decoded frame for this long -> restart the capture worker
+  rcvbuf_kb: 512             # video socket buffer (S13c-a): ~2 s of stream, > 7 IDRs; was 8 MB (~30 s of backlog)
+
+mapping:
+  # wheel 0..100 (50 = straight) -> CH1 = 0x80 + steer_trim + offset; right of 50 scales to steer_right_max,
+  # left to steer_left_max (CH1 units). Steering saturates around +-64 (S13a: +64 gave 137 deg/s, -127 146),
+  # so larger values only add scrub. Left turned 1.33x harder than right at +-38 on tiles: sysid sets the
+  # per-side maxima on the race surface.
+  # S13r (2026-12-06, home floor, 2 runs, full battery): both runs saturate at R 96 / L 64 and suggest R 61 / L 64
+  # (asymmetry 0.86-0.88); trim -1 / 0 (drift +1.5 / +0.9 deg/s) -> 0 kept; deadzone 8 / 13 (S13: 8-14) -> 14 kept
+  # (too low = the car does not move on small commands).
+  steer_trim: 0
+  steer_right_max: 61
+  steer_left_max: 64
+  # S13s: per-side saturation, 0 = off. Wheel deflection up to steer_ext_knee keeps the gain above; past it
+  # (wheel > 95 / < 5 at 0.9) CH1 ramps on to *_sat at full wheel. Right saturates at 96 (~180-189 deg/s vs.
+  # ~155 at 61: the sofa-loop exits of web_race_20261206_183349 ran at wheel >= 95). Left max = its sat (64).
+  # S14q (2026-12-07, decided with the user): ON. Drive 085635 + phone: the right U ran wide (outer line) and the
+  # corner after the S was borderline at full left lock (yaw at lock R 71-76 / L 63-66 deg/s, no slip: R ~0.14 m).
+  steer_right_sat: 96
+  steer_left_sat: 127
+  steer_ext_knee: 0.9
+  # speed 0..100 -> CH2. 0 = exact neutral (0x80: brakes the car in < 0.25 s). speed > 0 maps linearly
+  # from throttle_deadzone (first value that moves, +14 on tiles) to throttle_max (traction-safe cap:
+  # +64 / +127 broke traction into wide slides at full lock). CH2 is never below 0x80: no reverse.
+  throttle_deadzone: 14
+  throttle_max: 38

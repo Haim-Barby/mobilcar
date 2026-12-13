@@ -1,0 +1,70 @@
+{
+  "_comment": "Demo 17 (v12.0, mirror guard) = demo 16 (real_car_v11_wide.json, every setting below is the same) + the mirror guard in \"_demo17\" (src/mobilcar/demo17.py, loaded only by run_demo17.py). When the line leaves the picture in a sharp turn and the first HOLD frame reads it mirrored to the other side (last tracked e_far >= +1 then HOLD e_far <= -1 with a jump >= 2 lane widths, or the same to the left), the wheel stays at the lock on the last tracked side until the line is tracked again (at most 2 s). Why (sim 2026-12-11, measured car, delay 0.24): 9 of demo 16's 15 exits in 24 runs were a HOLD at full LEFT inside the right hump after such a mirrored reading. Sim: nominal 48 runs x 40 s 23 -> 11 exits (clean runs 34 -> 39); delay 0.18 8 -> 6, 0.30 11 -> 11, left lock 17.6 1 -> 0, 16.0 18 -> 18, gyro +-8 % 2+2 -> 2+2. Normal direction only (like demo 16). Untested on the car.",
+  "_demo17": {
+    "mirror_guard": {
+      "_comment": "see src/mobilcar/demo17.py",
+      "enabled": true,
+      "pre_ef": 1.0,
+      "jump": 2.0,
+      "max_s": 2.0,
+      "wheel_right": 100.0,
+      "wheel_left": 0.0
+    }
+  },
+  "asg": {
+    "enabled": true,
+    "config": "vendor/asg4/app/control/config/tuned_real_comp_crawl_s14z.yaml",
+    "pd": {
+      "inside_cap": 0.0,
+      "k_inside": 6.0,
+      "inside_max_share": 0.0,
+      "v_min": 20.0,
+      "hold_v_floor": 20.0,
+      "lock_v_floor": 20.0
+    },
+    "left_cap_speed": 16.0,
+    "left_cap_ef": -0.4,
+    "lock_guard_s": 4.5,
+    "lock_guard_gap_s": 0.3,
+    "hold_flip_s": 0.3,
+    "u_after_right_s": 1.5,
+    "u_speed": 9.0,
+    "u_offset": 0.7,
+    "u_turn_in": true,
+    "u_early_ef": -0.8,
+    "u_lock_wheel": 0.0,
+    "u_exit_s": 0.25,
+    "u_lock_max_s": 4.0,
+    "u_right_speed": 13.0,
+    "u_stall_motion": 2.5,
+    "u_stall_s": 0.3,
+    "u_stall_speed": 16.0,
+    "u_offset_ef": -0.8,
+    "u_left_ef": -0.8,
+    "u_gyro_deg": 150.0,
+    "u_start_right_dps": 70.0
+  },
+  "car": {
+    "command_map": "asg4",
+    "asg_steer_right_max": 60,
+    "asg_steer_right_sat": 60,
+    "asg_throttle_deadzone": 16
+  },
+  "stream": {
+    "source": "udp",
+    "udp_fallback_rtsp": true,
+    "rtsp_latency_s": 0.35,
+    "low_delay": true,
+    "validate_frames": true,
+    "frozen_check": true
+  },
+  "live": {
+    "lean": true
+  },
+  "timing": {
+    "enabled": true,
+    "csv": true,
+    "console_every_s": 2.0,
+    "overlay": true
+  }
+}

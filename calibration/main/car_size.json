@@ -1,0 +1,7 @@
+{
+ "stage": "car_size",
+ "car": "main",
+ "measured_at": "2026-12-09T19:36:24",
+ "wheelbase_cm": 5.0,
+ "rear_track_cm": 2.0
+}

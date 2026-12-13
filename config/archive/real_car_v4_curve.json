@@ -1,0 +1,41 @@
+{
+  "_comment": "Demo 12 (v4.0): = demo 9 (v3.0, real_car_v3_lap.json) + curve lane (src/mobilcar/curve_lane.py): whole line shapes on the ground. Item 3: ASG4's centre is dropped / replaced when it sits on a solid line or disagrees with a chain of >= 3 dashes, and a chain fills frames ASG4 lost. Item 1: the PD's far point is read along the centre path by arc length. Item 2: while a sharp turn is seen ahead (centre path or an edge turns >= 60 deg), no steering > 5 % the other way. Each item can be switched off here (vet / fill / far_override / turn_clamp).",
+  "asg": {
+    "enabled": true,
+    "config": "vendor/asg4/app/control/config/tuned_real_comp_crawl_s14z.yaml",
+    "pd": {
+      "inside_cap": 0.0,
+      "k_inside": 6.0,
+      "inside_max_share": 0.0,
+      "v_min": 20.0,
+      "hold_v_floor": 20.0
+    },
+    "curve": {
+      "enabled": true,
+      "vet": true,
+      "fill": true,
+      "far_override": true,
+      "turn_clamp": true
+    }
+  },
+  "car": {
+    "command_map": "asg4"
+  },
+  "stream": {
+    "source": "udp",
+    "udp_fallback_rtsp": true,
+    "rtsp_latency_s": 0.35,
+    "low_delay": true,
+    "validate_frames": true,
+    "frozen_check": true
+  },
+  "live": {
+    "lean": true
+  },
+  "timing": {
+    "enabled": true,
+    "csv": true,
+    "console_every_s": 2.0,
+    "overlay": true
+  }
+}

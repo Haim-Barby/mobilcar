@@ -1,0 +1,63 @@
+{
+  "_comment": "Demo 14 (v9.0) = demo 13 (real_car_v8_uturnin.json) + fixes from run 23:03 (U cut inside 4/4; lap 4 off the board after the U). (1) u_inside_en 0.8: in the U hold, when the camera sees the car inside the line (e_near >= 0.8) the wheel goes to at most straight (50) until e_near <= 0.4 or 0.8 s, then full left again. (2) u_arm_sent + u_rearm_s 3: the PD wheel under the U hold no longer counts as a hump, and no new U for 3 s after one (lap 4: a false second U at full left / byte 146). (3) u_post_min_s 0.9: the right turn after the U keeps its right wheel at least 0.9 s (lap 4: ended after 0.57 s by a false left reading, then HOLD full left over the edge).",
+  "asg": {
+    "enabled": true,
+    "config": "vendor/asg4/app/control/config/tuned_real_comp_crawl_s14z.yaml",
+    "pd": {
+      "inside_cap": 0.0,
+      "k_inside": 6.0,
+      "inside_max_share": 0.0,
+      "v_min": 20.0,
+      "hold_v_floor": 20.0,
+      "lock_v_floor": 20.0
+    },
+    "left_cap_speed": 16.0,
+    "left_cap_ef": -0.4,
+    "lock_guard_s": 4.5,
+    "lock_guard_gap_s": 0.3,
+    "hold_flip_s": 0.3,
+    "u_after_right_s": 1.5,
+    "u_speed": 9.0,
+    "u_offset": 0.0,
+    "u_turn_in": true,
+    "u_early_ef": 0.4,
+    "u_lock_wheel": 0.0,
+    "u_exit_s": 0.25,
+    "u_lock_max_s": 4.0,
+    "u_right_speed": 13.0,
+    "u_stall_motion": 2.5,
+    "u_stall_s": 0.3,
+    "u_stall_speed": 16.0,
+    "u_inside_en": 0.8,
+    "u_inside_back": 0.4,
+    "u_inside_wheel": 50.0,
+    "u_inside_max_s": 0.8,
+    "u_arm_sent": true,
+    "u_rearm_s": 3.0,
+    "u_post_min_s": 0.9,
+    "u_post_window_s": 1.5
+  },
+  "car": {
+    "command_map": "asg4",
+    "asg_steer_right_max": 60,
+    "asg_steer_right_sat": 60,
+    "asg_throttle_deadzone": 16
+  },
+  "stream": {
+    "source": "udp",
+    "udp_fallback_rtsp": true,
+    "rtsp_latency_s": 0.35,
+    "low_delay": true,
+    "validate_frames": true,
+    "frozen_check": true
+  },
+  "live": {
+    "lean": true
+  },
+  "timing": {
+    "enabled": true,
+    "csv": true,
+    "console_every_s": 2.0,
+    "overlay": true
+  }
+}

@@ -1,0 +1,14 @@
+{
+ "stage": "camera",
+ "car": "friend",
+ "measured_at": "2026-12-08T16:05:30",
+ "camera_latency_s": 0.5175727499881759,
+ "p10_s": 0.497819966415409,
+ "p90_s": 0.5450660749920644,
+ "n": 29,
+ "fps": 24.988236572526333,
+ "note": "includes the Mac screen's own delay (~1 refresh, 10-30 ms)",
+ "url": "rtsp://172.16.11.1/live/ch00_1",
+ "ffmpeg": null,
+ "low_delay": true
+}

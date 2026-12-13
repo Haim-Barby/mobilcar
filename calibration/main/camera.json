@@ -1,0 +1,16 @@
+{
+ "stage": "camera",
+ "car": "main",
+ "measured_at": "2026-12-09T19:31:31",
+ "camera_latency_s": 0.5194093749742024,
+ "p10_s": 0.503569950023666,
+ "p90_s": 0.5541856919880956,
+ "n": 29,
+ "fps": 25.03202905231952,
+ "note": "includes the Mac screen's own delay (~1 refresh, 10-30 ms)",
+ "url": "rtsp://172.16.11.1/live/ch00_1",
+ "ffmpeg": null,
+ "reader": "opencv",
+ "ffmpeg_args": null,
+ "low_delay": true
+}

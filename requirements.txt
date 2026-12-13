@@ -1,2 +1,4 @@
 opencv-python>=4.8
 numpy>=1.24
+av==16.1.0      # v3.0 UDP video (vendor/asg4 capture); 19.0.2 / 18.1.1 crash natively (ASG4_OOP S13 soak)
+PyYAML>=6.0     # vendor/asg4 configs

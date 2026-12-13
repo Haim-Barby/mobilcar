@@ -172,3 +172,20 @@ def test_live_reader_saves_cropped_original(cfg, tmp_path, monkeypatch):
         n += 1
     cap.release()
     assert n == 5
+
+
+def test_recorder_encodes_while_recording_and_closes_instantly(tmp_path):
+    """v0.7: same size and fps -> the mp4 written during the run is just finalized."""
+    rec = Recorder(tmp_path, 25.0)
+    for _ in range(6):
+        rec.write_original(_gradient(164))
+    assert (tmp_path / ".original.part.mp4").exists()     # encoding already started
+    rec.close()
+    assert rec.sizes["original.mp4"] == (640, 164)
+    assert not list(tmp_path.glob(".*"))                   # no raw / part file left
+    cap = cv2.VideoCapture(str(tmp_path / "original.mp4"))
+    n = 0
+    while cap.read()[0]:
+        n += 1
+    cap.release()
+    assert n == 6

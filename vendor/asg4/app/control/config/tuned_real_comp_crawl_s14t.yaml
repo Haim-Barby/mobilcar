@@ -1,0 +1,26 @@
+# S14t (decided with the user, pending the gate): = _crawl_s14q5.yaml + edge_track turn_confirm 3. Drive 225805 f514 / f1487:
+# a re-lock after a left hold read the far leg and took turn = right; the next dropout held full right (both exits).
+# A new hold side now needs 3 consecutive trusted frames. Numbers: ROADMAP S14t.
+pd:
+  k_bend: 2.6154
+  k_curv: 3.1231
+  k_err: 2.0981
+  kd: 0.0777
+  kf: 0.3061
+  kp: 0.2078
+  steer_gain: 2.0
+  inside_hold: 1
+  v_max: 30.0
+  v_min: 16.0
+  lat_comp: 1
+  hold_v_floor: 16.0
+  hold_floor_s: 2.0
+selector:
+  relock_frames: 2
+edge_track:
+  enabled: true
+  keep_offset: true
+  prefer_inner: true
+  track_s: 0.0
+  hold_s: 2.0
+  turn_confirm: 3
