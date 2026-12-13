@@ -45,6 +45,73 @@ class MirrorGuardConfig:
     veto_s: float = 0.0
     veto_deg: float = 10.0
     veto_r: float = 0.29
+    # Hold side (2026-12-13, demo 16; side_s 0 and wait_s 0 = off). Runs 17:17/17:18 (demo 15): every fall was the
+    # sharp U right after a bend the other way (the sign U): the car went blind while ASG4's far point still pointed
+    # into the old bend, and the HOLD steered full lock the wrong way.
+    # Both rules act only when the last tracked wheel was not yet committed (|wheel - 50| < wait_d): a HOLD that
+    # follows a wheel already at the lock keeps the old behaviour (replay: the curve lane misreads some real right
+    # turns as sharp LEFT bends for single frames).
+    # (1) side_s > 0: the curve lane (circle fit of the centre path on the ground, also read during HOLD) bends of
+    #     >= side_deg with radius <= side_r seen within the last side_s vote +1 (right) / -1 (left); if the net vote
+    #     is at least side_votes, the HOLD steers full lock to that side.
+    # (2) wait_s > 0: otherwise the HOLD keeps the last tracked wheel for its first wait_s instead of locking, so a
+    #     deciding frame (bend readings or a tracked line) can come.
+    side_s: float = 0.0
+    side_deg: float = 30.0
+    side_r: float = 0.30
+    side_view: float = 0.30
+    side_votes: int = 2
+    wait_s: float = 0.0
+    wait_d: float = 35.0
+
+
+class HoldSide:
+    """Per-pipeline state of the demo 16 hold-side rules; apply() runs after the mirror guard."""
+
+    def __init__(self, cfg: MirrorGuardConfig):
+        self.cfg = cfg
+        self.bends: list[tuple[float, int]] = []    # (t, side) of the sharp bends the curve lane saw, last side_s
+        self.last_w = 50.0                           # wheel of the last tracked frame
+        self.hold_t0: float | None = None
+        self.uncommitted = False
+        self.tag = ""
+        self.fired = 0
+        self.waited = 0
+
+    def note(self, t: float, cr) -> None:
+        c = self.cfg
+        b = asg_engine.AsgPipeline.bend_ahead(cr, c.side_view) if cr is not None else None
+        if b is not None and abs(b[0]) >= c.side_deg and b[1] <= c.side_r:
+            self.bends.append((t, 1 if b[0] > 0.0 else -1))
+        self.bends = [x for x in self.bends if t - x[0] <= c.side_s]
+
+    def apply(self, wheel: float, t: float, mode: str, tracked: bool) -> tuple[float, bool]:
+        c = self.cfg
+        if mode != "hold":
+            self.hold_t0, self.tag = None, ""
+            if tracked:
+                self.last_w = wheel
+            return wheel, False
+        if self.hold_t0 is None:
+            self.hold_t0 = t
+            self.uncommitted = abs(self.last_w - 50.0) < c.wait_d
+        if not self.uncommitted:
+            self.tag = ""
+            return wheel, False
+        vote = sum(sd for tb, sd in self.bends if t - tb <= c.side_s) if c.side_s > 0.0 else 0
+        if abs(vote) >= c.side_votes:
+            lock = c.wheel_right if vote > 0 else c.wheel_left
+            if self.tag != "side":
+                self.fired += 1
+            self.tag = "side"
+            return lock, lock != wheel
+        if t - self.hold_t0 < c.wait_s:
+            if self.tag != "wait":
+                self.waited += 1
+            self.tag = "wait"
+            return self.last_w, self.last_w != wheel
+        self.tag = ""
+        return wheel, False
 
 
 class MirrorGuard:
@@ -128,6 +195,13 @@ def install(cfg: MirrorGuardConfig) -> None:
         wheel, changed = g.apply(wheel, t, mode, tracked, e_far)
         if changed:
             self._set_history(t, wheel=wheel)      # the delay model replays what is sent
+        if _installed.side_s > 0.0 or _installed.wait_s > 0.0:
+            hs = self.__dict__.get("_hold_side")
+            if hs is None:
+                hs = self.__dict__["_hold_side"] = HoldSide(_installed)
+            wheel, changed = hs.apply(wheel, t, mode, tracked)
+            if changed:
+                self._set_history(t, wheel=wheel)
         return wheel
 
     def step_mg(self, frame, t, **kw):
@@ -137,6 +211,14 @@ def install(cfg: MirrorGuardConfig) -> None:
             g.note_bend(t, getattr(self, "sharp_last", None))
         if g is not None and g.active:
             res.detection.source += "/mirror"
+        hs = self.__dict__.get("_hold_side")
+        if hs is None and _installed.side_s > 0.0:
+            hs = self.__dict__["_hold_side"] = HoldSide(_installed)
+        if hs is not None:
+            if hs.tag:
+                res.detection.source += "/" + hs.tag
+            if _installed.side_s > 0.0:
+                hs.note(t, res.curve)              # read every frame, HOLD included; used from the next frame
         return res
 
     asg_engine.AsgPipeline.hold_flip = hold_flip_mg

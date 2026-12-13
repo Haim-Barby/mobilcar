@@ -1,0 +1,72 @@
+{
+  "_comment": "DEMO 16 (2026-12-13) = demo 15 (config/universal_pink_fliplock.json) + the hold-side rules in the mirror guard section (src/mobilcar/demo17.py HoldSide). Why: runs 17:17/17:18 (demo 15) fell only at the sharp RIGHT U by the sign, right after the left bend: the line went blind while ASG4's far point still pointed left, and the HOLD steered full LEFT (5 of 8 passes). Both act only when the last tracked wheel was not yet turned hard (|wheel-50| < wait_d). (1) side_s: a HOLD steers full lock to the side of a sharp bend (>= side_deg, radius <= side_r m) the curve lane saw in the last side_s, net side_votes readings to that side. (2) wait_s: if the last tracked wheel was not committed (|wheel-50| < wait_d) the HOLD keeps it for wait_s before locking. --- demo 15: DEMO 15 (2026-12-13) = demo 14 (the exact 12:15 run: config/universal_pink.json, no map) + ONE change: asg.hold_flip_lock true. When the HOLD flip guard keeps the tracked turn during a blind HOLD, it now steers FULL lock to that side instead of freezing the last tracked wheel. Why: 16:20 (62 s, wheel 82), 16:57 (16.7 s, 65), 17:03 (18.9 s, 88) held a partial wheel blind for 0.9-2.2 s while the board ahead shrank to nothing and fell off; the good runs 12:15/13:23/14:29 never did. --- base: PINK board, black or blue marker: = universal.json + asg.view \"wb\" (white balance on the board, gains from the lowest quarter of the first 8 frames: START ON THE BOARD). Offline check tools/surface_trials.py: same detection as the white board on 8 floors, also light blue marker.",
+  "_demo17": {
+    "mirror_guard": {
+      "_comment": "see src/mobilcar/demo17.py",
+      "enabled": true,
+      "pre_ef": 1.0,
+      "jump": 2.0,
+      "max_s": 2.0,
+      "wheel_right": 100.0,
+      "wheel_left": 0.0,
+      "side_s": 0.5,
+      "side_deg": 30.0,
+      "side_r": 0.3,
+      "side_view": 0.3,
+      "wait_s": 0.2,
+      "wait_d": 35.0,
+      "side_votes": 2
+    }
+  },
+  "asg": {
+    "enabled": true,
+    "config": "vendor/asg4/app/control/config/tuned_real_comp_crawl_s14z.yaml",
+    "pd": {
+      "inside_cap": 0.0,
+      "k_inside": 6.0,
+      "inside_max_share": 0.0,
+      "v_min": 20.0,
+      "hold_v_floor": 20.0,
+      "lock_v_floor": 20.0
+    },
+    "lock_guard_s": 4.5,
+    "lock_guard_gap_s": 0.3,
+    "hold_flip_s": 0.3,
+    "curve": {
+      "enabled": true,
+      "vet": false,
+      "fill": false,
+      "prefer_chain": false,
+      "relock": false,
+      "far_override": false,
+      "turn_clamp": false
+    },
+    "sharp_k": 2.0,
+    "sharp_lock": false,
+    "sharp_speed": 16.0,
+    "sharp_view": 0.25,
+    "view": "wb",
+    "hold_flip_lock": true
+  },
+  "car": {
+    "command_map": "asg4",
+    "asg_throttle_deadzone": 16
+  },
+  "stream": {
+    "source": "udp",
+    "udp_fallback_rtsp": true,
+    "rtsp_latency_s": 0.35,
+    "low_delay": true,
+    "validate_frames": true,
+    "frozen_check": true
+  },
+  "live": {
+    "lean": true
+  },
+  "timing": {
+    "enabled": true,
+    "csv": true,
+    "console_every_s": 2.0,
+    "overlay": true
+  }
+}
