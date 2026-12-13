@@ -25,6 +25,8 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
+
 from . import asg_engine
 
 
@@ -114,6 +116,34 @@ class MirrorGuardConfig:
     tb_w: float = 4.0
     tb_net_left: float = 0.0    # with tb_acc: ALSO the demo 5 rule (first HOLD frame, net left over tb_s >= this);
                                 # demo 6 keeps 1.75 because it fires ~1 s earlier in the classic case after the left U
+    # Demo 7 STEADY (2026-12-14, research over all 38 runs of 2026-12-13; gate_hold_s 0 = off). Physical continuity:
+    # the line cannot jump from one side of the car to the other between two frames (the car turns <= ~4 deg a frame).
+    # Runs 22:48 (4.40, 11.90, 28.02 s), 21:59 (7-10 s) and 22:51: after a blind turn of >= 0.2 s to one side, ASG4
+    # accepted 1-3 frames of a line far on the OTHER side (|e_far| 2.2-3.9: the outer border / another part of the
+    # track); the PD steered there and the flip + mirror guards LOCKED that side for up to 2 s -> off the board.
+    # Over all runs, such contra-side readings that were real persisted (10-15 frames); the false ones lasted 1-2.
+    # Rule: on a HOLD frame after the SENT wheel has been at least cs_d to side X for gate_hold_s .. gate_run_max_s
+    # (tracked and blind frames alike), for gate_window_s a tracked frame with e_far on the other side beyond gate_ef
+    # lane widths is not believed until gate_n such frames came within gate_count_s; meanwhile the HOLD goes on (lock
+    # to X) and the guards see a HOLD. Sim (x_home_rev): after > gate_run_max_s at a lock the car has turned too far
+    # and a single frame on the other side is the real line (demo 2's mirror guard saved those runs on it); a real
+    # line also came back as 2 + 2 frames with HOLD frames between them, so the frames are counted in a window.
+    gate_hold_s: float = 0.0
+    gate_ef: float = 1.2
+    gate_n: int = 3
+    gate_count_s: float = 0.4
+    gate_run_max_s: float = 2.5
+    gate_window_s: float = 0.8
+    # Adaptive board white balance (wb_rate 0 = off = the fixed gains of the first 8 frames). Run 22:50/22:51
+    # (hallway): the gains from the start spot made the board green later (B,G,R ~ 201,244,170, saturation ~75 >
+    # the curve lane's paper limit 60): the curve lane was blind 80-90 % of the run (31 % in run 22:48). Each frame
+    # the board colour (bright half of the lowest quarter) moves the gains by wb_rate toward neutral, but only while
+    # that colour, with the current gains, is already near neutral (max/min channel <= wb_ratio_max: the board, not
+    # the floor) and its brightness is within wb_v_lo..wb_v_hi of the board at the start.
+    wb_rate: float = 0.0
+    wb_ratio_max: float = 1.6
+    wb_v_lo: float = 0.5
+    wb_v_hi: float = 1.6
 
 
 class HoldSide:
@@ -306,6 +336,90 @@ class TurnBudget:
         return self.side != 0
 
 
+class ContraGate:
+    """Demo 7: physical-continuity gate on the first tracked frames after a blind turn (see gate_* in the config).
+    apply() runs BEFORE AsgPipeline.hold_flip and returns (wheel, mode, tracked, e_far): while it rejects a frame,
+    mode is "hold", tracked False and the wheel the lock of the turn's side, so the PD, the flip guard and the
+    mirror guard all see the HOLD going on."""
+
+    def __init__(self, cfg: MirrorGuardConfig):
+        self.cfg = cfg
+        self.run_side = 0                   # side of the sent wheel's current run (+1 right, -1 left, 0 near straight)
+        self.run_t0 = 0.0
+        self.side = 0                       # armed side
+        self.armed_until = -1.0
+        self.contra: list[float] = []       # times of the contra frames of this arming
+        self.active = False
+        self.fired = 0
+
+    def _disarm(self) -> None:
+        self.side, self.contra = 0, []
+
+    def apply(self, wheel: float, t: float, mode: str, tracked: bool, e_far: float,
+              sent_wheel: float) -> tuple[float, str, bool, float]:
+        c = self.cfg
+        self.active = False
+        d = sent_wheel - 50.0
+        s = (1 if d > 0.0 else -1) if abs(d) >= c.cs_d else 0
+        if s != self.run_side:
+            self.run_side, self.run_t0 = s, t
+        if mode == "hold":
+            run = t - self.run_t0
+            if self.run_side and c.gate_hold_s <= run <= c.gate_run_max_s:
+                if self.side != self.run_side:
+                    self.contra = []
+                self.side = self.run_side
+                self.armed_until = t + c.gate_window_s
+            elif self.run_side and run > c.gate_run_max_s:
+                self._disarm()                       # turned too long: the other side is plausible now
+            return wheel, mode, tracked, e_far
+        if not tracked or self.side == 0:
+            return wheel, mode, tracked, e_far
+        if t > self.armed_until:
+            self._disarm()
+            return wheel, mode, tracked, e_far
+        if e_far * self.side >= -c.gate_ef:          # not a contra reading: the line is where the turn went
+            self._disarm()
+            return wheel, mode, tracked, e_far
+        self.contra = [x for x in self.contra if t - x <= c.gate_count_s] + [t]
+        if len(self.contra) >= c.gate_n:             # persisted: a real line on the other side, believe it
+            self._disarm()
+            return wheel, mode, tracked, e_far
+        if len(self.contra) == 1:
+            self.fired += 1
+        self.active = True
+        lock = c.wheel_right if self.side > 0 else c.wheel_left
+        return lock, "hold", False, 2.9 * self.side
+
+
+class AdaptiveBalance(asg_engine.BoardBalance):
+    """Demo 7: asg.view "wb" with gains that follow the board's colour during the run (see wb_* in the config)."""
+
+    def __init__(self, base: asg_engine.BoardBalance, cfg: MirrorGuardConfig):
+        super().__init__(base.frames, base.band, base.max_gain)
+        self._samples, self.gains = list(base._samples), base.gains
+        self.cfg = cfg
+        self.v0: float | None = None
+        self.updates = 0
+
+    def update(self, frame):
+        if self.gains is None:
+            g = super().update(frame)
+            if self.gains is not None:
+                self.v0 = float(np.median(np.array(self._samples), axis=0).max())
+            return g
+        c = self.cfg
+        m = np.maximum(self.board_colour(frame, self.band), 1.0)
+        b = m * self.gains
+        v = float(m.max())
+        if (self.v0 is not None and b.max() / max(b.min(), 1.0) <= c.wb_ratio_max
+                and c.wb_v_lo * self.v0 <= v <= c.wb_v_hi * self.v0):
+            target = np.clip(m.max() / m, 1.0, self.max_gain)
+            self.gains = (1.0 - c.wb_rate) * self.gains + c.wb_rate * target
+            self.updates += 1
+        return self.gains
+
+
 class MirrorGuard:
     """Per-pipeline state; apply() runs right after AsgPipeline.hold_flip, before the spin guard and U logic."""
 
@@ -380,6 +494,13 @@ def install(cfg: MirrorGuardConfig) -> None:
     step = asg_engine.AsgPipeline.step
 
     def hold_flip_mg(self, wheel, t, mode, tracked, e_far=0.0):
+        if _installed.gate_hold_s > 0.0:
+            cg = self.__dict__.get("_contra_gate")
+            if cg is None:
+                cg = self.__dict__["_contra_gate"] = ContraGate(_installed)
+            wheel, mode, tracked, e_far = cg.apply(wheel, t, mode, tracked, e_far, self._last_wheel)
+            if cg.active:
+                self._set_history(t, wheel=wheel)
         wheel = hold_flip(self, wheel, t, mode, tracked, e_far)
         g = self.__dict__.get("_mirror")
         if g is None:
@@ -411,7 +532,16 @@ def install(cfg: MirrorGuardConfig) -> None:
         return wheel
 
     def step_mg(self, frame, t, **kw):
+        if _installed.wb_rate > 0.0 and self.balance is not None and not isinstance(self.balance, AdaptiveBalance):
+            self.balance = AdaptiveBalance(self.balance, _installed)
         res = step(self, frame, t, **kw)
+        cg = self.__dict__.get("_contra_gate")
+        if cg is not None and cg.active:
+            res.detection.source += "/gate"
+            if res.command.state == "TRACKING":
+                res.command.state = "HOLD"
+            if kw.get("render", True):
+                res.overlay = self._draw(res.frame, res)
         g = self.__dict__.get("_mirror")
         if g is not None and _installed.veto_s > 0.0:
             g.note_bend(t, getattr(self, "sharp_last", None))

@@ -164,6 +164,7 @@ LAUNCHERS = {
     "demo_run/pink_board/demo2_curve_side.command": ("universal_pink_curveside", True),   # basic + curve side
     "demo_run/pink_board/demo5_left_budget.command": ("universal_pink_leftbudget", True),   # demo 2 + turn budget
     "demo_run/pink_board/demo6_turn_budget.command": ("universal_pink_turnbudget", True),   # demo 5 + whole-turn budget
+    "demo_run/pink_board/demo7_steady.command": ("universal_pink_steady", True),   # demo 2 + contra gate + adaptive wb
     "demo_run/white_board/demo1_universal_white.command": ("universal", True),
     "demo_run/white_board/demo2_universal_watch.command": ("universal", False),   # watch only
     "demo_run/white_board/demo3_unique_u_demo13.command": ("real_car_v8_uturnin", True),
@@ -335,7 +336,7 @@ ACTIVE_CONFIGS = ("default", "sim_mini_monaco", "real_car_slow", "real_car_slow_
                   "universal", "universal_pink", "universal_black_white", "universal_black_yellow",
                   "universal_paper140", "universal_pink_veto", "universal_pink_fliplock",
                   "universal_pink_holdside", "universal_pink_curveside",
-                  "universal_pink_leftbudget", "universal_pink_turnbudget")
+                  "universal_pink_leftbudget", "universal_pink_turnbudget", "universal_pink_steady")
 
 
 def test_config_folder_holds_only_the_active_configs():
