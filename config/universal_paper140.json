@@ -1,0 +1,64 @@
+{
+  "_comment": "EXPERIMENT demo12 (2026-12-13) = config/universal.json (demo 4) + ONE change: asg.curve.paper_s_max 60 -> 140. Why: run 16:20 demo4 on the pink board: raw board saturation ~100 > 60, so the curve lane never saw the board as paper (blind 92 % of tracking frames) and the sharp slow-down (speed 16) fired once; all 3 falls were at the left U by the sign entered at speed 20-24. Replay of that run with 140: blind 5 %, slow-down 69 frames, steering identical (speed only). Untested on the car. --- base: UNIVERSAL base (2026-12-13): no rule that depends on the order of the turns or on one track. = demo 17 (real_car_v12_mirror.json) minus the old track's left-U logic (all asg.u_* keys) and minus the two settings tuned on old-track runs instead of measured: the right-lock cap (asg_steer_right_max/sat 60 = 0xBC, in the steep part of the curve; calibration/main/circle.json: 0xC0 19 cm = 0xE0 20 cm, so the car's defaults = full lock) and the left-turn speed cap (left_cap_speed 16, for the previous car's weak left lock). Kept, all symmetric and track-free: ASG4 engine + PD, k_inside 6, v_min 20, spin guard 4.5 s, HOLD flip guard, mirror guard (_demo17), UDP video, throttle dead zone 16 (byte 148, measured: 147 crawls). + the universal SHARP rule, slow-down only (asg.sharp_*, AsgPipeline.sharp_turn): the visible centre line on the ground (curve lane, circle fit) turning >= 30 deg with a radius <= 2 x the car's full-lock radius on that side (measured 14.5 cm left / 12.5 cm right) -> speed <= 16 (byte 148, moves); the PD keeps steering. A forced full lock was tried and rejected (sim: exits 33 -> 179+). Sim bench 2026-12-13 (tools/bench_tracks.py, 8 tracks x 4 seeds, delay 0.24): clean first laps 20 -> 24 of 32, exits 33 -> 26 (20 of them on m_uturn, which is tighter than the car can turn); pink_b 0/4 -> 3/4.",
+  "_demo17": {
+    "mirror_guard": {
+      "_comment": "see src/mobilcar/demo17.py",
+      "enabled": true,
+      "pre_ef": 1.0,
+      "jump": 2.0,
+      "max_s": 2.0,
+      "wheel_right": 100.0,
+      "wheel_left": 0.0
+    }
+  },
+  "asg": {
+    "enabled": true,
+    "config": "vendor/asg4/app/control/config/tuned_real_comp_crawl_s14z.yaml",
+    "pd": {
+      "inside_cap": 0.0,
+      "k_inside": 6.0,
+      "inside_max_share": 0.0,
+      "v_min": 20.0,
+      "hold_v_floor": 20.0,
+      "lock_v_floor": 20.0
+    },
+    "lock_guard_s": 4.5,
+    "lock_guard_gap_s": 0.3,
+    "hold_flip_s": 0.3,
+    "curve": {
+      "enabled": true,
+      "vet": false,
+      "fill": false,
+      "prefer_chain": false,
+      "relock": false,
+      "far_override": false,
+      "turn_clamp": false,
+      "paper_s_max": 140.0
+    },
+    "sharp_k": 2.0,
+    "sharp_lock": false,
+    "sharp_speed": 16.0,
+    "sharp_view": 0.25
+  },
+  "car": {
+    "command_map": "asg4",
+    "asg_throttle_deadzone": 16
+  },
+  "stream": {
+    "source": "udp",
+    "udp_fallback_rtsp": true,
+    "rtsp_latency_s": 0.35,
+    "low_delay": true,
+    "validate_frames": true,
+    "frozen_check": true
+  },
+  "live": {
+    "lean": true
+  },
+  "timing": {
+    "enabled": true,
+    "csv": true,
+    "console_every_s": 2.0,
+    "overlay": true
+  }
+}

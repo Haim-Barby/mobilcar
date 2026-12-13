@@ -1,0 +1,65 @@
+{
+  "_comment": "DEMO 13 (2026-12-13) = demo 5 (config/universal_pink.json) + ONE change: _demo17.mirror_guard.veto_s 0.6 (bend veto). The mirror guard does not arm a full lock to one side when the curve lane saw a sharp bend (>= 10 deg, radius <= 0.29 m) to the OTHER side in the last 0.6 s. Why: runs 16:30 and 16:31 left the board at the left U by the sign after ONE wrong tracked frame (e_far -0.4 -> +2.0) armed a full RIGHT lock; the curve lane had read the LEFT bend (-10..-18 deg, 6-12 cm). In the good runs the same one-frame jump was a real right turn and the curve lane had read a sharp RIGHT bend, so there the guard still fires. --- base: PINK board, black or blue marker: = universal.json + asg.view \"wb\" (white balance on the board, gains from the lowest quarter of the first 8 frames: START ON THE BOARD). Offline check tools/surface_trials.py: same detection as the white board on 8 floors, also light blue marker.",
+  "_demo17": {
+    "mirror_guard": {
+      "_comment": "see src/mobilcar/demo17.py",
+      "enabled": true,
+      "pre_ef": 1.0,
+      "jump": 2.0,
+      "max_s": 2.0,
+      "wheel_right": 100.0,
+      "wheel_left": 0.0,
+      "veto_s": 0.6
+    }
+  },
+  "asg": {
+    "enabled": true,
+    "config": "vendor/asg4/app/control/config/tuned_real_comp_crawl_s14z.yaml",
+    "pd": {
+      "inside_cap": 0.0,
+      "k_inside": 6.0,
+      "inside_max_share": 0.0,
+      "v_min": 20.0,
+      "hold_v_floor": 20.0,
+      "lock_v_floor": 20.0
+    },
+    "lock_guard_s": 4.5,
+    "lock_guard_gap_s": 0.3,
+    "hold_flip_s": 0.3,
+    "curve": {
+      "enabled": true,
+      "vet": false,
+      "fill": false,
+      "prefer_chain": false,
+      "relock": false,
+      "far_override": false,
+      "turn_clamp": false
+    },
+    "sharp_k": 2.0,
+    "sharp_lock": false,
+    "sharp_speed": 16.0,
+    "sharp_view": 0.25,
+    "view": "wb"
+  },
+  "car": {
+    "command_map": "asg4",
+    "asg_throttle_deadzone": 16
+  },
+  "stream": {
+    "source": "udp",
+    "udp_fallback_rtsp": true,
+    "rtsp_latency_s": 0.35,
+    "low_delay": true,
+    "validate_frames": true,
+    "frozen_check": true
+  },
+  "live": {
+    "lean": true
+  },
+  "timing": {
+    "enabled": true,
+    "csv": true,
+    "console_every_s": 2.0,
+    "overlay": true
+  }
+}

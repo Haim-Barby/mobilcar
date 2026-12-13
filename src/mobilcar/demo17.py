@@ -36,6 +36,15 @@ class MirrorGuardConfig:
     max_s: float = 2.0      # hold the lock at most this long (the sim hump takes ~1.8 s; spin guard is 4.5 s)
     wheel_right: float = 100.0
     wheel_left: float = 0.0
+    # Bend veto (2026-12-13, demo 13; 0 = off = the original guard). The guard does not arm when the curve lane (circle
+    # fit of the centre line on the ground, AsgPipeline.bend_ahead) saw a sharp bend to the OTHER side within the last
+    # veto_s: a bend of >= veto_deg with a radius <= veto_r m. Run 16:30 (15.7 s): at a LEFT U entry the curve lane read
+    # -10..-18 deg / 0.06-0.12 m, then ONE tracked frame jumped to e_far +2.0 and the guard held full RIGHT: off the
+    # board. Where the same one-frame jump was a real right turn (12:15 68.2 s, 14:29 19.8 / 31.6 s) the curve lane
+    # had just read +35..+82 deg / 0.07-0.12 m, so those keep the guard.
+    veto_s: float = 0.0
+    veto_deg: float = 10.0
+    veto_r: float = 0.29
 
 
 class MirrorGuard:
@@ -49,6 +58,14 @@ class MirrorGuard:
         self.side = 0
         self.t0 = 0.0
         self.fired = 0
+        self.vetoed = 0
+        self.bend: tuple[float, int] | None = None   # (t, side) of the last sharp bend the curve lane saw
+
+    def note_bend(self, t: float, b) -> None:
+        """b = AsgPipeline.sharp_last: (turn deg + = right, radius m, ...) or None."""
+        c = self.cfg
+        if b is not None and abs(b[0]) >= c.veto_deg and b[1] <= c.veto_r:
+            self.bend = (t, 1 if b[0] > 0.0 else -1)
 
     def apply(self, wheel: float, t: float, mode: str, tracked: bool, e_far: float) -> tuple[float, bool]:
         """Returns (wheel, changed)."""
@@ -62,8 +79,12 @@ class MirrorGuard:
             self.in_hold = True
             p = self.last_ef
             if p is not None and p * e_far < 0.0 and abs(p) >= c.pre_ef and abs(e_far - p) >= c.jump:
-                self.active, self.side, self.t0 = True, (1 if p > 0.0 else -1), t
-                self.fired += 1
+                side = 1 if p > 0.0 else -1
+                if c.veto_s > 0.0 and self.bend is not None and self.bend[1] == -side and t - self.bend[0] <= c.veto_s:
+                    self.vetoed += 1                 # the ground bend says the other way: let the HOLD steer
+                else:
+                    self.active, self.side, self.t0 = True, side, t
+                    self.fired += 1
         if not self.active:
             return wheel, False
         if t - self.t0 > c.max_s:
@@ -112,6 +133,8 @@ def install(cfg: MirrorGuardConfig) -> None:
     def step_mg(self, frame, t, **kw):
         res = step(self, frame, t, **kw)
         g = self.__dict__.get("_mirror")
+        if g is not None and _installed.veto_s > 0.0:
+            g.note_bend(t, getattr(self, "sharp_last", None))
         if g is not None and g.active:
             res.detection.source += "/mirror"
         return res
