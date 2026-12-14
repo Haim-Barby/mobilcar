@@ -13,7 +13,7 @@ The laptop receives the car's camera over UDP, turns the pink board into a clean
 ## What worked
 - **The same pipeline everywhere.** Recorded videos, the simulators and the live car run the same detection and control code, so a fix found on a recording could be checked in the simulator and then on the car.
 - **Lower delay.** Sending the video over UDP instead of RTSP cut the delay from camera to wheels from about 0.5 s to about 0.2 s. This was the biggest single improvement.
-- **A measured car model.** The delay, turning circles and dead zone were measured on the real car ([tools/calibrate_car.py](../tools/calibrate_car.py)), not assumed. The first controllers assumed a 30° lock; the real car turns much less.
+- **A measured car model.** The delay, turning circles and dead zone were measured on the real car ([car_calibration/calibrate_car.py](../car_calibration/calibrate_car.py)), not assumed. The first controllers assumed a 30° lock; the real car turns much less.
 - **Learning from every failure.** Every run was recorded. Each turn rule in the final version came from a specific failure in a recording and was kept only after replay, the simulator and the car agreed.
 - **Board colour handling.** The pink-board view and the colour balance at the start let the same code drive in different rooms and light.
 

@@ -12,7 +12,7 @@ in under 1 minute.
 ## Approach (scope)
 - **Input:** live RTSP stream from the car; recorded videos for training and testing
   (same pipeline for both), and the Donkey Car Simulator (same pipeline again,
-  see [docs/SIMULATOR.md](docs/SIMULATOR.md)).
+  see [docs/SIMULATOR.md](SIMULATOR.md)).
 - **Region of interest:** each frame is cropped to a trapezoid covering the road
   ahead, which removes the room, furniture and sky.
 - **Primary cue:** the white dashed center line on the dark road.
@@ -36,10 +36,10 @@ straight, instead of full lock (`lost_follow_path`). On a simulated twin of the 
 car (measured delay and steering): 0% off the track with all four real-car configs
 (v0.6: up to 3%), and the mean distance from the line about halved. Live runs are now saved even after a second Ctrl+C or a closed
 Terminal window; `tools/recover_run.py` rebuilds older interrupted runs.
-Calibrated on the real car from its recordings (`tools/calibrate_motion.py`):
+Calibrated on the real car from its recordings (`car_calibration/calibrate_motion.py`):
 delay ~0.55 s, and the wheels turn only ~18° right / ~13.5° left at full lock
 (the controller assumed 30°). The configs use these values. The tightest curves of
-the track are tighter than that lock can turn; `tools/steer_range_test.py`
+the track are tighter than that lock can turn; `car_calibration/steer_range_test.py`
 checks whether the servo turns further.
 Slaloms / hairpins: far in a tight turn the center dashes are too small and faint to
 detect, so the path stopped at the turn's entry. The solid borders are still visible
@@ -60,21 +60,21 @@ travel is cut at byte 0x40). The controller now uses that steering curve
 (`car.steering_center_byte`), holds full lock through turns at the car's limit
 (`sharp_commit_frac`), and learns a small trim. In the twin: the car keeps ~2 px from the
 line instead of 12-17, and Normal no longer brakes on straights. A ~180 deg left hairpin
-still needs more left travel: run `tools/steer_range_test.py`.
-Details: [docs/ALGORITHM.md](docs/ALGORITHM.md) (v0.7).
+still needs more left travel: run `car_calibration/steer_range_test.py`.
+Details: [docs/ALGORITHM.md](ALGORITHM.md) (v0.7).
 
 v0.2 — lane-following algorithm with look-ahead: the view reaches close to the
 horizon, the lane is drawn along the whole visible road, the speed rises on
 long straights and drops **before** curves, and in a curve the car moves toward
 the inner solid line. Steering is Pure Pursuit + a small PD term. Tested offline
 on the course FPV videos; not yet tested on the physical car.
-Details: [docs/ALGORITHM.md](docs/ALGORITHM.md).
+Details: [docs/ALGORITHM.md](ALGORITHM.md).
 
 v0.5 — simulator link (ToDo 4): `python run.py --sim` drives the Donkey Car
 Simulator with the same pipeline as the car (`sim_link.py`). The link works;
 the simulator tracks still do not look exactly like the mat (grey road,
 yellow center line); the detector follows them by contrast — see
-[docs/SIMULATOR.md](docs/SIMULATOR.md) §4 and §7.
+[docs/SIMULATOR.md](SIMULATOR.md) §4 and §7.
 
 v0.5 — the center line is found by contrast in any color (white on the mat,
 yellow in the simulator), and a solid center line between two lines is
@@ -82,7 +82,7 @@ accepted. Course videos: 88.8% / 91.6% center (v0.4: 86.3% / 91.3%). The
 simulator camera is matched to the car's and its yellow paint becomes white.
 On the Mac, at `real_time_factor` 1.0, `warren` completed laps under 60 s,
 and `generated_track` recorded two laps (30.99 s and 26.89 s). Details and
-the |cte| notes are in [docs/SIMULATOR.md](docs/SIMULATOR.md).
+the |cte| notes are in [docs/SIMULATOR.md](SIMULATOR.md).
 
 v0.4 — fixed crop: every frame is cut at one fixed row, 12 px above the top of
 the ROI trapezoid (640x360 → 640x164). The detector never used anything above
@@ -149,9 +149,9 @@ older root names (history).
 | `black_white_board/` | `demo1_universal_black_white` | `universal_black_white.json` | black road, white lines; sim only, never on the car |
 | `black_yellow_board/` | `demo1_universal_black_yellow` | `universal_black_yellow.json` | black road, yellow dashes; sim only, never on the car |
 
-The other pink demos (2-7 of the afternoon) were moved to `archive_demos/old1213pm_*`; the white and black board demos were
+The other pink demos (2-7 of the afternoon) were moved to `archive/demos/old1213pm_*`; the white and black board demos were
 moved back to `demo_run/<board>/` at 22:54;
-`archive_demos/WHY_ARCHIVED_1213.md` says why each one is not the base, and describes the base version's one
+`archive/demos/WHY_ARCHIVED_1213.md` says why each one is not the base, and describes the base version's one
 open problem (spin at the end of the left bend, before the right U by the sign).
 
 ### Motion map
@@ -182,7 +182,7 @@ only the provisional rear axle trace is available.
 
 ## Launchers (reorganized 2026-12-09)
 
-Ten double-click launchers in the repo root, in test order. The old ones are in `archive_demos/`
+Ten double-click launchers in the repo root, in test order. The old ones are in `archive/demos/`
 (still runnable from there; their configs are unchanged, in `config/archive/`).
 
 | Launcher | Config | What it is |
@@ -201,9 +201,9 @@ Ten double-click launchers in the repo root, in test order. The old ones are in 
 Note: the `_comment` texts inside the configs and older notes below use the old demo numbers
 (demo 9 = now demo 5, demo 13 = now demo 9, demo 14 = now demo 6).
 
-**Configs.** `config/` holds only what is in use (9 files): `default.json` (`run.py` / `run_sim.command`
+**Configs.** `config/` holds only what is in use (9 files): `default.json` (`run.py` / `demo_run/simulator/run_sim.command`
 without `--config`), `sim_mini_monaco.json` (demo 2), `real_car_slow.json` (demo 4),
-`real_car_slow_v11.json` (base of `calibrate_my_car.command`), `real_car_v3_lap.json` (demo 5),
+`real_car_slow_v11.json` (base of `car_calibration/calibrate_my_car.command`), `real_car_v3_lap.json` (demo 5),
 `real_car_v5_leftcap.json` (demos 3, 6, 10), `real_car_v5_leftcap18.json` (demo 7),
 `real_car_v5_leftcap_fast.json` (demo 8), `real_car_v42_ramp.json` (demo 9). Everything else (21 files:
 v0.8-v0.14 slow versions, v1.0 lap controller, v2.0 ff, medium / whiteboard, v3 regular / fast,
@@ -220,12 +220,12 @@ is kinematic (no slip), so it cannot show the benefit of a slower turn; the real
 
 ## Donkey Car demo (Mac)
 Put the simulator in `sim/` (`sim/DonkeySimMac/donkey_sim.app`, see
-[docs/SIMULATOR.md](docs/SIMULATOR.md)), then **double-click `run_sim.command`**
+[docs/SIMULATOR.md](SIMULATOR.md)), then **double-click `demo_run/simulator/run_sim.command`**
 in Finder, or in Terminal:
 
 ```bash
-./run_sim.command                  # generated_track, until you press q in the window
-./run_sim.command warren 60        # another scene, 60 seconds
+demo_run/simulator/run_sim.command                  # generated_track, until you press q in the window
+demo_run/simulator/run_sim.command warren 60        # another scene, 60 seconds
 ```
 
 It creates `.venv` the first time, starts the simulator, drives it with
@@ -251,18 +251,18 @@ Check it in the simulator first (ASG4_OOP twin of the car on the home board):
 
 Simulator, 2026-12-08: 24/24 seeds drive the first lap clean, 21/24 two laps in a row. With the
 car's speed 20 % off or the delay 0.08 s off from the values the controller assumes, most runs
-fail: re-measure the car (calibrate_my_car.command) if it behaves differently.
+fail: re-measure the car (car_calibration/calibrate_my_car.command) if it behaves differently.
 
-## v3.0 — demos 9, 10, 11 (2026-12-09; now demo 5 and `archive_demos/`)
+## v3.0 — demos 9, 10, 11 (2026-12-09; now demo 5 and `archive/demos/`)
 
 Three launchers drove the full lap at three speeds with the same engine (demo 9 is now
-`demo5_real_car_v3_base.command`; demos 10 and 11 are in `archive_demos/`):
+`demo5_real_car_v3_base.command`; demos 10 and 11 are in `archive/demos/`):
 
 | Launcher | Config | Bends | Where the road ahead reads straight |
 |---|---|---|---|
 | `demo5_real_car_v3_base.command` (was demo 9) | `config/real_car_v3_lap.json` | 20–30 % (bytes 147–149) | same |
-| `archive_demos/demo10_real_car_regular.command` | `config/archive/real_car_v3_regular.json` | 20–30 % | 40 % (byte 152), brake 0.1 s on bend entry |
-| `archive_demos/demo11_real_car_fast.command` | `config/archive/real_car_v3_fast.json` | 20–30 % | 55 % (byte 155), brake 0.15 s on bend entry |
+| `archive/demos/demo10_real_car_regular.command` | `config/archive/real_car_v3_regular.json` | 20–30 % | 40 % (byte 152), brake 0.1 s on bend entry |
+| `archive/demos/demo11_real_car_fast.command` | `config/archive/real_car_v3_fast.json` | 20–30 % | 55 % (byte 155), brake 0.15 s on bend entry |
 
 Speeds are ASG4 units (`car.command_map: "asg4"`: Speed > 0 = 0x80 + 14 + Speed % × 24; Wheel 50 = 0x80).
 
@@ -271,7 +271,7 @@ What changed, and why:
 1. **Video delay ~0.5 s → ~0.2 s** (`stream.source: "udp"`, `src/mobilcar/udp_video.py`). The car also
    sends its video as UDP fragments to port 1234; ASG4_OOP decodes that in a worker process (PyAV,
    one thread, newest frame only, frames > 150 ms late dropped) and measured glass → loop 168 ms.
-   Our RTSP + OpenCV path measured ~510 ms (`calibration/mine`). Every steering problem since run 12:01
+   Our RTSP + OpenCV path measured ~510 ms (`car_calibration/results/mine`). Every steering problem since run 12:01
    was a late reaction to that delay. If no UDP frame arrives in 5 s, the run switches to RTSP by
    itself (and the delay model to 0.35 s, the best value in the sim at 0.55 s real delay).
 2. **Perception + control from ASG4_OOP** (`vendor/asg4`, unchanged, commit in `VENDORED.md`;
@@ -292,7 +292,7 @@ What changed, and why:
    that is not straight drops back to the bend speed, with a short brake.
 
 Nothing here is tied to this track. The older launchers (`demo5..8`, `old_demo9_real_car_ff.command` (v2.0),
-`old_demo10_real_car_metric.command`) are in `archive_demos/`; `demo4` stays in the root.
+`old_demo10_real_car_metric.command`) are in `archive/demos/`; `demo4` stays in the root.
 
 Check after a run: the console prints `Video: the car's UDP stream ...` (or the RTSP fallback line)
 and `Engine: ASG4 ...`; `timing.csv` has the per-frame times; the overlay shows the detected centre
@@ -300,16 +300,16 @@ and `Engine: ASG4 ...`; `timing.csv` has the per-frame times; the overlay shows 
 
 ## Real-car speed profiles
 
-The three launchers (demo 4 in the root, demos 5 and 6 now in `archive_demos/`) use the same
+The three launchers (demo 4 in the root, demos 5 and 6 now in `archive/demos/`) use the same
 lane-following and turn-recovery logic:
 
 | Launcher | Config | Straight ceiling | Tight-turn cap | Large lane-correction cap |
 |---|---|---:|---:|---:|
 | `demo4_real_car_slow.command` | `config/real_car_slow.json` | 62% | 36% | 36% |
-| `archive_demos/demo5_real_car_regular.command` | `config/archive/real_car_medium.json` | 82% | 52% | 38% |
-| `archive_demos/demo6_real_car_fast.command` | `config/archive/real_car_whiteboard.json` | 98% | 64% | 40% |
+| `archive/demos/demo5_real_car_regular.command` | `config/archive/real_car_medium.json` | 82% | 52% | 38% |
+| `archive/demos/demo6_real_car_fast.command` | `config/archive/real_car_whiteboard.json` | 98% | 64% | 40% |
 
-`archive_demos/old_demo9_real_car_ff.command` (`config/archive/real_car_ff.json`, v2.0, 2026-12-09) uses another
+`archive/demos/old_demo9_real_car_ff.command` (`config/archive/real_car_ff.json`, v2.0, 2026-12-09) uses another
 steering law on the demo4 settings: pursuit of the line in ground metres (12 cm and 24 cm aims),
 never steering to the outside of a turn in view unless the car is near the lane's edge. Speed
 goes above 50 % only when the line ahead is seen straight, and the throttle pulses while a sharp
@@ -405,13 +405,13 @@ stand (wheels in the air), check that the wheels turn the right way, then start
 with a low `car.throttle_max_byte` in the config.
 
 ## Configuration
-All numbers are in [`config/default.json`](config/default.json): ROI trapezoid and
+All numbers are in [`config/default.json`](../config/default.json): ROI trapezoid and
 horizon, detection thresholds, near / far lookahead, curve thresholds
 (`curve_straight_deg`, `curve_sharp_deg`), speeds (`speed_straight_max`,
 `speed_curve_min`, `brake_distance_frac`, `accel_per_s`), inner-line hugging
 (`inner_hug_offset`), line-lost timeout, car IP / port.
 Copy it, change values, and pass it with `--config`. The meaning of every
-parameter is in [docs/ALGORITHM.md](docs/ALGORITHM.md).
+parameter is in [docs/ALGORITHM.md](ALGORITHM.md).
 
 ## Tests
 ```bash

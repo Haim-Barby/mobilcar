@@ -274,6 +274,6 @@ Source: `sim_summary.json` of that run. The lap counter goes from 0 to 1 at
 Reproduce (with the simulator in `sim/`, §2):
 
 ```bash
-./run_sim.command warren 60            # starts the simulator, then: python run.py --sim warren --record --seconds 60
+demo_run/simulator/run_sim.command warren 60            # starts the simulator, then: python run.py --sim warren --record --seconds 60
 python run.py --sim warren --seconds 60 --record
 ```

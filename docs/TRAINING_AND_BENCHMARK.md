@@ -10,7 +10,7 @@ The car is driven by classic vision and control rules (lane detection, then purs
 
 | Part | What is learned | How | When |
 |---|---|---|---|
-| A. Car calibration | delay from camera to wheels, straight-ahead value, steering dead zone, turning circle per wheel value | [tools/calibrate_car.py](../tools/calibrate_car.py) (launcher `calibrate_my_car.command`); results in `calibration/<car>/` | once per car |
+| A. Car calibration | delay from camera to wheels, straight-ahead value, steering dead zone, turning circle per wheel value | [car_calibration/calibrate_car.py](../car_calibration/calibrate_car.py) (launcher `car_calibration/calibrate_my_car.command`); results in `car_calibration/results/<car>/` | once per car |
 | B. Board calibration | the board's colour, so the picture is white-balanced to it | automatic, in the first frames of every run (start the car on the board) | every run |
 | C. Rule tuning | thresholds, speeds and the rules for sharp turns, in `config/*.json` | the training loop (section 3) | after every recorded run with a problem |
 

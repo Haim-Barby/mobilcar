@@ -1,11 +1,11 @@
-"""tools/calibrate_car.py analysis (no car, no stream): a known delay is found again,
+"""car_calibration/calibrate_car.py analysis (no car, no stream): a known delay is found again,
 tape + camera circles give wheel angles, and the config values come out right."""
 import sys
 from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "car_calibration"))
 import calibrate_car as cc  # noqa: E402
 from mobilcar.config import load_config  # noqa: E402
 

@@ -124,7 +124,7 @@ Fixes (all generic, no section-specific code):
   bytes; the control (Pure Pursuit, PD, smoothing, speed coupling, line-lost logic) runs in
   a linear wheel (50 = really straight, 0 / 100 = the real lock on that side) and only the
   command to the car goes through the curve (`steer_right_scale` 0.37 = 11 deg). Lower
-  `steering_min_byte` after `tools/steer_range_test.py` and the curve follows by itself.
+  `steering_min_byte` after `car_calibration/steer_range_test.py` and the curve follows by itself.
 - `sharp_commit_frac` 0.9 / `sharp_reach_s` 0.3: when the path at the car (after the delay
   compensation) curves at ~the full lock or more, steer at least what its sharpest part
   needs (full lock if beyond) in its direction, until the path at the car is no longer that
@@ -142,7 +142,7 @@ made with byte 0x40 as full left - the ~180 deg left hairpin needs more left tra
 
 **Zigzag at regular speed: real speed measured from the camera.** Runs 2026-12-07 23:47
 (slow) and 23:49 (medium): processing took 11 ms a frame at 25 Hz, but the wheel was at
-0 % or 100 % half of the time, 40 swings a minute on the medium run. `tools/calibrate_motion.py`
+0 % or 100 % half of the time, 40 swings a minute on the medium run. `car_calibration/calibrate_motion.py`
 on that run: 3.30 px/s per Speed % (config 1.86), i.e. the car drove ~1.8x faster than
 the model. The delay compensation moved the path too little, the steering came late
 and over-corrected. The speed per Speed % changes from run to run (same ~50 %: ~60 px/s
@@ -173,7 +173,7 @@ Limit: on the twin with the measured lock (18° / 14°) the tightest scaled slal
 missed even with no delay: the curve is tighter than the car can turn. A model-predictive
 steering (roll the car model over many wheel plans) was tried and did not help there,
 so it was not kept. If the real car still runs wide in the hairpins, the next step is
-the steering range (`tools/steer_range_test.py`); driving slower does not help:
+the steering range (`car_calibration/steer_range_test.py`); driving slower does not help:
 the turn radius at full lock does not depend on speed.
 
 **What went wrong on the real track (runs of 2026-12-07).** In tight turns the car
@@ -213,7 +213,7 @@ v0.6 configs: 13 of 24 runs failed or left the track. v0.7: 24 / 24 laps,
 error of ±40%. Too much compensation for a much shorter delay makes the fast
 profile weave in chicanes.
 
-**Calibration on the real car (`tools/calibrate_motion.py`).** The first values
+**Calibration on the real car (`car_calibration/calibrate_motion.py`).** The first values
 came from the simulator's throttle model. They were then measured from the
 recordings: the path seen in one frame, moved by the commands that were acting, must
 land on the path seen 5 frames later (3,300 frame pairs, error 7.7 px with no motion,
@@ -234,7 +234,7 @@ model uses the same lock.
 
 At full lock the turning radius is ~220 bird px to the right and ~300 to the left.
 The tightest curves seen on the track are ~85–130 px. Those curves cannot be
-followed at Wheel 0%/100% at any speed. `tools/steer_range_test.py` checks whether the
+followed at Wheel 0%/100% at any speed. `car_calibration/steer_range_test.py` checks whether the
 car's servo turns further past the bytes 0x40 / 0xC0 used today; if so, widen
 `car.steering_min_byte / steering_max_byte` and calibrate again.
 
@@ -253,7 +253,7 @@ turns 30% more than measured.
 | real_car_medium | 0.55 | 1.86 | 13.0 | 0.45 | 0.6 |
 | real_car_whiteboard | 0.55 | 2.19 | 11.1 | 0.45 | 0.6 |
 
-**After each drive:** run `tools/calibrate_motion.py RUN_DIR --config CONFIG` on the run
+**After each drive:** run `car_calibration/calibrate_motion.py RUN_DIR --config CONFIG` on the run
 (commands.csv is now always saved) and copy the values it prints. By hand: if the car
 still turns in late, raise `latency_s` by 0.05; if it weaves, lower it.
 `latency_s: 0` and `steer_map_real_lock: false` give the v0.6 behaviour.

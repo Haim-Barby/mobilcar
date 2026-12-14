@@ -49,6 +49,9 @@ Each run is saved in `outputs/run_<date>_<time>/`:
 | [demo_run/pink_board/](demo_run/pink_board/) | **The Golden Demo** (final version), plus the base version and two earlier steps |
 | [demo_run/simulator/](demo_run/simulator/) | Donkey Car Simulator (2 tracks) and our own board simulator |
 | [demo_run/white_board/](demo_run/white_board/), `black_*_board/` | Other boards (the black boards were tested in the simulator only) |
+| [car_calibration/](car_calibration/) | Measure a new car before driving it: delay, straight-ahead, turning circles |
+
+Every launcher is listed in [demo_run/README.md](demo_run/README.md).
 
 ## Documents (assignment To Do list)
 | # | Item | Where |
@@ -74,16 +77,23 @@ The full development log (every version, old demos and benchmarks) is in [docs/H
 
 ## Project layout
 ```
-run.py            command-line entry (video / live car / simulator)
-src/mobilcar/     detection, control, overlay, recording, car link
-config/           parameters (JSON); config/archive/ = old versions
-demo_run/         double-click launchers, one folder per board
-simulator/        our board simulator (camera, car model, tracks, referee)
-tools/            drivers, simulator bench, replay and analysis tools
-tests/            pytest unit tests
-races/            selected recorded runs (CSV in git, videos on Drive)
-docs/             SRS, reviews, algorithm, tests, results, history
+README.md  requirements.txt  pytest.ini
+run.py  run_demo17.py   command-line entries (video / live car / simulator)
+
+demo_run/         double-click launchers, one folder per board          (README inside)
+car_calibration/  measure a car: launchers, tools and results            (README inside)
+docs/             SRS, simulation review, simulator, algorithm, training, testing, results, history
+races/            recorded races (CSV in git, videos on Drive)
 extras/           extra work: live track mapping
+
+src/mobilcar/     detection, control, overlay, recording, car link
+config/           parameters (JSON), one file per version                 (README inside)
+simulator/        our board simulator (camera, car model, tracks, referee)
+vendor/asg4/      the lane engine used by src/mobilcar/asg_engine.py
+tools/            demo drivers, simulator bench, replay and analysis     (README inside)
+tests/            pytest unit tests
+
+archive/          older demos and code, kept for the record              (README inside)
 ```
 
 ## Tests

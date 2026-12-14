@@ -212,13 +212,13 @@ def test_demo_1_1_adds_only_display_mapping_to_base_command():
     def commands(path):
         return [line for line in path.read_text().splitlines() if line and not line.startswith("#")]
     base = commands(ROOT / "demo_run/pink_board/demo1_basic_version.command")
-    mapped = commands(ROOT / "archive_demos/old1214_pink_board_demo1.1_live_map.command")
+    mapped = commands(ROOT / "archive/demos/old1214_pink_board_demo1.1_live_map.command")
     assert "--map-drive" not in base[1]
     assert mapped[1:] == [base[1] + " --map-drive 19 --board-cm 70 100", *base[2:]]
 
 
 def test_demo_8_is_demo_7_with_blip_config_and_room_map():
-    arch = ROOT / "archive_demos"
+    arch = ROOT / "archive" / "demos"
     def commands(name):
         return [line for line in (arch / name).read_text().splitlines() if line and not line.startswith("#")]
     d7, d8 = commands("old1214_pink_board_demo7_steady.command"), commands("old1214_pink_board_demo8_blip.command")
@@ -235,9 +235,9 @@ def test_demo_8_is_demo_7_with_blip_config_and_room_map():
 def test_demo_9_is_demo_8_with_anchor_and_demo_11_adds_share():
     def commands(path):
         return [line for line in path.read_text().splitlines() if line and not line.startswith("#")]
-    d8 = commands(ROOT / "archive_demos/old1214_pink_board_demo8_blip.command")
+    d8 = commands(ROOT / "archive/demos/old1214_pink_board_demo8_blip.command")
     d9 = commands(ROOT / "demo_run/pink_board/demo9_anchor.command")
-    d11 = commands(ROOT / "archive_demos/old1214_pink_board_demo11_anchor_smooth.command")
+    d11 = commands(ROOT / "archive/demos/old1214_pink_board_demo11_anchor_smooth.command")
     assert d9[1:] == [d8[1].replace("universal_pink_blip", "universal_pink_anchor"), *d8[2:]]
     assert d11[1:] == [d8[1].replace("universal_pink_blip", "universal_pink_anchor_smooth"), *d8[2:]]
     c8 = json.loads((ROOT / "config/universal_pink_blip.json").read_text())
@@ -292,8 +292,8 @@ def test_sim_launcher_drives_the_universal_config_on_a_chosen_track():
 
 @pytest.mark.parametrize("name", ARCHIVED)
 def test_archived_launchers_run_from_the_repo_root(name):
-    text = (ROOT / "archive_demos" / f"{name}.command").read_text()
-    assert 'cd "$(dirname "$0")/.." || exit 1' in text
+    text = (ROOT / "archive" / "demos" / f"{name}.command").read_text()
+    assert 'cd "$(dirname "$0")/../.." || exit 1' in text   # archive/demos/ -> the project folder
     for cfg in (w[len("config/"):].rstrip(",.;)") for w in text.split() if w.startswith("config/")):
         assert (ROOT / "config" / cfg).exists()
 
@@ -881,7 +881,7 @@ def test_no_u_start_while_still_turning_right():
 
 
 def test_pink_launcher_builds_the_room_map_without_changing_steering():
-    text = (ROOT / "archive_demos/old1213pm_pink_board_demo4_pink_map.command").read_text()
+    text = (ROOT / "archive/demos/old1213pm_pink_board_demo4_pink_map.command").read_text()
     assert "run.py --rtsp --drive --record --config config/universal_pink.json --map-drive 19" in text
 
 
@@ -903,8 +903,8 @@ def test_room_map_mode_never_changes_a_command_and_turns_left_positive():
 
 def test_demo11_drives_like_demo5_then_builds_the_board_top_view():
     """Demo 11 = demo 5's drive command unchanged, then the offline top view of the run folder."""
-    d5 = (ROOT / "archive_demos/old1213pm_pink_board_demo4_pink_map.command").read_text()
-    d11 = (ROOT / "archive_demos/old1213pm_pink_board_demo5_pink_topview.command").read_text()
+    d5 = (ROOT / "archive/demos/old1213pm_pink_board_demo4_pink_map.command").read_text()
+    d11 = (ROOT / "archive/demos/old1213pm_pink_board_demo5_pink_topview.command").read_text()
     drive = ".venv/bin/python run.py --rtsp --drive --record --config config/universal_pink.json --map-drive 19"
     assert drive in d5 and drive in d11
     assert 'tools/build_board_topview.py "$LAST"' in d11 and 'open "$LAST"' in d11
@@ -968,7 +968,7 @@ def test_room_map_drops_a_lap_broken_by_a_video_freeze():
 
 
 def test_demo11_always_builds_the_top_view_after_ctrl_c():
-    text = (ROOT / "archive_demos/old1213pm_pink_board_demo5_pink_topview.command").read_text()
+    text = (ROOT / "archive/demos/old1213pm_pink_board_demo5_pink_topview.command").read_text()
     drive = text.index("run.py --rtsp --drive")
     assert drive < text.index("trap '' INT") < text.rindex("tools/build_board_topview.py")
 

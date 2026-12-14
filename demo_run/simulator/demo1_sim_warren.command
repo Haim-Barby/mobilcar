@@ -3,4 +3,4 @@
 cd "$(dirname "$0")/../.." || exit 1   # the project folder
 pkill -f donkey_sim 2>/dev/null || true
 sleep 0.5
-exec ./run_sim.command warren 60
+exec demo_run/simulator/run_sim.command warren 60
