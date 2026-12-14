@@ -9,6 +9,6 @@
 # Saves lap_map.json, lap_map.png and demo50_detection.csv in the run folder.
 # START THE CAR ON THE BOARD. Connect Mac WiFi to the car first. Press q or Ctrl+C to stop immediately.
 cd "$(dirname "$0")/../.." || exit 1   # the project folder
-.venv/bin/python tools/pink50/drive.py --drive --config config/universal_pink_prejump.json --board-cm 70 100 --label "DEMO 51"
+.venv/bin/python tools/pink50/drive.py --drive --no-map --config config/universal_pink_prejump.json --label "DEMO 51"
 LAST=$(ls -td outputs/run_* 2>/dev/null | head -n 1)
 if [ -n "$LAST" ] && [ "$(uname -s)" = "Darwin" ]; then open "$LAST"; fi

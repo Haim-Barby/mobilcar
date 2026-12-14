@@ -182,6 +182,7 @@ def main() -> None:
     ap.add_argument("--config", type=Path, default=PROFILE)
     ap.add_argument("--board-cm", type=float, nargs=2, default=[70.0, 100.0])
     ap.add_argument("--out", type=Path, default=ROOT / "outputs")
+    ap.add_argument("--no-map", action="store_true", help="disable display-only Map 19")
     ap.add_argument("--label", default=LABEL, help="overlay title (demo 51: DEMO 51)")
     args = ap.parse_args()
     globals()["LABEL"] = args.label
@@ -192,7 +193,7 @@ def main() -> None:
     _install_demo9(args.config)
     cfg = load_config(args.config)
     cfg.timing.overlay = False
-    d50 = Demo50Pipeline(asg_engine.make_pipeline(cfg), board_cm=board_cm, threaded_map=True)
+    d50 = Demo50Pipeline(asg_engine.make_pipeline(cfg), board_cm=board_cm, threaded_map=True, enable_map=not args.no_map)
     orig_factory = asg_engine.make_pipeline
     run_folder = None
     try:
