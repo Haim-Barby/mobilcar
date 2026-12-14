@@ -7,7 +7,7 @@ Every race was driven by the computer alone, on the pink board with the real car
 
 | Run | Demo | Length | Notes | Videos |
 |---|---|---|---|---|
-| **2026-12-14 21:16** | **The Golden Demo** | 78.8 s | Best run: 0 stops | _link_ |
+| **2026-12-14 21:16** | **The Golden Demo** | 78.8 s | Best run: 4 laps in 60 s, 0 stops | _link_ |
 | [2026-12-13 12:15](20261213_121538/) | base version (demo 1) | 77 s | The first really good run; became the base version | _link_ |
 | [2026-12-13 13:23](20261213_132357/) | demo 1 + lap map | 55 s | 3 laps, 0 exits | _link_ |
 | [2026-12-13 14:29](20261213_142956/) | demo 1 + lap map | 59 s | Good run; map saw 4 laps | _link_ |

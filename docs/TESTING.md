@@ -68,11 +68,11 @@ The stop rules that are on in The Golden Demo:
 | REQ-14..16 original video, overlay video, CSV | `test_outputs.py` | every run folder | verified |
 | REQ-17 simulator, same pipeline | `test_sim_link.py` | Donkey sim and our simulator | verified |
 | REQ-18 lap report | – | simulator: automatic; car: counted from the video | partly: by hand on the car |
-| REQ-19..21 smartphone web app | – | – | **TODO** |
+| REQ-19..21 smartphone web app | – | – | not built (see [RESULTS.md](RESULTS.md)) |
 | REQ-23 watchdog | `test_outputs.py`, `test_sim_link.py`, `test_latency_tools.py` | – | verified |
 | REQ-24 reconnect | `test_udp_video.py` | seen on the car (video freezes) | verified |
 | REQ-25 detection accuracy on labelled frames | – | – | not done: no labelled frames; M5 (TRK) used instead |
-| NFR-01 one lap < 60 s in the lane | – | real car | **TODO** (class demo) |
+| NFR-01 one lap < 60 s in the lane | – | real car: 4 laps in 60 s (run 21:16, pink board) | met on our board; class track at the demo |
 | NFR-02 ≥ 15 fps | – | 24.9 fps (run 21:16) | verified |
 | NFR-03 ≤ 100 ms frame → command | – | 11-18 ms mean in all races | verified |
 | NFR-05 same video, same CSV | `test_outputs.py` (`test_same_input_same_csv`) | replay of good runs gives the same commands | verified |

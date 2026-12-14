@@ -1,5 +1,5 @@
 # Software Requirements Specification — mobilcar
-Version 0.2 (draft), 2026-11-30, Haim Barby.
+Version 1.0, 2026-12-14, Haim Barby (v0.2 draft: 2026-11-30). v1.0 fills the "Verified by" column from [TESTING.md](TESTING.md) and marks what changed after the real car drove.
 
 ## 1. Introduction
 ### 1.1 Purpose
@@ -54,62 +54,62 @@ A laptop with Python, on the car's WiFi network; the car's camera stream; a smar
 
 | ID | Requirement | Priority | Source | Use case | Verified by |
 |---|---|---|---|---|---|
-| REQ-01 | The system shall read live video from the car's RTSP stream. | Must | Assignment | UC-01 | |
-| REQ-02 | The system shall read a recorded video file through the same pipeline as the live stream. | Must | Assignment ToDo 6, 7 | UC-02 | |
-| REQ-03 | The system shall crop each frame to a trapezoid ROI of the road ahead. | Must | Haim | UC-01 | |
+| REQ-01 | The system shall read live video from the car's RTSP stream. | Must | Assignment | UC-01 || test_udp_video.py; every car run (UDP video, RTSP fallback) |
+| REQ-02 | The system shall read a recorded video file through the same pipeline as the live stream. | Must | Assignment ToDo 6, 7 | UC-02 || test_outputs.py; replay of every run |
+| REQ-03 | The system shall crop each frame to a trapezoid ROI of the road ahead. | Must | Haim | UC-01 || test_crop.py. **Changed in v3.0:** the final engine scans its own bands below the horizon instead of a trapezoid |
 
 **Lane detection**
 
 | ID | Requirement | Priority | Source | Use case | Verified by |
 |---|---|---|---|---|---|
-| REQ-04 | The system shall detect the white dashed center line inside the ROI, so that on a labelled frame set the estimated lane center is within TBD px of the label in at least TBD% of frames. | Must | Haim | UC-01 | |
-| REQ-05 | When the center line is not detected, the system shall estimate the lane center from the two solid edge lines, with the same accuracy criterion as REQ-04. | Must | Haim | UC-01 | |
-| REQ-06 | When only one solid edge line is detected (e.g. in a turn), the system shall estimate the lane center from that line, with the same accuracy criterion as REQ-04. | Must | Haim | UC-01 | |
+| REQ-04 | The system shall detect the white dashed center line inside the ROI, so that on a labelled frame set the estimated lane center is within TBD px of the label in at least TBD% of frames. | Must | Haim | UC-01 || test_lane_detector.py, test_asg_engine.py; course videos 91.0 % / 94.7 % centre found (no labelled set, see REQ-25) |
+| REQ-05 | When the center line is not detected, the system shall estimate the lane center from the two solid edge lines, with the same accuracy criterion as REQ-04. | Must | Haim | UC-01 || test_lane_detector.py, test_asg_engine.py |
+| REQ-06 | When only one solid edge line is detected (e.g. in a turn), the system shall estimate the lane center from that line, with the same accuracy criterion as REQ-04. | Must | Haim | UC-01 || test_lane_detector.py, test_asg_engine.py |
 
 **Control**
 
 | ID | Requirement | Priority | Source | Use case | Verified by |
 |---|---|---|---|---|---|
-| REQ-07 | The system shall compute a Wheel command (0–100%) for every processed frame. | Must | Assignment | UC-01 | |
-| REQ-08 | The system shall compute a Speed command (0–100%, forward only) for every processed frame. | Must | Assignment | UC-01 | |
-| REQ-09 | The system shall send the Wheel and Speed commands to the car over UDP without human input. | Must | Assignment guideline 4 | UC-01 | |
-| REQ-10 | When no lane cue is detected, the system shall reduce Speed to 50% of its current value. | Must | Haim | UC-01 | |
-| REQ-22 | When no lane cue is detected, the system shall keep steering toward the last known lane direction. | Must | Haim | UC-01 | |
-| REQ-11 | When no lane cue is detected for longer than a speed-dependent timeout, timeout = 0.5 s × (50 / Speed), clamped to 0.25–1.0 s, the system shall stop the car. Speed is the last Speed sent; when it is 0 the timeout is 1.0 s. | Must | Haim | UC-01 | |
-| REQ-26 | After a stop under REQ-11, the system shall send forward Speed again only after 5 consecutive processed frames in which the center line or both edge lines are detected. | Must | Review, safety | UC-01 | |
+| REQ-07 | The system shall compute a Wheel command (0–100%) for every processed frame. | Must | Assignment | UC-01 || test_controller.py, test_asg_engine.py; one CSV row per frame |
+| REQ-08 | The system shall compute a Speed command (0–100%, forward only) for every processed frame. | Must | Assignment | UC-01 || test_controller.py, test_asg_engine.py; one CSV row per frame |
+| REQ-09 | The system shall send the Wheel and Speed commands to the car over UDP without human input. | Must | Assignment guideline 4 | UC-01 || test_outputs.py; every car run |
+| REQ-10 | When no lane cue is detected, the system shall reduce Speed to 50% of its current value. | Must | Haim | UC-01 || test_controller.py (v0.x controller). **Changed in v3.0:** in a sharp turn the edge tracker HOLDs the turn at speed 20 for ≤ 2 s instead |
+| REQ-22 | When no lane cue is detected, the system shall keep steering toward the last known lane direction. | Must | Haim | UC-01 || test_controller.py; v3.0: HOLD toward the bend |
+| REQ-11 | When no lane cue is detected for longer than a speed-dependent timeout, timeout = 0.5 s × (50 / Speed), clamped to 0.25–1.0 s, the system shall stop the car. Speed is the last Speed sent; when it is 0 the timeout is 1.0 s. | Must | Haim | UC-01 || test_controller.py, test_turn_fix.py. **Changed in v3.0:** Speed 0 as soon as the engine has no lane estimate (LOST) |
+| REQ-26 | After a stop under REQ-11, the system shall send forward Speed again only after 5 consecutive processed frames in which the center line or both edge lines are detected. | Must | Review, safety | UC-01 || test_controller.py |
 
 **Overlay and recording**
 
 | ID | Requirement | Priority | Source | Use case | Verified by |
 |---|---|---|---|---|---|
-| REQ-12 | The system shall draw the estimated lane center in yellow on each frame. | Must | Assignment 2a, ToDo 6 | UC-02 | |
-| REQ-13 | The system shall write the current Wheel and Speed values on each frame. | Must | Assignment 2a, ToDo 6 | UC-02 | |
-| REQ-14 | The system shall save the original video of a run when recording is requested (`--record`, e.g. the final demo). | Must | Assignment ToDo 9 | UC-03 | |
-| REQ-15 | The system shall save the overlay video of a run when recording is requested, with one frame per original frame. | Must | Assignment ToDo 9 | UC-03 | |
-| REQ-16 | The system shall save a CSV with one row per original frame: time, frame, wheel, speed, processed. A frame that was not processed carries the last command sent and processed = 0. | Must | Assignment ToDo 9 | UC-03 | |
+| REQ-12 | The system shall draw the estimated lane center in yellow on each frame. | Must | Assignment 2a, ToDo 6 | UC-02 || test_outputs.py; every overlay.mp4 |
+| REQ-13 | The system shall write the current Wheel and Speed values on each frame. | Must | Assignment 2a, ToDo 6 | UC-02 || test_outputs.py; every overlay.mp4 |
+| REQ-14 | The system shall save the original video of a run when recording is requested (`--record`, e.g. the final demo). | Must | Assignment ToDo 9 | UC-03 || test_outputs.py; every run folder (now saved on every car run) |
+| REQ-15 | The system shall save the overlay video of a run when recording is requested, with one frame per original frame. | Must | Assignment ToDo 9 | UC-03 || test_outputs.py (test_live_record_overlay_has_every_frame) |
+| REQ-16 | The system shall save a CSV with one row per original frame: time, frame, wheel, speed, processed. A frame that was not processed carries the last command sent and processed = 0. | Must | Assignment ToDo 9 | UC-03 || test_outputs.py; races/*/commands.csv |
 
 **Simulation and benchmark**
 
 | ID | Requirement | Priority | Source | Use case | Verified by |
 |---|---|---|---|---|---|
-| REQ-17 | The system shall drive a simulated FPV car with the same control pipeline. | Must | Assignment 2b, ToDo 4, 5 | UC-04 | tests/test_sim_link.py (link only; see SIMULATOR.md §7) |
-| REQ-18 | The system shall report, per run in simulation or on the car, whether a full lap was completed in under 60 s without leaving the lines, plus lap time and laps per minute. | Must | Assignment ToDo 7, Haim | UC-04 | |
-| REQ-25 | The system shall report, per run on a labelled recorded video, the detection accuracy defined in REQ-04. | Must | Assignment ToDo 7 | UC-04 | |
+| REQ-17 | The system shall drive a simulated FPV car with the same control pipeline. | Must | Assignment 2b, ToDo 4, 5 | UC-04 | test_sim_link.py (Donkey); tools/bench_tracks.py (8 tracks, [SIMULATOR.md](SIMULATOR.md)) |
+| REQ-18 | The system shall report, per run in simulation or on the car, whether a full lap was completed in under 60 s without leaving the lines, plus lap time and laps per minute. | Must | Assignment ToDo 7, Haim | UC-04 || simulator referee (laps, exits); on the car counted from the video. Partly met |
+| REQ-25 | The system shall report, per run on a labelled recorded video, the detection accuracy defined in REQ-04. | Must | Assignment ToDo 7 | UC-04 || **Not met:** no labelled frames; TRK share (M5) used instead |
 
 **Communication failures**
 
 | ID | Requirement | Priority | Source | Use case | Verified by |
 |---|---|---|---|---|---|
-| REQ-23 | When no frame has been received for 300 ms, or no new command has been computed for 300 ms, the system shall send Speed = 0. | Must | Review, safety | UC-01 | |
-| REQ-24 | When the RTSP stream or WiFi connection drops, the system shall try to reconnect and shall not send forward Speed until frames arrive again. | Must | Review, safety | UC-01 | |
+| REQ-23 | When no frame has been received for 300 ms, or no new command has been computed for 300 ms, the system shall send Speed = 0. | Must | Review, safety | UC-01 || test_outputs.py, test_sim_link.py, test_latency_tools.py (frozen video) |
+| REQ-24 | When the RTSP stream or WiFi connection drops, the system shall try to reconnect and shall not send forward Speed until frames arrive again. | Must | Review, safety | UC-01 || test_udp_video.py; seen on the car |
 
 **Operator app**
 
 | ID | Requirement | Priority | Source | Use case | Verified by |
 |---|---|---|---|---|---|
-| REQ-19 | The system shall provide a web page, usable from a smartphone, to start a run. | Must | Requirement 2 (KISS) | UC-01 | |
-| REQ-20 | The web page shall let the operator stop the car at any time; the stop command shall be sent within 200 ms of the press. | Must | Requirement 2, safety | UC-01 | |
-| REQ-21 | The web page shall show the live overlay video. | Should | Requirement 2 | UC-01 | |
+| REQ-19 | The system shall provide a web page, usable from a smartphone, to start a run. | Must | Requirement 2 (KISS) | UC-01 || **Not built** |
+| REQ-20 | The web page shall let the operator stop the car at any time; the stop command shall be sent within 200 ms of the press. | Must | Requirement 2, safety | UC-01 || **Not built** (stop is `q` / Ctrl+C on the laptop) |
+| REQ-21 | The web page shall show the live overlay video. | Should | Requirement 2 | UC-01 || **Not built** |
 
 ### 3.2 External interface requirements
 - **Car video:** RTSP, default `rtsp://172.16.11.1/live/ch00_1` (starter code).
@@ -127,6 +127,17 @@ A laptop with Python, on the car's WiFi network; the car's camera stream; a smar
 | NFR-04 | A student outside CS shall start a run from a smartphone within TBD minutes of reading the README. | Should | Requirement 2 (KISS) |
 | NFR-05 | Given the same video and settings, the system shall produce the same CSV. | Should | Testing, ToDo 8 |
 | NFR-06 | With no re-tuning, the system shall complete one lap in under 60 s on a track layout it has not seen before. | Must | README scope, guideline 1 |
+
+**Status of the non-functional requirements (2026-12-14)**
+
+| ID | Status | Evidence |
+|---|---|---|
+| NFR-01 | **Met on our board** | The Golden Demo, run 2026-12-14 21:16: 4 laps in 60 s on the pink board ([races/](../races/)); the class track: at the class demo |
+| NFR-02 | Met | 24.9 fps on the car |
+| NFR-03 | Met | 11-18 ms mean from frame to command in all recorded races |
+| NFR-04 | Partly | README quick start: one double-click on a Mac; no phone app |
+| NFR-05 | Met | `test_outputs.py::test_same_input_same_csv` |
+| NFR-06 | Partly | simulator: 8 tracks with one config; car: pink and white boards, each with its own board-colour setting |
 
 ## 4. Appendices
 ### 4.1 Use cases
@@ -154,10 +165,11 @@ flowchart LR
 | processed | 0 or 1 | 1 if the command was computed on this frame |
 
 ### 4.3 Traceability matrix
-To be filled when the SDD and STD exist.
+Requirement → test → status: [TESTING.md](TESTING.md) section 6. Results per metric: [TRAINING_AND_BENCHMARK.md](TRAINING_AND_BENCHMARK.md) section 5.
 
 ### 4.4 Open points
-- REQ-11, NFR-02, NFR-03: values set by Haim on 2026-11-30; to be re-tuned after tests on the physical car.
+- NFR-02, NFR-03: measured on the car: 24.9 fps, 11-18 ms frame → command (met).
+- Car video: the final version reads the car's UDP video (delay ~0.2 s instead of ~0.5 s for RTSP) and falls back to RTSP.
 - NFR-04: time for a new student to start a run.
 - REQ-04/05/06: pixel tolerance and % of frames, to be set after labelling.
-- Car firmware: does the car stop by itself when UDP packets stop arriving? To be checked in testing.
+- REQ-19..21 (smartphone web app): not built; the run is started and stopped from the laptop.

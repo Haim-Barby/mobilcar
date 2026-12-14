@@ -10,7 +10,7 @@ https://github.com/user-attachments/assets/73dc85ff-8267-41ee-8f2c-f4f752d77e37
 |---|---|
 | _video link_ | _video link_ |
 
-**Best run (2026-12-14, 21:16, The Golden Demo):** 78.8 s of driving, 0 stops, _N_ laps. Videos and CSV: _link_.
+**Best run (2026-12-14, 21:16, The Golden Demo):** **4 laps in the first 60 s**, 78.8 s of driving, 0 stops. Videos and CSV: _link_.
 
 ## The problem
 An FPV mini RC car streams its camera over WiFi. The system must drive it around the track for as many laps as possible in 1 minute without leaving the lane. To pass, it must complete one full lap in under 1 minute.

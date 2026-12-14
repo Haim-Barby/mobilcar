@@ -1,9 +1,47 @@
 # Simulator — mobilcar (ToDo 4)
 
-Version 0.2, 2026-12-01 (camera, recolor, closed loop). Version 0.1, 2026-12-01. Follows the review in [SIMULATIONS.md](SIMULATIONS.md)
-(ToDo 3). Traces to SRS REQ-17, REQ-18, REQ-23, REQ-24, NFR-06.
+Version 1.0, 2026-12-14: section 0 is the simulator we used to tune the real car. Sections 1-8 (v0.2, 2026-12-01) describe the Donkey Car Simulator, used first. Follows the review in [SIMULATIONS.md](SIMULATIONS.md) (ToDo 3). Traces to SRS REQ-17, REQ-18, REQ-23, REQ-24, NFR-06.
 
-## 1. Decision
+## 0. The simulator we use for the real car (v1.0)
+### 0.1 Why we moved on from Donkey
+The Donkey Car Simulator (sections 1-8) runs our pipeline in a closed loop, but it is not like our car: a grey road with a yellow line, a big car, no measured delay, and tracks much wider than the board. Our first versions drove it well and then failed on the real board in the tight turns. To be close to the real video **and** to the way the real car moves, we needed the real board, the real car's turning and the real delay.
+
+### 0.2 What we use
+The FPV simulator of the **ASG4_OOP** project ([github.com/aviya1221/ASG4_OOP](https://github.com/aviya1221/ASG4_OOP), another course team; cloned into `sim/ASG4_OOP`, not stored in our git), driven by our tool [tools/sim_lap.py](../tools/sim_lap.py). What makes it close to our car:
+
+| Part | How it matches the real car |
+|---|---|
+| **Track** | Traced from a photo of our real board, 70 x 100 cm, 1 cm steps ([tools/trace_pink_board.py](../tools/trace_pink_board.py)): `pink_b` (the pink board), `x_home` and `x_home_rev` (the first home board, both ways). |
+| **Camera picture** | Each frame is drawn from the car's position with a pinhole camera at the car's height, pitch and field of view, so the lane appears where it appears in the real video. |
+| **Car motion** | The turning limits measured on our car (`SIM_CAR_SET=max_steer_left_deg=20.7,max_steer_right_deg=24.5`; the default car file is our first, faulty car). |
+| **Delay** | 0.24 s from frame to wheels, close to the measured delay with UDP video (section 1.1 of [TRAINING_AND_BENCHMARK.md](TRAINING_AND_BENCHMARK.md)). |
+| **Noise** | Frame gaps, processing time and line dropouts are sampled from a model fitted on real recorded runs. |
+| **Referee** | Counts laps and exits. An exit = both front or both rear wheels past an edge line, the same rule as on the board. |
+| **Same code** | The same detection and control code as the car; only the camera and the car link are replaced. |
+
+To check that a rule is not tuned to one board, every version also runs on 5 small tracks at the real car's scale (oval, tight, U-turn, hairpin, chicane) that were never used for tuning.
+
+### 0.3 How to run
+```bash
+git clone https://github.com/aviya1221/ASG4_OOP.git sim/ASG4_OOP
+# one run with video, the pink board, 60 s (also: double-click demo_run/simulator/demo3_sim_universal.command)
+SIM_CAR_SET=max_steer_left_deg=20.7,max_steer_right_deg=24.5 .venv/bin/python tools/sim_lap.py \
+  --config config/universal_pink_anchor.json --track pink_b --latency 0.24 --seeds 0 --seconds 60 --video --out outputs/sim_pink
+# the benchmark: 8 tracks x 12 seeds
+SIM_CAR_SET=max_steer_left_deg=20.7,max_steer_right_deg=24.5 .venv/bin/python tools/bench_tracks.py outputs/bench \
+  config/universal_pink_anchor.json --seeds 0 1 2 3 4 5 6 7 8 9 10 11 --latency 0.24
+```
+
+### 0.4 Results
+On the pink board, 24/24 seeds drove a clean first lap with 0 exits (demo 9 anchor, the steering of The Golden Demo). On all 8 tracks: 90-92 of 96 first laps clean, depending on the version. Full table: [TRAINING_AND_BENCHMARK.md](TRAINING_AND_BENCHMARK.md) section 5.2.
+
+### 0.5 How close is it? (honest limits)
+- **The board colour is not simulated.** The simulator draws a white board with dark lines. The pink board, light and shadows were tested on real recordings instead (replay, and [tools/surface_trials.py](../tools/surface_trials.py), which repaints a real recording in other board colours).
+- **The car model is kinematic.** It has no slip and no motor dead zone, so a lower speed in a turn changes nothing in the simulator, while on the car it does.
+- **The tightest U-turns are at the car's physical limit.** Small differences in the turning circle decide them. Versions that passed in the simulator sometimes failed there on the car, so the real car is always the final test.
+- **The camera geometry far ahead is only approximate** (the real lens is a fisheye; the simulator camera is a pinhole).
+
+## 1. Decision (v0.2: Donkey Car Simulator)
 **Donkey Car Simulator** (Unity `sdsandbox`, release v22.11.06), driven through
 its **TCP API directly**, not through the Gym wrapper.
 

@@ -1,4 +1,49 @@
-# mobilcar — Lane-following algorithm v3.0
+# mobilcar — Lane-following algorithm (final: The Golden Demo)
+
+Version 4.0, 2026-12-14. The section "Final version" below is what drives the car now. The sections after it (v3.0 back to v0.2) are kept as the development history of the control loop.
+
+## Final version: The Golden Demo (2026-12-14)
+Launcher: [demo_run/pink_board/The_Golden_Demo.command](../demo_run/pink_board/The_Golden_Demo.command) → [tools/pink30/drive.py](../tools/pink30/drive.py) with [config/universal_pink_anchor.json](../config/universal_pink_anchor.json). Best run: 2026-12-14 21:16, 4 laps in 60 s, 0 stops.
+
+### The loop, once per camera frame (25 per second)
+```
+car camera ──UDP video──► 1. board view ──► 2. lane detection ──► 3. second look: curve lane
+                                                                          │
+car ◄──UDP 25/s + watchdog── 6. Wheel / Speed ◄── 5. speed ◄── 4. steering + turn rules
+                                                                          │
+                                              overlay.mp4 + commands.csv ◄┘
+```
+
+| Step | What it does | Code |
+|---|---|---|
+| **0. Video in** | The car's video over UDP (delay ~0.2 s; RTSP ~0.5 s is the fallback). A frozen picture does not count as a new frame. | `src/mobilcar/udp_video.py`, `stream.py` |
+| **1. Board view** | Turns the pink board into plain "white paper" with dark lines: finds the pink board by colour, evens out light and shadows, and blanks the floor and the room around it. The overlay still shows the real picture. | `tools/pink30/enhancer.py` |
+| **2. Lane detection** | Scans bands below the horizon for the dashed centre line and the two solid edges, filters the result over time, and keeps a turn going when the lines leave the picture (HOLD: full lock toward the bend for up to 2 s). This engine comes from the ASG4_OOP project (another course team; credited in `vendor/asg4/VENDORED.md`). | `src/mobilcar/asg_engine.py`, `vendor/asg4/` |
+| **3. Curve lane** | A second detector, ours: puts every dark line on the ground in metres and follows the dash chain from the car. It sees a U-turn that runs across the picture, which step 2 cannot. | `src/mobilcar/curve_lane.py` |
+| **4. Steering** | PD on the lane-centre error near and far, read at the position the car will have when the command acts (delay compensation). Inside a bend the car is pulled back to the lane centre (`k_inside 6`). | `asg_engine.py` |
+| **4a. Turn rules** | For the blind moments in sharp turns: **mirror guard** (a first blind frame that suddenly reads the line on the other side is ignored); **curve side** (when blind and locked one way while the curve lane saw a sharp turn the other way, lock to the curve lane's side); **anchor** (the curve lane counts only if its dash chain starts at the car, not on another part of the board); **contra gate** and **blip** (one or two odd frames do not flip the lock). | `src/mobilcar/demo17.py` |
+| **5. Speed** | Slower in curves and when the line is far from the centre, with a floor of 20 in turns and at full lock (the car stalls lower). Cap 20.5 for the first 25 s, 22 after that. Speed 0 when there is no lane estimate (LOST). | `asg_engine.py`, `tools/pink30/drive.py` |
+| **6. Out** | Wheel and Speed are sent over UDP 25 times a second. Watchdog: no new frame or no new command for 0.3 s → Speed 0. `q` / Ctrl+C stops at once. | `src/mobilcar/car_link.py` |
+
+**Board colour.** At the start the program samples the board's colour from the first frames (start the car on the board) and keeps adapting it during the run, so the same code works in different rooms and light.
+
+**Recording.** Every run saves `original.mp4`, `overlay.mp4` (yellow lane centre, edges, Wheel and Speed), `commands.csv` (one row per frame), `timing.csv` and a detection CSV.
+
+### Why it is built like this
+- **Delay is the main enemy.** With ~0.5 s of RTSP delay the car turned too late in every sharp turn; UDP video and steering for the future position fixed most of it.
+- **Sharp turns are driven partly blind.** In the tight U-turns the lines leave the camera's view for about 1-1.5 s. The turn rules in step 4a exist because almost every exit we recorded started with a wrong decision in such a blind moment.
+- **Each rule came from a recorded failure** and was kept only after replay, the simulator and the real car agreed ([TRAINING_AND_BENCHMARK.md](TRAINING_AND_BENCHMARK.md) section 3).
+
+### Versions in short
+| Version | Date | Main idea |
+|---|---|---|
+| v0.2-v0.7 | 2026-11-30 to 12-07 | our own detector (trapezoid, bird's-eye) + Pure Pursuit; delay compensation |
+| v1.0 | 12-08 | lap controller for the home board |
+| v3.0 | 12-09 | ASG4 engine + UDP video + keep the lane centre |
+| v4.x | 12-09 to 12-11 | curve lane (second detector), turn clamps |
+| demos 1-9 (pink) | 12-13 to 12-14 | board colour balance, curve side, contra gate, blip, anchor |
+| **The Golden Demo** | 12-14 | pink board view (enhancer) + demo 9 steering + speed caps |
+
 
 ## v3.0 — low-delay video + ASG4 engine + keep the lane centre (demos 9–11)
 

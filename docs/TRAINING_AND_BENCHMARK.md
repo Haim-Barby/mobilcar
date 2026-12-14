@@ -107,7 +107,7 @@ Computed from each run's files. "Laps (map)" is what the lap map counted; it is 
 
 | Run | Demo | Length (s) | Stops (M6) | Blind locks / min (M7) | Loop time, mean (M8) | Laps (map) |
 |---|---|---|---|---|---|---|
-| **2026-12-14 21:16** | **The Golden Demo** | 78.8 | **0** | 7.6 | 13.5 ms | – |
+| **2026-12-14 21:16** | **The Golden Demo** | 78.8 | **0** | 7.6 | 13.5 ms | **4 in 60 s (video)** |
 | 2026-12-13 12:15 | base (demo 1) | 77.4 | 1 | 7.8 | 11.2 ms | – |
 | 2026-12-13 13:23 | demo 1 + map | 55.2 | 0 | 9.8 | 11.4 ms | 3 |
 | 2026-12-13 14:29 | demo 1 + map | 58.6 | 0 | 9.2 | 10.8 ms | 4 |
