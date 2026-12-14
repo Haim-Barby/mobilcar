@@ -7,7 +7,7 @@ Version 1.0, 2026-12-14: section 0 is the simulator we used to tune the real car
 The Donkey Car Simulator (sections 1-8) runs our pipeline in a closed loop, but it is not like our car: a grey road with a yellow line, a big car, no measured delay, and tracks much wider than the board. Our first versions drove it well and then failed on the real board in the tight turns. To be close to the real video **and** to the way the real car moves, we needed the real board, the real car's turning and the real delay.
 
 ### 0.2 What we use
-The FPV simulator of the **ASG4_OOP** project ([github.com/aviya1221/ASG4_OOP](https://github.com/aviya1221/ASG4_OOP), another course team; cloned into `sim/ASG4_OOP`, not stored in our git), driven by our tool [tools/sim_lap.py](../tools/sim_lap.py). What makes it close to our car:
+Our FPV board simulator (**ASG4_OOP**, our team's simulator repository, [github.com/aviya1221/ASG4_OOP](https://github.com/aviya1221/ASG4_OOP); cloned into `sim/ASG4_OOP`, kept out of this repository), driven by [tools/sim_lap.py](../tools/sim_lap.py). What makes it close to our car:
 
 | Part | How it matches the real car |
 |---|---|

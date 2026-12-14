@@ -1,20 +1,23 @@
 # Recorded races (To Do 9)
 
-Every race was driven by the computer alone, on the pink board with the real car. Each folder holds:
+Every race was driven by the computer alone, with the real car, on the pink board or the white board. Each folder holds:
 - `commands.csv`: one row per video frame (25 fps): `time,frame,wheel,speed,processed`. Wheel 0-100 (50 = straight), Speed 0-100 (forward only).
-- `original.mp4` and `overlay.mp4`: the camera video and the overlay video. They are not in git (GitHub limits file size), so each row below links to them on Drive.
+- `original.mp4` and `overlay.mp4`: the camera video and the overlay video. They are not in git (GitHub limits file size), so they are in one [Google Drive folder](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link): one sub-folder per run with `original.mp4`, `overlay.mp4` and `commands.csv` (the 10 runs marked Drive below: 7 on the pink board, 3 on the white board).
 - `lap_map.png` (some runs): the map of the track the car built while driving (for display only).
 
-| Run | Demo | Length | Notes | Videos |
-|---|---|---|---|---|
-| **2026-12-14 21:16** | **The Golden Demo** | 78.8 s | Best run: 4 laps in 60 s, 0 stops | _link_ |
-| [2026-12-13 12:15](20261213_121538/) | base version (demo 1) | 77 s | The first really good run; became the base version | _link_ |
-| [2026-12-13 13:23](20261213_132357/) | demo 1 + lap map | 55 s | 3 laps, 0 exits | _link_ |
-| [2026-12-13 14:29](20261213_142956/) | demo 1 + lap map | 59 s | Good run; map saw 4 laps | _link_ |
-| [2026-12-13 17:17](20261213_171709/) | flip lock (archived) | 77 s | "Much better"; falls only at the right U by the sign | _link_ |
-| [2026-12-13 21:32](20261213_213222/) | base version (demo 1) | 64 s | Confirmed as the base version (in another room) | _link_ |
-| [2026-12-13 21:59](20261213_215941/) | curve side (demo 2) | 94 s | About 5 clean laps; the curve-side rule saved one turn | _link_ |
-| [2026-12-14 12:34](20261214_123404/) | steady (demo 7) | 53 s | Laps 2 and 3 clean; fewest wheel locks of all runs | _link_ |
-| [2026-12-14 13:25](20261214_132529/) | anchor (demo 9) | 63 s | Map saw 3 laps; very few wheel locks | _link_ |
-| [2026-12-14 15:41](20261214_154153/) | _demo?_ | 125 s | Map saw 6 laps with no off-board lap | _link_ |
-| [2026-12-14 20:03](20261214_200335/) | demo 100 | 140 s | Map saw 5 laps | _link_ |
+| Run | Board | Demo | Length | Notes | Videos |
+|---|---|---|---|---|---|
+| **[2026-12-14 21:16](20261214_211621/)** | pink | **The Golden Demo** | 78.8 s | **Best run: 4 laps in 60 s, 0 stops** | [Drive](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link) 01 |
+| [2026-12-13 21:59](20261213_215941/) | pink | curve side (demo 2) | 94 s | About 5 clean laps; the curve-side rule saved one turn | [Drive](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link) 02 |
+| [2026-12-14 15:41](20261214_154153/) | pink | _demo?_ | 125 s | Longest run | [Drive](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link) 03 |
+| [2026-12-13 13:23](20261213_132357/) | pink | demo 1 + lap map | 55 s | 3 laps, 0 exits | [Drive](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link) 04 |
+| [2026-12-13 14:29](20261213_142956/) | pink | demo 1 + lap map | 59 s | Good run | [Drive](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link) 05 |
+| [2026-12-13 12:15](20261213_121538/) | pink | base version (demo 1) | 77 s | The first really good run; became the base version | [Drive](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link) 06 |
+| [2026-12-14 13:25](20261214_132529/) | pink | anchor (demo 9) | 63 s | Fewest wheel locks of all runs | [Drive](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link) 07 |
+| [2026-12-09 19:55](20261209_195541/) | white | v3 base (old demo 5) | 85 s | The S was driven well; falls in the left U | [Drive](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link) 08 |
+| [2026-12-09 23:03](20261209_230319/) | white | U turn-in (old demo 13) | 56 s | The only white-board run that passed the U 4 of 4 times | [Drive](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link) 09 |
+| [2026-12-09 20:17](20261209_201707/) | white | left cap (old demo 6) | 86 s | The S was driven well; wide exit from the U | [Drive](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link) 10 |
+| [2026-12-13 17:17](20261213_171709/) | pink | flip lock (archived) | 77 s | "Much better"; falls only at the right U by the sign | CSV only |
+| [2026-12-13 21:32](20261213_213222/) | pink | base version (demo 1) | 64 s | Confirmed as the base version (in another room) | CSV only |
+| [2026-12-14 12:34](20261214_123404/) | pink | steady (demo 7) | 53 s | Laps 2 and 3 clean | CSV only |
+| [2026-12-14 20:03](20261214_200335/) | pink | demo 100 | 140 s | Long run | CSV only |
