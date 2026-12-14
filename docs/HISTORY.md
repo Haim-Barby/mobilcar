@@ -271,7 +271,7 @@ What changed, and why:
 1. **Video delay ~0.5 s → ~0.2 s** (`stream.source: "udp"`, `src/mobilcar/udp_video.py`). The car also
    sends its video as UDP fragments to port 1234; ASG4_OOP decodes that in a worker process (PyAV,
    one thread, newest frame only, frames > 150 ms late dropped) and measured glass → loop 168 ms.
-   Our RTSP + OpenCV path measured ~510 ms (`car_calibration/results/mine`). Every steering problem since run 12:01
+   Our RTSP + OpenCV path measured ~510 ms (`car_calibration/results/main/camera.json`). Every steering problem since run 12:01
    was a late reaction to that delay. If no UDP frame arrives in 5 s, the run switches to RTSP by
    itself (and the delay model to 0.35 s, the best value in the sim at 0.55 s real delay).
 2. **Perception + control from ASG4_OOP** (`vendor/asg4`, unchanged, commit in `VENDORED.md`;

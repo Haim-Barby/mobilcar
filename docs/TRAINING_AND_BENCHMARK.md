@@ -103,21 +103,21 @@ No run stopped. The chicane is the hardest track for every version.
 Centre-line detection on the course FPV videos `2026110811243200` and `2026110811270800`: centre found in 91.0 % and 94.7 % of frames, lane lost in 0.3 % and 0.4 % ([ALGORITHM.md](ALGORITHM.md), v0.6).
 
 ### 5.4 Real car: recorded races on the pink board
-Computed from each run's files. "Laps (map)" is what the lap map counted; it is display only and only some demos have it. Laps and exits from the videos: **TODO**.
+Computed from each run's files. "Laps (map)" is what the lap map counted; it is display only and only some demos have it. Laps and exits are counted from the videos (M1-M4), not from the CSV. `commands.csv` holds only time, frame, wheel and speed, so it cannot show a lap or an exit. Where no video count is written in the repo, the value is "not measured (video only)".
 
-| Run | Demo | Length (s) | Stops (M6) | Blind locks / min (M7) | Loop time, mean (M8) | Laps (map) |
-|---|---|---|---|---|---|---|
-| **2026-12-14 21:16** | **The Golden Demo** | 78.8 | **0** | 7.6 | 13.5 ms | **4 in 60 s (video)** |
-| 2026-12-13 12:15 | base (demo 1) | 77.4 | 1 | 7.8 | 11.2 ms | – |
-| 2026-12-13 13:23 | demo 1 + map | 55.2 | 0 | 9.8 | 11.4 ms | 3 |
-| 2026-12-13 14:29 | demo 1 + map | 58.6 | 0 | 9.2 | 10.8 ms | 4 |
-| 2026-12-13 17:17 | flip lock | 77.4 | 2 | 7.0 | 11.0 ms | – |
-| 2026-12-13 21:32 | base (demo 1) | 64.2 | 2 | 8.4 | 10.5 ms | – |
-| 2026-12-13 21:59 | curve side (demo 2) | 94.2 | 2 | 7.0 | 11.3 ms | – |
-| 2026-12-14 12:34 | steady (demo 7) | 53.0 | 1 | 6.8 | 15.1 ms | – |
-| 2026-12-14 13:25 | anchor (demo 9) | 62.5 | 0 | **4.8** | 16.1 ms | 3 |
-| 2026-12-14 15:41 | blip (demo 8) | 125.1 | 3 | 9.6 | 14.8 ms | 6 |
-| 2026-12-14 20:03 | demo 100 | 139.6 | 3 | 8.6 | 17.7 ms | 5 |
+| Run | Demo | Length (s) | Stops (M6) | Blind locks / min (M7) | Loop time, mean (M8) | Laps (map) | Laps (video) | Exits (video) |
+|---|---|---|---|---|---|---|---|---|
+| **2026-12-14 21:16** | **The Golden Demo** | 78.8 | **0** | 7.6 | 13.5 ms | **4 in 60 s (video)** | **4 in 60 s** | not measured (video only) |
+| 2026-12-13 12:15 | base (demo 1) | 77.4 | 1 | 7.8 | 11.2 ms | – | not measured (video only) | not measured (video only) |
+| 2026-12-13 13:23 | demo 1 + map | 55.2 | 0 | 9.8 | 11.4 ms | 3 | not measured (video only) | not measured (video only) |
+| 2026-12-13 14:29 | demo 1 + map | 58.6 | 0 | 9.2 | 10.8 ms | 4 | not measured (video only) | not measured (video only) |
+| 2026-12-13 17:17 | flip lock | 77.4 | 2 | 7.0 | 11.0 ms | – | not measured (video only) | not measured (video only) |
+| 2026-12-13 21:32 | base (demo 1) | 64.2 | 2 | 8.4 | 10.5 ms | – | not measured (video only) | not measured (video only) |
+| 2026-12-13 21:59 | curve side (demo 2) | 94.2 | 2 | 7.0 | 11.3 ms | – | not measured (video only) | not measured (video only) |
+| 2026-12-14 12:34 | steady (demo 7) | 53.0 | 1 | 6.8 | 15.1 ms | – | not measured (video only) | not measured (video only) |
+| 2026-12-14 13:25 | anchor (demo 9) | 62.5 | 0 | **4.8** | 16.1 ms | 3 | not measured (video only) | not measured (video only) |
+| 2026-12-14 15:41 | blip (demo 8) | 125.1 | 3 | 9.6 | 14.8 ms | 6 | not measured (video only) | not measured (video only) |
+| 2026-12-14 20:03 | demo 100 | 139.6 | 3 | 8.6 | 17.7 ms | 5 | not measured (video only) | not measured (video only) |
 
 The Golden Demo run: lane tracked (M5) in 68.0 % of frames; frame rate (M9) 24.9 fps; 0 frozen frames.
 
@@ -128,6 +128,6 @@ The Golden Demo run: lane tracked (M5) in 68.0 % of frames; frame rate (M9) 24.9
 - **The spread between runs is large:** the same code gave very different runs on different days. That is why one good run is not enough, and every version is judged on several runs.
 
 ## 6. Open points
-1. Laps and exits per real run (M1-M4) are counted by hand from the videos: **TODO** fill them in section 5.4.
+1. Laps and exits per real run (M1-M4) are counted by hand from the videos. They are filled in section 5.4 only for The Golden Demo (4 laps in 60 s, from the video); the other runs are "not measured (video only)".
 2. M5 (TRK) is in the detection CSV of the newer demos only.
 3. Detection accuracy against hand-labelled frames (REQ-25) was not measured; M5 is used instead.

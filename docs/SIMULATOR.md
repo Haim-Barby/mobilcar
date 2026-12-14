@@ -226,7 +226,7 @@ wall-clock second; `run.py` warns below 0.8.
 
 On the CPU-only build machine (2 cores, no GPU) it rendered about 0.2-0.4 fps
 (`real_time_factor` 0.011): good for checking the protocol, not for driving.
-On this Mac it measured `real_time_factor` 1.0. The class laptop is still TBD.
+On this Mac it measured `real_time_factor` 1.0. The class laptop: not measured.
 
 ## 6. Tests
 `tests/test_sim_link.py` runs against a fake simulator that speaks the same
@@ -236,16 +236,13 @@ an unknown scene, no simulator, and a full `run_sim` through the live pipeline.
 Run against the real simulator: `generated_road` and `warren` loaded, frames
 went through the pipeline and the commands were applied.
 
-## 7. Open points (TBD)
-1. **Closed loop in the simulator (§4.4 / §4.6)**: on this Mac, `warren`
-   completed laps under 60 s, including three with |cte| below 3. `generated_track`
-   recorded two laps, but |cte| went above 3. Still open: stay under the
-   off-lane rule on every lap, other scenes, and the physical car. Owner: Haim (ToDo 5).
-2. C-4 decided 2026-12-01 (Haim): recolor in the sim link + detector by
-   contrast (done, §4.2-4.3). The simulator still draws most center lines solid.
-3. On this Mac, `real_time_factor` is 1.0. Measure it on the class laptop.
-4. Match `sim.throttle_max` to the real car's speed (Speed 100 % = ? m/s).
-5. Off-lane rule for the benchmark (REQ-18): what |cte| counts as leaving the lane.
+## 7. Open points: status on 2026-12-14
+These points were written on 2026-12-01 about the Donkey Car Simulator (sections 1-6). Status now:
+1. **Closed loop in the Donkey simulator (`4.4 / `4.6):** answered by the recorded lap in section 8 (ToDo 5): `warren`, 1 lap in 38.61 s. Donkey was later replaced for tuning the real car by our own board simulator (section 0), whose referee counts laps and exits.
+2. C-4 decided 2026-12-01 (Haim): recolor in the sim link + detector by contrast (done, `4.2-4.3). The Donkey simulator still draws most center lines solid. Our board simulator draws the real board traced from a photo (section 0.2).
+3. On this Mac, `real_time_factor` is 1.0. The class laptop: not measured.
+4. Match `sim.throttle_max` to the real car's speed (Speed 100 % = ? m/s): not done for Donkey. Our board simulator uses the turning limits measured on the car (section 0.2); a speed match in m/s is not documented.
+5. Off-lane rule for the benchmark (REQ-18): settled in our board simulator. An exit = both front or both rear wheels past an edge line (`simulator/app/sim/referee.py`, section 0.2).
 
 ## 8. ToDo 5: control loop in the simulation — recorded lap
 

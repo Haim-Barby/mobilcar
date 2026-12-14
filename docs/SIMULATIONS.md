@@ -1,6 +1,6 @@
 # Review of Existing FPV Car Simulators — mobilcar
 
-Version 0.1 (draft), 2026-12-01, Haim Barby.
+Version 1.0, 2026-12-14, Haim Barby (review written 2026-12-01 as v0.1; v1.0 closes the open points with the results in [SIMULATOR.md](SIMULATOR.md) section 3).
 
 ## 1. Purpose
 This document is assignment ToDo 3: a short technical review of existing
@@ -53,10 +53,10 @@ Also relevant later, not a must for this review: lap time and laps per minute
 - `env.step()` in the Gym wrapper waits for the next observation. "The car
   keeps driving if the algorithm is slow" holds for the Unity process when it
   is not paused for the client. It is not automatic in a lockstep `step()`
-  loop. Which mode a given setup uses is TBD.
+  loop. This project uses the Unity TCP API directly, not the Gym wrapper ([SIMULATOR.md](SIMULATOR.md) section 3).
 - A lap *count* was not in the Gym `info` example checked (`cte`, `pos`,
-  `speed`, `hit`, `last_lap_time`). Lap count is TBD until a run.
-- Visual match to the printed mat (C-4) is TBD until a screenshot is compared
+  `speed`, `hit`, `last_lap_time`). Lap count: the simulator sends `collision_with_starting_line` at each start-line crossing, and our `SimSession` counts laps from it ([SIMULATOR.md](SIMULATOR.md) section 3).
+- Visual match to the printed mat (C-4): checked with screenshots ([SIMULATOR.md](SIMULATOR.md) section 4). None of the Donkey tracks looks like the mat
   with a course frame. Donkey documents a white center line on the generated
   track. That is not the same as this mat's dashed center, yellow edges,
   checker and room.
@@ -82,7 +82,7 @@ More realistic, and much heavier (Docker, ROS or a GPU). Not KISS.
 
 | Simulator | C-1 new tracks | C-2 real time | C-3 FPV RC steer / throttle | C-4 like the course video | KISS |
 |---|---|---|---|---|---|
-| Donkey Car Simulator | Yes | Unity process can; Gym `step()` is typically lockstep | Yes | TBD | Yes |
+| Donkey Car Simulator | Yes | Unity process can; Gym `step()` is typically lockstep | Yes | No (screenshots, SIMULATOR.md section 4) | Yes |
 | MetaDrive | Strongest | No; must be built | No | No | Medium |
 | Duckietown | Some | Not assessed here | No | Partial | No |
 | DeepRacer, CARLA, Webots | Yes | Varies | Varies | No | No |
@@ -90,15 +90,15 @@ More realistic, and much heavier (Docker, ROS or a GPU). Not KISS.
 ## 5. Finding of this review
 Among existing simulators, Donkey Car Simulator is the closest fit to C-1, C-2
 and C-3. MetaDrive is the backup if more track variety is needed. This is not
-the ToDo 4 decision. C-4 is still TBD.
+the ToDo 4 decision. C-4 was answered later: Donkey does not look like the mat, and the project moved to its own board simulator ([SIMULATOR.md](SIMULATOR.md) sections 0 and 4).
 
-## 6. Open points (TBD)
-1. Screenshot of Donkey `donkey-generated-track-v0` (and any other track
-   considered) compared with a course FPV frame.
-2. Whether the Gym wrapper or the Unity TCP API is used, for C-2.
-3. Camera size and FOV versus 640×360 and the car camera.
-4. Whether a lap counter is available, or only `last_lap_time`.
-5. ToDo 4: choose an existing simulator or build one. Out of scope here.
+## 6. Open points: closed
+All five points were answered by running the simulator on 2026-12-01 ([SIMULATOR.md](SIMULATOR.md) section 3).
+1. Screenshot compared with a course FPV frame: done. None of the Donkey tracks looks like the mat (SIMULATOR.md section 4).
+2. Gym wrapper or Unity TCP API: the TCP API is used (SIMULATOR.md section 3).
+3. Camera size and FOV: the simulator sends 640×360 frames, the pipeline size (SIMULATOR.md section 3).
+4. Lap counter: available through `collision_with_starting_line`; `SimSession` counts laps from it (SIMULATOR.md section 3).
+5. ToDo 4, choose a simulator: done. Donkey was used first; the simulator used to tune the real car is our own board simulator in [simulator/](../simulator/) (SIMULATOR.md section 0).
 
 ## 7. References
 - Ex4 assignment, "The Amazing Race: Real-time Autonomous Control of RC cars",

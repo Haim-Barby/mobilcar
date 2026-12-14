@@ -62,7 +62,7 @@ A laptop with Python, on the car's WiFi network; the car's camera stream; the cl
 
 | ID | Requirement | Priority | Source | Use case | Verified by |
 |---|---|---|---|---|---|
-| REQ-04 | The system shall detect the white dashed center line inside the ROI, so that on a labelled frame set the estimated lane center is within TBD px of the label in at least TBD% of frames. | Must | Haim | UC-01 || test_lane_detector.py, test_asg_engine.py; course videos 91.0 % / 94.7 % centre found (no labelled set, see REQ-25) |
+| REQ-04 | The system shall detect the white dashed center line inside the ROI, so that on a labelled frame set the estimated lane center is within a pixel tolerance of the label in at least a set share of frames. **Not specified:** no pixel tolerance or share was ever set, because REQ-04 accuracy was not measured (no labelled set of our own pipeline, see REQ-25). The only accuracy bars in the repo belong to the simulator package: median centre error <= 5 % and p95 <= 12 % of the lane width (`simulator/app/tests/test_detector_gt.py`). | Must | Haim | UC-01 || test_lane_detector.py, test_asg_engine.py; course videos 91.0 % / 94.7 % centre found (no labelled set, see REQ-25) |
 | REQ-05 | When the center line is not detected, the system shall estimate the lane center from the two solid edge lines, with the same accuracy criterion as REQ-04. | Must | Haim | UC-01 || test_lane_detector.py, test_asg_engine.py |
 | REQ-06 | When only one solid edge line is detected (e.g. in a turn), the system shall estimate the lane center from that line, with the same accuracy criterion as REQ-04. | Must | Haim | UC-01 || test_lane_detector.py, test_asg_engine.py |
 
@@ -169,4 +169,4 @@ Requirement → test → status: [TESTING.md](TESTING.md) section 6. Results per
 - NFR-02, NFR-03: measured on the car: 24.9 fps, 11-18 ms frame → command (met).
 - Car video: the final version reads the car's UDP video (delay ~0.2 s instead of ~0.5 s for RTSP) and falls back to RTSP.
 - NFR-04: time for a new student to start a run.
-- REQ-04/05/06: pixel tolerance and % of frames, to be set after labelling.
+- REQ-04/05/06: pixel tolerance and % of frames. Not specified: the labelling was not done, and REQ-04 accuracy was not measured.

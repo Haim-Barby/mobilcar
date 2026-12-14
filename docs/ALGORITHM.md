@@ -672,7 +672,7 @@ By eye:
   driven by hand, not by this controller).
 
 ## 11. Known limitations and next steps
-1. Label ~200 frames and measure REQ-04 (px error, % of frames) — fills the SRS TBDs.
+1. Label ~200 frames and measure REQ-04 (px error, % of frames). The SRS sets no pixel tolerance or share for REQ-04 (not specified, not measured).
 2. The bend thresholds (8° / 35°) are in bird's-eye pixels, whose x and y
    scales differ; calibrate them on the car or in the simulator.
 3. Lens (fisheye) distortion is not corrected; a one-time camera calibration
