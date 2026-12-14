@@ -52,6 +52,10 @@ class Demo30Pipeline(asg_engine.AsgPipeline):
         threaded_map: bool = True,
         enable_map: bool = True,
         show_det_inset: bool = True,
+        max_speed: float | None = None,
+        start_max_speed: float | None = None,
+        start_cap_s: float = 0.0,
+        label: str | None = None,
     ):
         self._base_pipe = base_pipe
         # Disable base white-balance view so our enhanced white-paper image is not double-processed
@@ -62,6 +66,11 @@ class Demo30Pipeline(asg_engine.AsgPipeline):
         self.threaded_map = threaded_map
         self.enable_map = enable_map
         self.show_det_inset = show_det_inset
+        self.max_speed = float(max_speed) if max_speed is not None and max_speed > 0.0 else None
+        self.start_max_speed = float(start_max_speed) if start_max_speed is not None and start_max_speed > 0.0 else None
+        self.start_cap_s = max(0.0, float(start_cap_s))
+        self.label = label.strip() if label else None
+        self._speed_t0: float | None = None
 
         self.mapped: RoomMapDrive | None = None
         if enable_map:
@@ -72,6 +81,17 @@ class Demo30Pipeline(asg_engine.AsgPipeline):
 
         self.rows: list[tuple] = []
         self.last = None
+
+    def _active_speed_cap(self, t: float) -> float | None:
+        """Return active upper speed cap (first-lap start cap takes precedence during start_cap_s)."""
+        if self.start_max_speed is None and self.max_speed is None:
+            return None
+        if self._speed_t0 is None:
+            self._speed_t0 = t
+        cap = self.max_speed
+        if self.start_max_speed is not None and self.start_cap_s > 0.0 and (t - self._speed_t0) <= self.start_cap_s:
+            cap = self.start_max_speed if cap is None else min(cap, self.start_max_speed)
+        return cap
 
     # Forward AsgPipeline methods/attributes expected by pipeline.run_live / FrameReader / Recorder
     def __getattr__(self, name):
@@ -99,6 +119,13 @@ class Demo30Pipeline(asg_engine.AsgPipeline):
         res = self._base_pipe.step(enh.det_frame, t, render=False)
         # Restore original pink camera frame for overlay rendering & RoomMap
         res.frame = orig_frame
+
+        # 2b) Optional upper speed cap (e.g. Demo 31 slow start / lower cruise speed)
+        # Never touches speed == 0 (LOST stops) and never lowers turn/lock floor below ASG4's v_min.
+        active_cap = self._active_speed_cap(t)
+        if active_cap is not None and res.command.speed > 0.0 and res.command.speed > active_cap:
+            res.command.speed = float(active_cap)
+            self._base_pipe._set_history(t, speed=float(active_cap))
 
         # 3) Feed display-only Map 19 (runs in background thread in live mode; zero steering effect)
         if self.mapped is not None:
@@ -128,7 +155,7 @@ class Demo30Pipeline(asg_engine.AsgPipeline):
             round(float(res.command.speed), 1),
         ))
 
-        res._demo30 = (enh.det_frame, enh.board_frac, enh.ref_r, enh.ms, res.command.state, int(res.tier))
+        res._demo30 = (enh.det_frame, enh.board_frac, enh.ref_r, enh.ms, res.command.state, int(res.tier), active_cap)
         if render:
             self.render_result(res)
         self.last = res
@@ -149,7 +176,7 @@ class Demo30Pipeline(asg_engine.AsgPipeline):
         info = getattr(res, "_demo30", None)
         if info is None:
             return out
-        det_frame, board_frac, ref_r, enh_ms, state, tier = info
+        det_frame, board_frac, ref_r, enh_ms, state, tier, active_cap = info
 
         # Clean top status bar
         if state == "TRACKING":
@@ -158,8 +185,14 @@ class Demo30Pipeline(asg_engine.AsgPipeline):
             bar_col = (35, 115, 175)
         else:
             bar_col = (40, 55, 185)
+        if self.label is not None:
+            label = f"{self.label} (cap {active_cap:.1f})" if active_cap is not None else self.label
+        elif active_cap is not None:
+            label = f"DEMO 31 SLOW (cap {active_cap:.1f})"
+        else:
+            label = "DEMO 30 DETECTION"
         txt = (
-            f"DEMO 30 DETECTION | {state} T{tier} | board={board_frac * 100:.0f}% | "
+            f"{label} | {state} T{tier} | board={board_frac * 100:.0f}% | "
             f"R={ref_r:.0f} | enh={enh_ms:.1f}ms"
         )
         cv2.rectangle(out, (0, 0), (out.shape[1], 22), bar_col, -1)
@@ -239,13 +272,27 @@ def run_offline(
     cfg_path: Path = PROFILE,
     board_cm: tuple[float, float] | None = (70.0, 100.0),
     render_overlay: bool = False,
+    enable_map: bool = True,
+    max_speed: float | None = None,
+    start_max_speed: float | None = None,
+    start_cap_s: float = 0.0,
+    label: str | None = None,
 ) -> Path:
     """Replay an existing recorded run synchronously through Demo 30."""
     out_dir.mkdir(parents=True, exist_ok=True)
     _install_demo9(cfg_path)
     cfg = load_config(cfg_path)
     inner = asg_engine.make_pipeline(cfg)
-    d30 = Demo30Pipeline(inner, board_cm=board_cm, threaded_map=False)
+    d30 = Demo30Pipeline(
+        inner,
+        board_cm=board_cm,
+        threaded_map=False,
+        enable_map=enable_map,
+        max_speed=max_speed,
+        start_max_speed=start_max_speed,
+        start_cap_s=start_cap_s,
+        label=label,
+    )
 
     rows = {}
     csv_path = run_dir / "commands.csv"
@@ -293,13 +340,28 @@ def main() -> None:
     ap.add_argument("--board-cm", type=float, nargs=2, default=[70.0, 100.0])
     ap.add_argument("--out", type=Path, default=ROOT / "outputs")
     ap.add_argument("--no-map", action="store_true", help="Disable display-only Map 19 background thread")
+    ap.add_argument("--max-speed", type=float, default=None, help="Optional upper speed cap for steady driving (e.g. 20.5)")
+    ap.add_argument("--start-max-speed", type=float, default=None, help="Optional stricter upper speed cap for opening lap(s) (e.g. 20.5)")
+    ap.add_argument("--start-cap-s", type=float, default=0.0, help="Duration in seconds of --start-max-speed (e.g. 25.0)")
+    ap.add_argument("--label", type=str, default=None, help="Optional custom HUD banner title (e.g. 'THE GOLDEN DEMO')")
     ap.add_argument("--render", action="store_true", help="Offline --video mode: also write overlay_demo30.mp4")
     args = ap.parse_args()
 
     board_cm = (float(args.board_cm[0]), float(args.board_cm[1])) if args.board_cm else None
 
     if args.video is not None:
-        out = run_offline(args.video, args.out, cfg_path=args.config, board_cm=board_cm, render_overlay=args.render)
+        out = run_offline(
+            args.video,
+            args.out,
+            cfg_path=args.config,
+            board_cm=board_cm,
+            render_overlay=args.render,
+            enable_map=not args.no_map,
+            max_speed=args.max_speed,
+            start_max_speed=args.start_max_speed,
+            start_cap_s=args.start_cap_s,
+            label=args.label,
+        )
         print(f"Demo 30 offline results saved to {out}")
         return
 
@@ -312,13 +374,25 @@ def main() -> None:
         board_cm=board_cm,
         threaded_map=True,
         enable_map=not args.no_map,
+        max_speed=args.max_speed,
+        start_max_speed=args.start_max_speed,
+        start_cap_s=args.start_cap_s,
+        label=args.label,
     )
 
     orig_factory = asg_engine.make_pipeline
     run_folder = None
     try:
         asg_engine.make_pipeline = lambda _cfg: d30
-        print("DEMO 30 | Pink Board Enhanced Detection (Pink->Paper + Demo 9 Anchor + Map 19). q / Ctrl+C to stop.")
+        if args.label:
+            print(f"{args.label} | Pink Board Enhanced Detection (max_speed={args.max_speed}). q / Ctrl+C to stop.")
+        elif args.max_speed is not None or args.start_max_speed is not None:
+            print(
+                f"DEMO 31 SLOW | Demo 30 Enhanced Detection + Speed Cap "
+                f"(start<={args.start_max_speed} for {args.start_cap_s:.0f}s, cruise<={args.max_speed}). q / Ctrl+C to stop."
+            )
+        else:
+            print("DEMO 30 | Pink Board Enhanced Detection (Pink->Paper + Demo 9 Anchor). q / Ctrl+C to stop.")
         run_folder = pipeline.run_live(
             cfg.video.rtsp_url,
             cfg,

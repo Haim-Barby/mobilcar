@@ -161,15 +161,8 @@ LAUNCHERS = {
     "demo_run/simulator/demo2_sim_mini_monaco.command": ("sim_mini_monaco", False),
     "demo_run/simulator/demo3_sim_universal.command": ("universal", False),
     "demo_run/pink_board/demo1_basic_version.command": ("universal_pink", True),   # base version (21:32)
-    "demo_run/pink_board/demo21_pink_1215_exact.command": ("universal_pink", True),   # frozen copy of tag pink-1215 (12:15 run)
-    "demo_run/pink_board/demo50_split_detection.command": ("universal_pink_anchor", True),   # demo 30 picture for ASG4 only + demo 9 steering + map 19
-    "demo_run/pink_board/demo51_pre_jump.command": ("universal_pink_prejump", True),   # demo 50 + cs_pre_ef_jump 2.0
-    "demo_run/pink_board/demo200_robust.command": ("universal_pink_prejump", True),   # demo 51 + freeze / spin stops (visual gyro)
-    "demo_run/pink_board/demo2_curve_side.command": ("universal_pink_curveside", True),   # basic + curve side
-    "demo_run/pink_board/demo5_left_budget.command": ("universal_pink_leftbudget", True),   # demo 2 + turn budget
-    "demo_run/pink_board/demo6_turn_budget.command": ("universal_pink_turnbudget", True),   # demo 5 + whole-turn budget
-    "demo_run/pink_board/demo7_steady.command": ("universal_pink_steady", True),   # demo 2 + contra gate + adaptive wb
-    "demo_run/pink_board/demo8_blip.command": ("universal_pink_blip", True),   # demo 7 + blip-tolerant curve side + map 19
+    "demo_run/pink_board/demo9_anchor.command": ("universal_pink_anchor", True),   # demo 8 + anchored curve side + clamp
+    "demo_run/pink_board/demo30_detection.command": ("universal_pink_anchor", True),
     "demo_run/white_board/demo1_universal_white.command": ("universal", True),
     "demo_run/white_board/demo2_universal_watch.command": ("universal", False),   # watch only
     "demo_run/white_board/demo3_unique_u_demo13.command": ("real_car_v8_uturnin", True),
@@ -188,7 +181,13 @@ ARCHIVED = ("demo3_sim_generated_track", "demo5_real_car_regular", "demo6_real_c
                              "demo20_real_car_norecord", "demo21_real_car_map_speed")) + tuple(
     f"old1213pm_{n}" for n in ("pink_board_demo2_pink_fliplock", "pink_board_demo3_pink_holdside",
                                "pink_board_demo4_pink_map", "pink_board_demo5_pink_topview",
-                               "pink_board_demo6_pink_paper140", "pink_board_demo7_pink_bend_veto"))
+                               "pink_board_demo6_pink_paper140", "pink_board_demo7_pink_bend_veto")) + tuple(
+    f"old1214_pink_board_{n}" for n in ("demo1.1_live_map", "demo2_curve_side", "demo3_motion_map",
+                                        "demo4_curve_guard", "demo5_left_budget", "demo6_turn_budget",
+                                        "demo7_steady", "demo8_blip", "demo11_anchor_smooth",
+                                        "demo20_optimal_lap", "demo21_pink_1215_exact", "demo31_detection_slow",
+                                        "demo50_split_detection", "demo51_pre_jump", "demo100_final",
+                                        "demo200_robust"))
 
 
 def test_root_has_the_expected_launchers():
@@ -209,13 +208,21 @@ def test_launcher_config_drive_flag_and_executable(name):
         assert f"config/{cfg}.json" in text and (ROOT / "config" / f"{cfg}.json").exists()
 
 
+def test_demo_1_1_adds_only_display_mapping_to_base_command():
+    def commands(path):
+        return [line for line in path.read_text().splitlines() if line and not line.startswith("#")]
+    base = commands(ROOT / "demo_run/pink_board/demo1_basic_version.command")
+    mapped = commands(ROOT / "archive_demos/old1214_pink_board_demo1.1_live_map.command")
+    assert "--map-drive" not in base[1]
+    assert mapped[1:] == [base[1] + " --map-drive 19 --board-cm 70 100", *base[2:]]
+
+
 def test_demo_8_is_demo_7_with_blip_config_and_room_map():
-    folder = ROOT / "demo_run/pink_board"
+    arch = ROOT / "archive_demos"
     def commands(name):
-        return [line for line in (folder / name).read_text().splitlines() if line and not line.startswith("#")]
-    d7, d8 = commands("demo7_steady.command"), commands("demo8_blip.command")
-    assert d8 == [d7[0], d7[1].replace("universal_pink_steady", "universal_pink_blip") + " --map-drive 19 --board-cm 70 100",
-                  *d7[2:]]
+        return [line for line in (arch / name).read_text().splitlines() if line and not line.startswith("#")]
+    d7, d8 = commands("old1214_pink_board_demo7_steady.command"), commands("old1214_pink_board_demo8_blip.command")
+    assert d8 == [d7[0], d7[1].replace("universal_pink_steady", "universal_pink_blip"), *d7[2:]]
     c7 = json.loads((ROOT / "config/universal_pink_steady.json").read_text())
     c8 = json.loads((ROOT / "config/universal_pink_blip.json").read_text())
     mg8 = dict(c8["_demo17"]["mirror_guard"])
@@ -223,6 +230,31 @@ def test_demo_8_is_demo_7_with_blip_config_and_room_map():
     assert mg8 == c7["_demo17"]["mirror_guard"]
     assert {k: v for k, v in c8.items() if k not in ("_comment", "_demo17")} == \
         {k: v for k, v in c7.items() if k not in ("_comment", "_demo17")}
+
+
+def test_demo_9_is_demo_8_with_anchor_and_demo_11_adds_share():
+    def commands(path):
+        return [line for line in path.read_text().splitlines() if line and not line.startswith("#")]
+    d8 = commands(ROOT / "archive_demos/old1214_pink_board_demo8_blip.command")
+    d9 = commands(ROOT / "demo_run/pink_board/demo9_anchor.command")
+    d11 = commands(ROOT / "archive_demos/old1214_pink_board_demo11_anchor_smooth.command")
+    assert d9[1:] == [d8[1].replace("universal_pink_blip", "universal_pink_anchor"), *d8[2:]]
+    assert d11[1:] == [d8[1].replace("universal_pink_blip", "universal_pink_anchor_smooth"), *d8[2:]]
+    c8 = json.loads((ROOT / "config/universal_pink_blip.json").read_text())
+    c9 = json.loads((ROOT / "config/universal_pink_anchor.json").read_text())
+    c11 = json.loads((ROOT / "config/universal_pink_anchor_smooth.json").read_text())
+    mg9 = dict(c9["_demo17"]["mirror_guard"])
+    added = {k: mg9.pop(k) for k in ("cs_anchor_z", "cs_anchor_x", "ac_z", "ac_x", "ac_allow", "ac_e_max", "ac_ef")}
+    assert added == {"cs_anchor_z": 0.13, "cs_anchor_x": 0.05, "ac_z": 0.13, "ac_x": 0.05, "ac_allow": 5.0,
+                     "ac_e_max": 0.5, "ac_ef": 0.8}
+    assert mg9 == c8["_demo17"]["mirror_guard"]
+    rest = lambda c: {k: v for k, v in c.items() if k not in ("_comment", "_demo17")}
+    assert rest(c9) == rest(c8)
+    assert c11["_demo17"] == c9["_demo17"]
+    pd11 = dict(c11["asg"]["pd"])
+    assert pd11.pop("inside_max_share") == 2.0 and c9["asg"]["pd"]["inside_max_share"] == 0.0
+    assert pd11 == {k: v for k, v in c9["asg"]["pd"].items() if k != "inside_max_share"}
+    assert {k: v for k, v in rest(c11).items() if k != "asg"} == {k: v for k, v in rest(c9).items() if k != "asg"}
 
 
 def test_curve_side_blip_keeps_the_lock_only_with_cs_blip_n():
@@ -378,7 +410,8 @@ ACTIVE_CONFIGS = ("default", "sim_mini_monaco", "real_car_slow", "real_car_slow_
                   "universal", "universal_pink", "universal_black_white", "universal_black_yellow",
                   "universal_paper140", "universal_pink_veto", "universal_pink_fliplock",
                   "universal_pink_holdside", "universal_pink_curveside",
-                  "universal_pink_leftbudget", "universal_pink_turnbudget", "universal_pink_steady", "universal_pink_blip")
+                  "universal_pink_leftbudget", "universal_pink_turnbudget", "universal_pink_steady", "universal_pink_blip",
+                  "universal_pink_anchor", "universal_pink_anchor_smooth", "universal_pink_prejump")
 
 
 def test_config_folder_holds_only_the_active_configs():

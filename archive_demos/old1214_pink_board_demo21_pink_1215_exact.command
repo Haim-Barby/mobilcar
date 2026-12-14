@@ -6,7 +6,7 @@
 # START THE CAR ON THE BOARD (the first frames measure the pink and make it white).
 # Uses the car's UDP video (low delay); if no UDP video arrives in 5 s it falls back to RTSP by itself.
 # Connect Mac WiFi to the car first. Press q or Ctrl+C to stop immediately.
-cd "$(dirname "$0")/../.." || exit 1   # the project folder
+cd "$(dirname "$0")/.." || exit 1   # the project folder
 PROJECT="$(pwd)"
 cd frozen/pink_1215 || exit 1
 "$PROJECT/.venv/bin/python" run_demo17.py --rtsp --drive --record --config config/universal_pink.json --out "$PROJECT/outputs"

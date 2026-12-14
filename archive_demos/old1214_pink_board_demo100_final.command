@@ -10,7 +10,7 @@
 # Drives with config/universal_pink_anchor.json (Demo 9) + display-only Map 19 (--board-cm 70 100).
 # Saves lap_map.png, lap_map.json, and demo100_telemetry.csv in the run folder.
 # START THE CAR ON THE BOARD. Connect Mac WiFi to the car first. Press q or Ctrl+C to stop immediately.
-cd "$(dirname "$0")/../.." || exit 1   # the project folder
+cd "$(dirname "$0")/.." || exit 1   # the project folder
 .venv/bin/python tools/pink100/drive.py --drive --no-map --config config/universal_pink_anchor.json
 LAST=$(ls -td outputs/run_* 2>/dev/null | head -n 1)
 if [ -n "$LAST" ] && [ "$(uname -s)" = "Darwin" ]; then open "$LAST"; fi

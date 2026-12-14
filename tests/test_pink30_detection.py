@@ -157,3 +157,87 @@ def test_demo30_pipeline_end_to_end_and_overlay(tmp_path, monkeypatch):
     rows = list(csv.DictReader(csv_file.open()))
     assert len(rows) == 16
     assert "board_frac" in rows[0] and "enh_ms" in rows[0]
+
+
+def test_demo30_speed_cap_start_and_cruise_without_touching_stops(monkeypatch):
+    monkeypatch.setattr(asg_engine.AsgPipeline, "hold_flip", asg_engine.AsgPipeline.hold_flip)
+    monkeypatch.setattr(asg_engine.AsgPipeline, "step", asg_engine.AsgPipeline.step)
+    monkeypatch.setattr(demo17, "_installed", None)
+    mg = demo17.load_demo17(str(PROFILE))
+    assert mg is not None
+    demo17.install(mg)
+
+    # 1) Uncapped Demo 30 reaches straight speed > 22 on a clean straight board
+    cfg_raw = load_config(PROFILE)
+    d30_raw = Demo30Pipeline(asg_engine.make_pipeline(cfg_raw), threaded_map=False, enable_map=False)
+    frame = _make_pink_board_frame()
+    raw_speeds = [d30_raw.step(frame, 1.0 + 0.04 * k, render=False).command.speed for k in range(10)]
+    assert max(raw_speeds) > 22.0
+
+    # 2) Speed-capped Demo 31 enforces start_max_speed=20.5 for start_cap_s=25s, then max_speed=22.0
+    cfg_cap = load_config(PROFILE)
+    d31 = Demo30Pipeline(
+        asg_engine.make_pipeline(cfg_cap),
+        threaded_map=False,
+        enable_map=False,
+        max_speed=22.0,
+        start_max_speed=20.5,
+        start_cap_s=25.0,
+    )
+    # Inside start window (t = 1.0 .. 1.36) -> capped at 20.5 and history stays in sync
+    for k in range(10):
+        t = 1.0 + 0.04 * k
+        r = d31.step(frame, t, render=(k == 9))
+        assert r.command.speed <= 20.5
+        assert r.command.speed >= 20.0
+        h = getattr(d31._base_pipe.inner.selector, "history", None)
+        if h is not None and h._q and h._q[-1][0] == t:
+            assert h._q[-1][2] <= 20.5
+    assert r.overlay.shape == frame.shape
+
+    # After start window (t = 30.0) -> capped at 22.0 (higher than 20.5, still <= 22.0)
+    r_cruise = d31.step(frame, 30.0, render=False)
+    assert 20.5 < r_cruise.command.speed <= 22.0
+
+    # Off-board LOST stop (speed == 0) is NEVER raised by the cap
+    grey = np.full((360, 640, 3), (130, 134, 135), dtype=np.uint8)
+    for k in range(60):
+        r_lost = d31.step(grey, 31.0 + 0.1 * k, render=False)
+        if r_lost.command.state == "LOST":
+            assert r_lost.command.speed == 0.0
+            break
+    else:
+        raise AssertionError("Expected LOST state on prolonged off-board grey floor")
+
+
+def test_the_golden_demo_launcher_matches_demo31(monkeypatch):
+    import os
+    launcher = ROOT / "demo_run/pink_board/The_Golden_Demo.command"
+    assert launcher.exists() and os.access(launcher, os.X_OK)
+    txt = launcher.read_text()
+    assert "--drive" in txt and "--no-map" in txt
+    assert "--start-max-speed 20.5 --start-cap-s 25 --max-speed 22.0" in txt
+    assert 'config/universal_pink_anchor.json' in txt and 'THE GOLDEN DEMO' in txt
+
+    monkeypatch.setattr(asg_engine.AsgPipeline, "hold_flip", asg_engine.AsgPipeline.hold_flip)
+    monkeypatch.setattr(asg_engine.AsgPipeline, "step", asg_engine.AsgPipeline.step)
+    monkeypatch.setattr(demo17, "_installed", None)
+    demo17.install(demo17.load_demo17(str(PROFILE)))
+    gold = Demo30Pipeline(
+        asg_engine.make_pipeline(load_config(PROFILE)),
+        threaded_map=False,
+        enable_map=False,
+        start_max_speed=20.5,
+        start_cap_s=25.0,
+        max_speed=22.0,
+        label="THE GOLDEN DEMO",
+    )
+    frame = _make_pink_board_frame()
+    for t in (1.0, 2.0, 15.0, 25.0):
+        r = gold.step(frame, t, render=(t == 15.0))
+        assert 20.0 <= r.command.speed <= 20.5
+    assert r.overlay.shape == frame.shape
+    r_cruise = gold.step(frame, 35.0, render=False)
+    assert 20.5 < r_cruise.command.speed <= 22.0
+
+

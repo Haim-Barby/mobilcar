@@ -7,7 +7,7 @@
 #  (EDGE STOP is built but OFF: when the floor fills the picture the car's front is already off the board)
 # The top banner shows the gyro angle and every stop. Saves demo200_guards.csv, demo50_detection.csv, lap map.
 # START THE CAR ON THE BOARD. Connect Mac WiFi to the car first. Press q or Ctrl+C to stop immediately.
-cd "$(dirname "$0")/../.." || exit 1   # the project folder
+cd "$(dirname "$0")/.." || exit 1   # the project folder
 .venv/bin/python tools/pink200/drive.py --drive --config config/universal_pink_prejump.json --board-cm 70 100
 LAST=$(ls -td outputs/run_* 2>/dev/null | head -n 1)
 if [ -n "$LAST" ] && [ "$(uname -s)" = "Darwin" ]; then open "$LAST"; fi
