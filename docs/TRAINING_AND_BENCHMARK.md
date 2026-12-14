@@ -116,7 +116,7 @@ Computed from each run's files. "Laps (map)" is what the lap map counted; it is 
 | 2026-12-13 21:59 | curve side (demo 2) | 94.2 | 2 | 7.0 | 11.3 ms | – |
 | 2026-12-14 12:34 | steady (demo 7) | 53.0 | 1 | 6.8 | 15.1 ms | – |
 | 2026-12-14 13:25 | anchor (demo 9) | 62.5 | 0 | **4.8** | 16.1 ms | 3 |
-| 2026-12-14 15:41 | **TODO** | 125.1 | 3 | 9.6 | 14.8 ms | 6 |
+| 2026-12-14 15:41 | blip (demo 8) | 125.1 | 3 | 9.6 | 14.8 ms | 6 |
 | 2026-12-14 20:03 | demo 100 | 139.6 | 3 | 8.6 | 17.7 ms | 5 |
 
 The Golden Demo run: lane tracked (M5) in 68.0 % of frames; frame rate (M9) 24.9 fps; 0 frozen frames.

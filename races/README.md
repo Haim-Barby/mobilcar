@@ -9,7 +9,7 @@ Every race was driven by the computer alone, with the real car, on the pink boar
 |---|---|---|---|---|---|
 | **[2026-12-14 21:16](20261214_211621/)** | pink | **The Golden Demo** | 78.8 s | **Best run: 4 laps in 60 s, 0 stops** | [Drive](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link) 01 |
 | [2026-12-13 21:59](20261213_215941/) | pink | curve side (demo 2) | 94 s | About 5 clean laps; the curve-side rule saved one turn | [Drive](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link) 02 |
-| [2026-12-14 15:41](20261214_154153/) | pink | _demo?_ | 125 s | Longest run | [Drive](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link) 03 |
+| [2026-12-14 15:41](20261214_154153/) | pink | blip (demo 8) | 125 s | Longest run | [Drive](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link) 03 |
 | [2026-12-13 13:23](20261213_132357/) | pink | demo 1 + lap map | 55 s | 3 laps, 0 exits | [Drive](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link) 04 |
 | [2026-12-13 14:29](20261213_142956/) | pink | demo 1 + lap map | 59 s | Good run | [Drive](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link) 05 |
 | [2026-12-13 12:15](20261213_121538/) | pink | base version (demo 1) | 77 s | The first really good run; became the base version | [Drive](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link) 06 |
