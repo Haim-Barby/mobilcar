@@ -43,7 +43,7 @@ Root files: [requirements.txt](requirements.txt), [pytest.ini](pytest.ini). AI t
 | 3 | Review of simulations | [docs/SIMULATIONS.md](docs/SIMULATIONS.md) | ok |
 | 4 | Optimal simulation | [docs/SIMULATOR.md](docs/SIMULATOR.md) section 0 and [simulator/](simulator/) | ok |
 | 5 | Control loop in the simulation | [docs/SIMULATOR.md](docs/SIMULATOR.md) section 8, video [docs/media/sim_warren_lap.mp4](docs/media/sim_warren_lap.mp4), [docs/ALGORITHM.md](docs/ALGORITHM.md) | ok |
-| 6 | Overlay on a real car video | Quick start step 1 ([run.py](run.py)); overlay videos of the races are on Drive, linked from [races/](races/) | partly: no overlay video or screenshot is in the repo itself; the Drive folder is public |
+| 6 | Overlay on a real car video | Quick start step 1 ([run.py](run.py)); [The Golden Demo overlay video](https://drive.google.com/file/d/1HQEM1f812eqaNh-PmJ1VdEeC6zhq5IgA/view); overlay videos of the races are on Drive, linked from [races/](races/) | ok: overlay videos of the real car are on the public Drive folder |
 | 7 | Training mechanism and benchmark | [docs/TRAINING_AND_BENCHMARK.md](docs/TRAINING_AND_BENCHMARK.md) | ok, but laps and exits per run are "not measured (video only)" except The Golden Demo (4 laps in 60 s, 0 exits) |
 | 8 | Testing strategy | [docs/TESTING.md](docs/TESTING.md) and [tests/](tests/) | ok |
 | 9 | Recorded races: original video, overlay video, CSV | [races/](races/) (CSV in git) and the [Drive folder](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link) linked there | ok: CSV in git, videos on the public Drive folder |
@@ -82,7 +82,7 @@ Before a run with the real car, connect the laptop to the car's Wi-Fi.
 Each run is saved in `outputs/run_<date>_<time>/`:
 - `original.mp4`: the camera video
 - `overlay.mp4`: the same video with the overlay
-- `commands.csv`: one row per video frame: `time,frame,wheel,speed`
+- `commands.csv`: one row per video frame: `time,frame,wheel,speed,processed`
 
 ## Demos
 | Folder | What it is |
