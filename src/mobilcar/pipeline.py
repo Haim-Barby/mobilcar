@@ -352,7 +352,8 @@ def _raise_interrupt(signum, frame):
 
 def run_live(url: str, cfg: Config, out_base: str = "outputs", drive: bool = False,
              show: bool = True, seconds: float | None = None, record: bool = False,
-             opener=None, link=None, run_dir: Path | None = None, map_drive: int | None = None) -> Path:
+             opener=None, link=None, run_dir: Path | None = None, map_drive: int | None = None,
+             board_cm=None) -> Path:
     """Run on the car's RTSP stream. UDP commands are sent ONLY if drive=True.
     commands.csv is always written; original.mp4 / overlay.mp4 only if record.
     When recording, overlay.mp4 gets a frame for EVERY camera frame (a frame
@@ -380,6 +381,7 @@ def run_live(url: str, cfg: Config, out_base: str = "outputs", drive: bool = Fal
             from .room_map import RoomMapDrive
 
             mapped = RoomMapDrive.for_live(pipe, accelerate=False)
+            mapped.learner.board_cm = board_cm
         else:
             mapped = MappedDrive.for_live(pipe, accelerate=map_drive == 21)
     run_dir = run_dir or make_run_dir(out_base)

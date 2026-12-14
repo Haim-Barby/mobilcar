@@ -246,18 +246,26 @@ class LapMap:
         self.closure_hits = 0
         self.last_closure = None
 
+    def _motion_history(self):
+        """Progress, poses and indices of the lane observations in that history."""
+        return (np.array([o.distance for o in self.observations]),
+                np.array([o.pose for o in self.observations]), slice(None))
+
+    def _trajectory(self, samples, distances, poses):
+        return np.column_stack([np.interp(samples, distances, poses[:, j]) for j in (0, 1)])
+
     def _finish(self, t: float, match: np.ndarray) -> None:
         if len(self.observations) < 20:
             self.finish_status = "too few lane observations"
             return
         observations = self.observations
-        distances = np.array([o.distance for o in observations])
         error = match - self.pose
         error[2] = wrap(error[2])
         if abs(error[2]) > 0.6:
             self.finish_status = "heading disagrees at start"
             return
-        poses = np.array([o.pose for o in observations] + [self.pose])
+        distances, history, obs_indices = self._motion_history()
+        poses = np.vstack((history, self.pose))
         fractions = np.r_[distances, self.distance] / self.distance
         corrections = fractions * error[2]
         # Correct how each displacement was oriented, then spread any remaining position error.
@@ -268,7 +276,8 @@ class LapMap:
         xy += fractions[:, None] * (match[:2] - xy[-1])
         poses = np.column_stack([xy[:-1], (poses[:, 2] + corrections)[:-1]])
         samples = np.arange(0, self.distance, self.STEP)
-        trajectory = np.column_stack([np.interp(samples, distances, poses[:, j]) for j in (0, 1)])
+        trajectory = self._trajectory(samples, distances, poses)
+        poses = poses[obs_indices]
         buckets = [[] for _ in samples]
         for obs, pose in zip(observations, poses):
             # The centreline points are in front of the camera. Associate them only with

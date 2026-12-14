@@ -11,6 +11,7 @@ Examples:
 """
 
 import argparse
+import math
 import sys
 from pathlib import Path
 
@@ -45,9 +46,13 @@ def main() -> None:
     ap.add_argument("--map-drive", type=int, choices=(18, 19, 20, 21),
                     help="ASG4 live map mode: 18 displays position; 19 = 18 measured from the room "
                          "(pink board), in its own thread; 20 and 21 assist driving")
+    ap.add_argument("--board-cm", type=float, nargs=2, metavar=("WIDTH", "LENGTH"),
+                    help="optional approximate board size for map 19, in centimetres")
     args = ap.parse_args()
 
     cfg = load_config(args.config)
+    if args.board_cm and (args.map_drive != 19 or not all(math.isfinite(x) and x > 0 for x in args.board_cm)):
+        ap.error("--board-cm requires --map-drive 19 and two positive dimensions")
     if args.drive and args.rtsp is None:
         ap.error("--drive works only with --rtsp")
     if args.map_drive and (args.rtsp is None or not cfg.asg.enabled):
@@ -94,7 +99,7 @@ def main() -> None:
     else:
         url = args.rtsp or cfg.video.rtsp_url
         pipeline.run_live(url, cfg, args.out, drive=args.drive, show=not args.no_window,
-                          seconds=args.seconds, record=args.record, map_drive=args.map_drive)
+                          seconds=args.seconds, record=args.record, map_drive=args.map_drive, board_cm=args.board_cm)
 
 
 if __name__ == "__main__":

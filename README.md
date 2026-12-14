@@ -65,6 +65,8 @@ Each run is saved in `outputs/run_<date>_<time>/`:
 | 10 | Class demo | [The Golden Demo video](https://github.com/user-attachments/assets/73dc85ff-8267-41ee-8f2c-f4f752d77e37) |
 | 11 | Results and conclusions | [docs/RESULTS.md](docs/RESULTS.md) |
 
+**Extra:** the car also builds a map of the track in real time while it drives (simulator video and real-car map): [extras/live_track_mapping/](extras/live_track_mapping/).
+
 The full development log (every version, old demos and benchmarks) is in [docs/HISTORY.md](docs/HISTORY.md).
 
 ## Project layout
@@ -78,6 +80,7 @@ tools/            drivers, simulator bench, replay and analysis tools
 tests/            pytest unit tests
 races/            selected recorded runs (CSV in git, videos on Drive)
 docs/             SRS, reviews, algorithm, tests, results, history
+extras/           extra work: live track mapping
 ```
 
 ## Tests

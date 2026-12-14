@@ -16,6 +16,8 @@ outputs/
 *.mkv
 # exception: the ToDo 5 simulator lap video (docs/SIMULATOR.md section 8)
 !docs/media/sim_warren_lap.mp4
+# exception: the extra, live track mapping in the simulator
+!extras/live_track_mapping/live_mapping_simulator.mp4
 
 # Donkey Car Simulator binary (download it yourself, see docs/SIMULATOR.md)
 /sim
