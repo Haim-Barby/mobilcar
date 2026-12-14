@@ -313,7 +313,7 @@ class ControllerConfig:
     ff_px_per_m_fwd: float = 1590.0
     ff_bottom_ahead_m: float = 0.044
     ff_wheelbase_m: float = 0.044
-    ff_lock_left_deg: float = 16.3        # measured on the floor (taped circles, calibration/mine)
+    ff_lock_left_deg: float = 16.3        # old car, measured on the floor (taped circles) before the 2026-12-09 swap (calibration/mine, since deleted)
     ff_lock_right_deg: float = 20.1
     ff_mps_at_50: float = 0.075           # measured lap pace at Speed 50 % (run 22:03)
     ff_dead_pct: float = 40.0             # no motion at or below this Speed %
@@ -497,7 +497,7 @@ class StreamConfig:
     # v3.0 low-delay video (ASG4_OOP app/real/capture.py): "udp" = the car's own UDP video stream
     # (asked for on port 23459, H.264 fragments to udp_video_port, decoded by PyAV in a worker
     # process, newest frame only, frames > 150 ms late by the car clock dropped). Glass -> frame in
-    # the loop ~0.17 s, vs ~0.51 s through RTSP + OpenCV (calibration/mine). "rtsp" = as before.
+    # the loop ~0.17 s, vs ~0.51 s through RTSP + OpenCV, old car before the 2026-12-09 swap (calibration/mine, since deleted). "rtsp" = as before.
     source: str = "rtsp"
     udp_video_port: int = 1234
     udp_cmd_port: int = 23459
@@ -533,9 +533,9 @@ class OverlayConfig:
 @dataclass
 class LapConfig:
     """v1.0 lap controller (src/mobilcar/lap_controller.py). Off unless enabled.
-    Geometry and car numbers are measured (ASG4_OOP camera of this car, calibration/mine)."""
+    Geometry and car numbers are measured (ASG4_OOP camera of the old car, measured before the 2026-12-09 swap; calibration/mine, since deleted)."""
     enabled: bool = False
-    latency_s: float = 0.53          # command -> acts, as the camera sees it (calibration/mine/delay.json)
+    latency_s: float = 0.53          # command -> acts, as the camera sees it (old car, measured before the 2026-12-09 swap; calibration/mine/delay.json, since deleted)
     px_per_m_side: float = 1100.0    # bird px per metre sideways
     px_per_m_fwd: float = 1590.0     # bird px per metre forward (the bird view is stretched 1.45x)
     bottom_ahead_m: float = 0.044    # bird bottom row, metres ahead of the rear axle

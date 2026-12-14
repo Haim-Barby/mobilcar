@@ -2,7 +2,7 @@
 
 ASG4_OOP measured it on the same car model (docs/assets/real_car_findings.md §3, S13b):
 glass -> decoded frame in the loop 168 / 196 ms p50 / p95. Our RTSP + OpenCV path measured
-~510 ms (calibration/mine, screen flips), so the controller saw the road ~0.35 s later than it
+~510 ms (old car, measured with screen flips before the 2026-12-09 swap; calibration/mine, since deleted), so the controller saw the road ~0.35 s later than it
 had to. The capture worker is ASG4's (vendor/asg4/app/real/capture.py, unchanged): it asks the
 car for video on UDP 23459, reassembles the H.264 fragments sent to udp_video_port, decodes them
 with PyAV in a separate process (thread_count 1: no frames held back), publishes only the newest
