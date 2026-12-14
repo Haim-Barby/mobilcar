@@ -65,7 +65,10 @@ Each run is saved in `outputs/run_<date>_<time>/`:
 | 10 | Class demo | [The Golden Demo video](https://github.com/user-attachments/assets/73dc85ff-8267-41ee-8f2c-f4f752d77e37) |
 | 11 | Results and conclusions | [docs/RESULTS.md](docs/RESULTS.md) |
 
-**Extra:** the car also builds a map of the track in real time while it drives (simulator video and real-car map): [extras/live_track_mapping/](extras/live_track_mapping/).
+## Extra: building the track map in real time
+While it drives, the car also builds a map of the track from its own camera, with no map given in advance. After one lap the map closes and is saved, and the car keeps driving on it. Click the animation for the full video (86 s); details and the map from the real car are in [extras/live_track_mapping/](extras/live_track_mapping/).
+
+[![Live track mapping in the simulator](extras/live_track_mapping/live_mapping.gif)](extras/live_track_mapping/live_mapping_simulator.mp4)
 
 The full development log (every version, old demos and benchmarks) is in [docs/HISTORY.md](docs/HISTORY.md).
 

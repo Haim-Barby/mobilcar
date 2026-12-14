@@ -3,6 +3,8 @@
 This is an extra on top of the assignment. While the car drives, it also builds a map of the track from its own camera, with no map given in advance. After one lap the map closes on itself and is saved. The map does not steer the car in the final version (The Golden Demo). It is a display and a basis for future work.
 
 ## Video: the simulator
+[![Live track mapping in the simulator](live_mapping.gif)](live_mapping_simulator.mp4)
+
 [live_mapping_simulator.mp4](live_mapping_simulator.mp4) (86 s). The car drives our board simulator ([simulator/](../../simulator/)) on the home board track.
 
 | Time | What you see |
