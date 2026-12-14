@@ -29,7 +29,7 @@ This directory contains the executable implementation of **Ex4: The Amazing Race
 - `telemetry/` — Frame-synchronized race recorder writing `original.mp4`, `overlay.mp4`, and `telemetry.csv` (`<time, frame, wheel, speed>`) at the original video frame rate into `races/<race_id>/` (To Do #9).
 - `training/` — Parameter calibration, training, and automated benchmark runner for simulation and real videos (To Do #7).
 - `web/` — KISS smartphone web application for manual driving/play from the phone, 1-minute autonomous race start/stop/kill-switch, live FPV overlay streaming, and race recording/downloading (Requirement #2, To Do #9).
-- `tests/` — Automated unit and integration tests corresponding to [../docs/08-STP-STD.md](../docs/08-STP-STD.md) (To Do #8).
+- `tests/` — Automated unit and integration tests corresponding to [../../docs/TESTING.md](../../docs/TESTING.md) (To Do #8).
 
 ## Reused Code and Attribution
 
