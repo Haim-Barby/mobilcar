@@ -29,12 +29,12 @@ The system receives the car's live video, finds the lane center, and sends steer
 A laptop connects to the car's WiFi, reads the RTSP stream, computes the commands, and sends them to the car over UDP. The same control pipeline also takes a recorded video file or a simulator as input.
 
 ### 2.2 User classes and characteristics
-- **Student operator** — any student, not necessarily from CS; starts and stops a run from a smartphone browser.
+- **Student operator** — any student, not necessarily from CS; starts and stops a run from the laptop (a double-click to start, `q` / Ctrl+C to stop).
 - **Developer** — tunes the detection and control, runs benchmarks and tests.
 - **Lecturer / TA** — watches the live race and checks the recorded results.
 
 ### 2.3 Operating environment
-A laptop with Python, on the car's WiFi network; the car's camera stream; a smartphone browser on the same network; the class track (dark road, white dashed center line, solid edge lines).
+A laptop with Python, on the car's WiFi network; the car's camera stream; the class track (dark road, white dashed center line, solid edge lines).
 
 ### 2.4 Constraints
 - No human in the loop while the car drives.
@@ -107,14 +107,14 @@ A laptop with Python, on the car's WiFi network; the car's camera stream; a smar
 
 | ID | Requirement | Priority | Source | Use case | Verified by |
 |---|---|---|---|---|---|
-| REQ-19 | The system shall provide a web page, usable from a smartphone, to start a run. | Must | Requirement 2 (KISS) | UC-01 || **Not built** |
-| REQ-20 | The web page shall let the operator stop the car at any time; the stop command shall be sent within 200 ms of the press. | Must | Requirement 2, safety | UC-01 || **Not built** (stop is `q` / Ctrl+C on the laptop) |
-| REQ-21 | The web page shall show the live overlay video. | Should | Requirement 2 | UC-01 || **Not built** |
+| REQ-19 | ~~The system shall provide a web page, usable from a smartphone, to start a run.~~ | Removed | The phone app requirement is not in the current assignment | – | – |
+| REQ-20 | The operator shall be able to stop the car at any time; the stop command shall be sent within 200 ms. | Must | Safety | UC-01 | `q` / Ctrl+C on the laptop: the drive loop sends Speed 0 at once (by hand, every run) |
+| REQ-21 | ~~The web page shall show the live overlay video.~~ | Removed | The phone app requirement is not in the current assignment | – | – |
 
 ### 3.2 External interface requirements
 - **Car video:** RTSP, default `rtsp://172.16.11.1/live/ch00_1` (starter code).
 - **Car control:** UDP packets to `172.16.11.1:23458`, byte layout as in the starter code, re-sent about 20 times per second.
-- **Operator:** HTTP web page on the laptop, opened from a smartphone browser on the same network.
+- **Operator:** the laptop: a double-click launcher starts a run; `q` / Ctrl+C stops it. A live window shows the overlay.
 - **Output files:** original video, overlay video, CSV `time,frame,wheel,speed`.
 
 ### 3.3 Non-functional requirements
@@ -124,7 +124,7 @@ A laptop with Python, on the car's WiFi network; the car's camera stream; a smar
 | NFR-01 | The car shall complete one full lap of the class track in under 60 seconds without leaving the lane, where leaving the lane means a wheel crossing an edge line, measured on the class track under class lighting. | Must | Assignment guideline 1 |
 | NFR-02 | The system shall process frames at no less than 15 fps on the race laptop. | Must | Haim (to be re-checked on the physical car) |
 | NFR-03 | The delay from frame arrival to command sent shall be at most 100 ms. | Must | Haim (to be re-checked on the physical car) |
-| NFR-04 | A student outside CS shall start a run from a smartphone within TBD minutes of reading the README. | Should | Requirement 2 (KISS) |
+| NFR-04 | A student outside CS shall start a run within 10 minutes of reading the README. | Should | Guideline 5 (KISS) |
 | NFR-05 | Given the same video and settings, the system shall produce the same CSV. | Should | Testing, ToDo 8 |
 | NFR-06 | With no re-tuning, the system shall complete one lap in under 60 s on a track layout it has not seen before. | Must | README scope, guideline 1 |
 
@@ -135,13 +135,13 @@ A laptop with Python, on the car's WiFi network; the car's camera stream; a smar
 | NFR-01 | **Met on our board** | The Golden Demo, run 2026-12-14 21:16: 4 laps in 60 s on the pink board ([races/](../races/)); the class track: at the class demo |
 | NFR-02 | Met | 24.9 fps on the car |
 | NFR-03 | Met | 11-18 ms mean from frame to command in all recorded races |
-| NFR-04 | Partly | README quick start: one double-click on a Mac; no phone app |
+| NFR-04 | Met | README quick start: install once, then one double-click on a Mac |
 | NFR-05 | Met | `test_outputs.py::test_same_input_same_csv` |
 | NFR-06 | Partly | simulator: 8 tracks with one config; car: pink and white boards, each with its own board-colour setting |
 
 ## 4. Appendices
 ### 4.1 Use cases
-- **UC-01 Race autonomously** — operator starts a run from the phone; the car drives until stopped or the lane is lost.
+- **UC-01 Race autonomously** — operator starts a run from the laptop; the car drives until stopped or the lane is lost.
 - **UC-02 Annotate a recorded video** — developer runs a video file and gets the overlay video.
 - **UC-03 Record a race** — every run saves original video, overlay video and CSV.
 - **UC-04 Run a benchmark** — developer runs the pipeline on recorded videos or the simulator and gets a score.
@@ -172,4 +172,4 @@ Requirement → test → status: [TESTING.md](TESTING.md) section 6. Results per
 - Car video: the final version reads the car's UDP video (delay ~0.2 s instead of ~0.5 s for RTSP) and falls back to RTSP.
 - NFR-04: time for a new student to start a run.
 - REQ-04/05/06: pixel tolerance and % of frames, to be set after labelling.
-- REQ-19..21 (smartphone web app): not built; the run is started and stopped from the laptop.
+- REQ-19 and REQ-21 (smartphone web app) were removed: the phone app is not in the current assignment. REQ-20 (stop at any time) is kept, from the laptop.

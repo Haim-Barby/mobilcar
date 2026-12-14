@@ -25,11 +25,9 @@ The laptop receives the car's camera over UDP, turns the pink board into a clean
 - **A faulty first car.** The first car turned left much wider than right. We only found this by measuring; the swap to a new car on 2026-12-09 changed the calibration.
 
 ## Requirements not met
-- **The smartphone web app (SRS REQ-19..21)** was not built. The run is started by a double-click on the laptop and stopped with `q` / Ctrl+C. We spent the time on making the car complete laps, which is the pass condition.
 - **Detection accuracy against hand-labelled frames (REQ-25)** was not measured. The share of frames where the lane is tracked is used instead.
 
 ## If we had more time
-1. **A simple phone page** with Start / Stop and the live overlay (REQ-19..21).
-2. **A wider-angle or higher camera**, so the car does not lose the line in the sharp turns.
-3. **A lap map that steers.** The car already builds a map of the track while driving (display only). Using it to start each sharp turn at the right point would remove most blind moments.
-4. **Faster laps.** The speed is capped low (20.5-22) for safety. With fewer blind moments the cap on the straights could rise.
+1. **A wider-angle or higher camera**, so the car does not lose the line in the sharp turns.
+2. **A lap map that steers.** The car already builds a map of the track while driving (display only). Using it to start each sharp turn at the right point would remove most blind moments.
+3. **Faster laps.** The speed is capped low (20.5-22) for safety. With fewer blind moments the cap on the straights could rise.

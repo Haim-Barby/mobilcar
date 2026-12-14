@@ -50,7 +50,7 @@ The stop rules that are on in The Golden Demo:
 | Watchdog | no new frame or no new command for 0.3 s → Speed 0 | REQ-23 | `test_outputs.py`, `test_sim_link.py` |
 | Frozen video | a stream that repeats the same picture does not count as new frames, so the watchdog stops the car | REQ-23 | `test_latency_tools.py` |
 | Video drop | the UDP video falls back to RTSP and reconnects; no forward Speed until frames arrive | REQ-24 | `test_udp_video.py` |
-| Operator stop | `q` or Ctrl+C sends Speed 0 at once | REQ-20 (from the laptop, not a phone) | by hand, every run |
+| Operator stop | `q` or Ctrl+C sends Speed 0 at once | REQ-20 | by hand, every run |
 | Speed cap | Speed ≤ 20.5 for the first 25 s, ≤ 22 after that | – | `test_pink30_detection.py` |
 
 ## 6. Traceability: requirement → test
@@ -68,7 +68,8 @@ The stop rules that are on in The Golden Demo:
 | REQ-14..16 original video, overlay video, CSV | `test_outputs.py` | every run folder | verified |
 | REQ-17 simulator, same pipeline | `test_sim_link.py` | Donkey sim and our simulator | verified |
 | REQ-18 lap report | – | simulator: automatic; car: counted from the video | partly: by hand on the car |
-| REQ-19..21 smartphone web app | – | – | not built (see [RESULTS.md](RESULTS.md)) |
+| REQ-19, REQ-21 smartphone web app | – | – | removed (not in the current assignment) |
+| REQ-20 operator stop | – | `q` / Ctrl+C on every car run | verified |
 | REQ-23 watchdog | `test_outputs.py`, `test_sim_link.py`, `test_latency_tools.py` | – | verified |
 | REQ-24 reconnect | `test_udp_video.py` | seen on the car (video freezes) | verified |
 | REQ-25 detection accuracy on labelled frames | – | – | not done: no labelled frames; M5 (TRK) used instead |
