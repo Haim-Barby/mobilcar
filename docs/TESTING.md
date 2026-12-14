@@ -16,7 +16,8 @@ We test at four levels, from fast and cheap to slow and real. A change moves to 
 - **Synthetic frames.** Most tests draw their own road picture (dark road, white dashed centre line, solid edges) with a known lane centre, so the right answer is known exactly ([tests/synthetic.py](../tests/synthetic.py)).
 - **Real cases.** Some tests rebuild the exact situation of a real run where a bug was found, so the bug cannot come back (for example, the single false detector jump that blocked the curve-side rule in run 19:44).
 - **Fakes instead of hardware.** The car is replaced by a local UDP socket and the simulator by a fake TCP server, so the tests run on any laptop without a car.
-- **Result (2026-12-14):** 528 tests in 48 files: 520 pass, 2 skipped, 6 fail. The 6 failures are all in `test_v42_clamp_ramp.py`. They pass when that file runs alone; they fail only in the full run, because an earlier test leaves a global setting behind. This is a test-isolation bug, not a driving bug. **TODO:** fix it.
+- **Result (2026-12-14):** 528 tests in 48 files: **526 pass, 2 skipped, 0 fail**, in about 2 minutes.
+- **Isolation.** Some demos add their rules to the shared detection classes for the whole program. A fixture in [tests/conftest.py](../tests/conftest.py) puts the classes back after every test, so one test can never change the result of another. (Before this fix, 6 tests in `test_v42_clamp_ramp.py` failed in the full run and passed alone.)
 
 ## 3. Levels 2 and 3
 - **Replay** is open loop: the video does not react to the new commands. It shows what the new code would decide on the frames where the car failed, not where the car would have gone. Example: the curve-side rule (run 21:32) was replayed on 30 runs; all 6 spins changed side, and no frame of a good run changed.
