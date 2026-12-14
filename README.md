@@ -2,6 +2,10 @@
 
 A laptop watches the live video of a mini RC car, finds the lane, and steers the car around the track with no human in the loop.
 
+**The Golden Demo** (side camera, with the car's own camera in the top-right corner):
+
+https://github.com/user-attachments/assets/73dc85ff-8267-41ee-8f2c-f4f752d77e37
+
 | Original camera | Overlay (lane centre + Wheel / Speed) |
 |---|---|
 | _video link_ | _video link_ |
@@ -58,7 +62,7 @@ Each run is saved in `outputs/run_<date>_<time>/`:
 | 7 | Training and benchmark | [docs/TRAINING_AND_BENCHMARK.md](docs/TRAINING_AND_BENCHMARK.md) |
 | 8 | Testing strategy | [docs/TESTING.md](docs/TESTING.md) |
 | 9 | Recorded races | [races/](races/) |
-| 10 | Class demo | _video link_ |
+| 10 | Class demo | [The Golden Demo video](https://github.com/user-attachments/assets/73dc85ff-8267-41ee-8f2c-f4f752d77e37) |
 | 11 | Results and conclusions | [docs/RESULTS.md](docs/RESULTS.md) |
 
 The full development log (every version, old demos and benchmarks) is in [docs/HISTORY.md](docs/HISTORY.md).
