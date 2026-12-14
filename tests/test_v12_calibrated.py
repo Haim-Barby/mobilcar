@@ -1,4 +1,4 @@
-"""v0.12 (2026-12-08): the real car calibrated with tools/calibrate_car.py (calibration/mine):
+"""v0.12 (2026-12-08): the real car calibrated with tools/calibrate_car.py (old car, measured before the 2026-12-09 swap; calibration/mine, since deleted):
 servo lock-to-lock ~0.04 s, steering dead zone 0x6F-0x84, left lock 16.3 deg (30 cm circle),
 right 20.1 deg (24 cm). The S-switch starts only when the line already heads to the new turn's
 outside (s_switch_need_heading_deg); no snap, pause or forced release after it started."""
