@@ -8,9 +8,47 @@ https://github.com/user-attachments/assets/73dc85ff-8267-41ee-8f2c-f4f752d77e37
 
 | Original camera | Overlay (lane centre + Wheel / Speed) |
 |---|---|
-| [Drive: 01_pink_..._GOLDEN_DEMO / original.mp4](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link) | [Drive: 01_pink_..._GOLDEN_DEMO / overlay.mp4](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link) |
+| [Drive: 01_pink_2026-12-14_21-16_GOLDEN_DEMO_4laps / original.mp4](https://drive.google.com/file/d/1gK12RAy4z6uVwEKoT2kcVbJNaFQTXAHj/view?usp=share_link) | [Drive: 01_pink_2026-12-14_21-16_GOLDEN_DEMO_4laps / overlay.mp4](https://drive.google.com/file/d/1HQEM1f812eqaNh-PmJ1VdEeC6zhq5IgA/view?usp=share_link) |
 
 **Best run (2026-12-14, 21:16, The Golden Demo):** **4 laps in the first 60 s**, 78.8 s of driving, 0 stops. Videos and CSV of the 10 best runs (pink and white boards): [Google Drive](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link).
+
+## Repository map
+Start here: this README (problem, scope, quick start), then the assignment checklist below.
+
+| Folder / file | What it is | Status |
+|---|---|---|
+| [run.py](run.py), [run_demo17.py](run_demo17.py) | Command-line entries: overlay on a video, live car, simulator | active |
+| [src/mobilcar/](src/mobilcar/) | Detection, control, overlay, recording, car link | active |
+| [tools/](tools/) | Demo drivers (The Golden Demo runs [tools/pink30/drive.py](tools/pink30/drive.py)), simulator bench, replay and analysis tools ([README](tools/README.md)) | active |
+| [config/](config/) | Parameters (JSON), one file per version ([README](config/README.md)). [config/archive/](config/archive/) holds the oldest versions | active; archive = history |
+| [demo_run/](demo_run/) | Double-click launchers, one folder per board, plus the simulator launchers ([README](demo_run/README.md)); the final one is [demo_run/pink_board/The_Golden_Demo.command](demo_run/pink_board/The_Golden_Demo.command) | active |
+| [car_calibration/](car_calibration/) | Measure a car: launchers, tools and results ([README](car_calibration/README.md)) | active |
+| [simulator/](simulator/) | Our board simulator (camera, car model, tracks, referee) | active |
+| [tests/](tests/) | pytest unit tests | active |
+| [races/](races/) | Recorded races: CSV in git, videos on Drive ([README](races/README.md)) | active (results) |
+| [docs/](docs/) | SRS, simulation review, simulator, algorithm, training, testing, results | active |
+| [vendor/asg4/](vendor/asg4/) | Vendored detection and control code from ASG4_OOP | active (dependency) |
+| [extras/](extras/) | Extra work: live track mapping, with the GIF shown below | extra |
+| outputs/ | Run output folder, created when a run is saved; not in git | generated |
+| [archive/](archive/) | Older work, kept for the record ([README](archive/README.md)): [archive/demos/](archive/demos/) (49 old launchers), [archive/frozen_pink_1215/](archive/frozen_pink_1215/) (frozen copy of the 12:15 code of 2026-12-13), [archive/run_demo10.py](archive/run_demo10.py) | historical |
+| [docs/HISTORY.md](docs/HISTORY.md) | The old long README: version-by-version development log | historical |
+
+Root files: [requirements.txt](requirements.txt), [pytest.ini](pytest.ini). AI tools: see [AGENTS.md](AGENTS.md).
+
+## Assignment checklist (Ex4 To Do 1-11)
+| # | To Do | Answered by | Evidence |
+|---|---|---|---|
+| 1 | Repository, problem and scope | This README, sections "The problem" and "Scope" | ok |
+| 2 | SRS | [docs/SRS.md](docs/SRS.md) | ok |
+| 3 | Review of simulations | [docs/SIMULATIONS.md](docs/SIMULATIONS.md) | ok |
+| 4 | Optimal simulation | [docs/SIMULATOR.md](docs/SIMULATOR.md) section 0 and [simulator/](simulator/) | ok |
+| 5 | Control loop in the simulation | [docs/SIMULATOR.md](docs/SIMULATOR.md) section 8, video [docs/media/sim_warren_lap.mp4](docs/media/sim_warren_lap.mp4), [docs/ALGORITHM.md](docs/ALGORITHM.md) | ok |
+| 6 | Overlay on a real car video | Quick start step 1 ([run.py](run.py)); overlay videos of the races are on Drive, linked from [races/](races/) | partly: no overlay video or screenshot is in the repo itself; the Drive folder is public |
+| 7 | Training mechanism and benchmark | [docs/TRAINING_AND_BENCHMARK.md](docs/TRAINING_AND_BENCHMARK.md) | ok, but laps and exits per run are "not measured (video only)" except The Golden Demo |
+| 8 | Testing strategy | [docs/TESTING.md](docs/TESTING.md) and [tests/](tests/) | ok |
+| 9 | Recorded races: original video, overlay video, CSV | [races/](races/) (CSV in git) and the [Drive folder](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link) linked there | ok: CSV in git, videos on the public Drive folder |
+| 10 | Recorded class demo | [The Golden Demo video](https://github.com/user-attachments/assets/73dc85ff-8267-41ee-8f2c-f4f752d77e37) at the top of this README | partly: the video is a practice run (The Golden Demo), not a recording of the class demo |
+| 11 | Conclusions | [docs/RESULTS.md](docs/RESULTS.md) | ok |
 
 ## The problem
 An FPV mini RC car streams its camera over WiFi. The system must drive it around the track for as many laps as possible in 1 minute without leaving the lane. To pass, it must complete one full lap in under 1 minute.
