@@ -1,191 +1,133 @@
-# Training Mechanism and Benchmark — mobilcar
+# Training mechanism and benchmark (To Do 7)
 
-Version 0.1 (draft), 2026-12-08, Haim Barby.
+Version 1.0, 2026-12-14, Haim Barby. (Version 0.1 of 2026-12-08, written before the real car drove, is in the git history.)
 
-## 1. Purpose
-This document is assignment ToDo 7: it defines how the car's control is
-"trained" and how we measure whether it is good enough, in the simulator and on
-real videos. The test strategy (ToDo 8) is a separate document.
+**Traces to:** Ex4 To Do 7; [SRS](SRS.md) REQ-02, REQ-04, REQ-17, REQ-18, REQ-25, NFR-01, NFR-02, NFR-03, NFR-05, NFR-06.
+**Goal:** pass = one full lap in under 60 s without leaving the lane; race goal = as many laps as possible in 60 s.
 
-**Traces to:** Ex4 assignment ToDo 7; [SRS](SRS.md) REQ-02, REQ-04, REQ-17,
-REQ-18, REQ-25, NFR-01, NFR-02, NFR-03, NFR-05, NFR-06.
+## 1. What is "trained"
+The car is driven by classic vision and control rules (lane detection, then pursuit steering; see [ALGORITHM.md](ALGORITHM.md)), not by a neural network. There are no weights to learn. **Training means measuring the car and the board, and tuning the numbers in the JSON config files until the benchmark (section 4) improves.** It has three parts:
 
-**Goal (from the assignment):** pass = one full lap in under 60 s without
-leaving the lane; race goal = as many laps as possible in 1 minute.
+| Part | What is learned | How | When |
+|---|---|---|---|
+| A. Car calibration | delay from camera to wheels, straight-ahead value, steering dead zone, turning circle per wheel value | [tools/calibrate_car.py](../tools/calibrate_car.py) (launcher `calibrate_my_car.command`); results in `calibration/<car>/` | once per car |
+| B. Board calibration | the board's colour, so the picture is white-balanced to it | automatic, in the first frames of every run (start the car on the board) | every run |
+| C. Rule tuning | thresholds, speeds and the rules for sharp turns, in `config/*.json` | the training loop (section 3) | after every recorded run with a problem |
 
-## 2. What is "trained"
-The algorithm is classic, not machine learning: lane detection from the
-picture, then Pure Pursuit with a PD correction (see [ALGORITHM.md](ALGORITHM.md)).
-There are no weights to learn. **Training means tuning a small set of numbers
-in `config/default.json`** until the benchmark (§4) gives the best result.
+### 1.1 Car calibration results (the car used in all races, 2026-12-09)
+| Measured | Value |
+|---|---|
+| Camera delay, RTSP video | 0.52 s (p10-p90: 0.50-0.55 s, 29 samples) |
+| Command to seen wheel motion | 0.52 s (servo itself: ~0.003 s, so almost all the delay is the video) |
+| Camera delay, UDP video (used by The Golden Demo) | about 0.2 s |
+| Processing time per frame | 12 ms |
+| Turning circle, full left / full right | 23 cm / 20 cm (outer diameter) |
+| Steering dead zone | no turn between bytes 0x78 and 0x88 |
 
-| Group | Parameters (names as in `config/default.json`) | What they change |
-|---|---|---|
-| Looking ahead | `controller.lookahead_near_frac`, `controller.lookahead_far_frac` | how far ahead the car aims and how early it sees a curve |
-| Steering | `controller.steer_gain`, `controller.max_steer_deg`, `controller.kp_offset`, `controller.kd_offset`, `controller.plan_smoothing` | how hard and how smoothly it turns |
-| Speed | `controller.speed_straight_max`, `controller.speed_curve_min`, `controller.brake_distance_frac`, `controller.accel_per_s`, `controller.decel_per_s` | how fast on straights and in curves |
-| Curve rules | `controller.curve_straight_deg`, `controller.curve_sharp_deg`, `controller.inner_hug_offset` | when a bend counts as a curve |
-| Detection | `detector.white_v_min`, `detector.white_s_max`, `detector.tophat_min`, `detector.min_blob_area`, `detector.smoothing`, `detector.memory_frames` | which pixels count as line paint |
-| Simulator only | `sim.steering_scale`, `sim.throttle_max`, `sim.lane_scale` | the simulator camera and car (SIMULATOR.md §4.5-4.6) |
+**What this changed:** the first controllers assumed a 30° steering lock and no delay. With the measured values the car aims at where it will be when the command acts, and the simulator twin uses the same delay and turning circles. Moving the video from RTSP to UDP cut the delay from ~0.5 s to ~0.2 s.
 
-Rules for tuning:
-1. Change **one parameter at a time**, in a copy of the config (`--config my.json`), and re-run the same benchmark.
-2. Keep a change only if the benchmark result gets better and no other result gets worse.
-3. Tune on the **training set** (§4.3); check on the **check set**. A setting that only works on one track is not accepted (NFR-06: no re-tuning on a new track).
-4. Write every kept change in the results table (§6) with the date and the config file name.
+## 2. Rules for tuning
+1. Change **one thing at a time**, in a copy of the config, and keep the old demo runnable.
+2. Re-run the benchmark (section 4). Keep the change only if the failing case gets better and **no good case gets worse**.
+3. A setting that only works on one track is not accepted (NFR-06): the simulator check uses 8 tracks.
+4. The real car decides. The simulator and replay only filter out bad changes before the car.
+5. Commit every change in git with the run it was made for, so any version can be brought back.
 
 ## 3. The training loop
 ```
-change one parameter → simulator run → real-video replay → real car → results table
-        ↑                                                                  |
-        └────────────────── keep or undo, repeat ←─────────────────────────┘
+recorded run with a problem → find the frames where it went wrong → change one rule
+      ↑                                                                    ↓
+real car run (recorded)  ←  simulator, 8 tracks  ←  replay all recorded runs
 ```
 
-| Step | Where | What is checked | Needs the car? |
-|---|---|---|---|
-| 1 | Simulator (Donkey, scene `warren`) | closed loop: laps, lap time, |cte|, hits | no |
-| 2 | Real videos, offline | detection on real pictures and the commands it would send | no |
-| 3 | Real car | the final proof: a lap under 60 s on the class track | yes |
+| Step | Where | Closed loop? | What it shows | Tool |
+|---|---|---|---|---|
+| 1 | Recorded real runs | no (the video does not react) | what the new code would decide on the exact frames where the car failed, and that good runs stay the same | [tools/replay_run.py](../tools/replay_run.py), [tools/eval_full.py](../tools/eval_full.py) |
+| 2 | Simulator: 8 tracks x 12 seeds, measured delay and turning circles | yes | laps, exits, stops | [tools/bench_tracks.py](../tools/bench_tracks.py), [tools/sim_matrix.py](../tools/sim_matrix.py) |
+| 3 | Real car on the board | yes | the final answer | launchers in [demo_run/](../demo_run/) |
 
-- **Step 1, simulator.** The car drives in a closed loop: the simulator reacts
-  to our commands. `sim_summary.json` reports laps, lap times, max and mean
-  |cte| (distance from the lane center) and hits. Fast, repeatable, safe.
-- **Step 2, real videos.** `python run.py --video <file>` runs the same pipeline
-  on a recorded FPV video (REQ-02). This is **open loop**: the video does not
-  react to the commands, so it can check detection and the plausibility of
-  Wheel / Speed, but not whether the car stays in the lane.
-- **Step 3, real car.** `--rtsp --drive` with a low speed first (README, "Before
-  `--drive`"). Only this step can show a pass.
+### 3.1 Example of one full cycle (2026-12-13)
+1. **Problem.** Run 21:32 (base version) spun twice before the right U by the sign. The frames show the car blind in a turn, holding full LEFT, while the second detector had seen a sharp RIGHT turn.
+2. **Change.** New rule "curve side": when the car is blind and locked to one side, but the curve detector saw a sharp turn the other way, lock to the curve detector's side (`universal_pink_curveside.json`, demo 2).
+3. **Replay.** On 30 recorded runs: all 6 spins changed to the right side, and 0 frames of the good runs changed.
+4. **Simulator.** 90/96 clean first laps, the same as the base version (no harm).
+5. **Real car.** Run 21:59: about 5 clean laps in 94 s; the rule fired once, at the sign hump, and saved that turn.
 
 ## 4. Benchmark
-### 4.1 Metrics and pass thresholds
-Values marked **(proposal)** are proposed in this document and still have to be
-agreed; the others come from the SRS.
+### 4.1 Metrics
+| # | Metric | How it is measured | Pass |
+|---|---|---|---|
+| M1 | Lap completed | simulator lap counter; on the car, the overlay and the phone video | at least 1 lap |
+| M2 | Lap time | simulator `lap_times_s`; on the car, the video | < 60 s |
+| M3 | Laps in 60 s | as M1, in the first 60 s | ≥ 1; race goal: as many as possible |
+| M4 | Stays in the lane | simulator: exits (a wheel leaves the lane); car: the video | 0 exits |
+| M5 | Lane tracked (TRK) | share of frames where the detector tracks the lane (detection CSV) | higher is better |
+| M6 | Stops | the car stops when the line is lost (speed 0 for ≥ 0.3 s after moving), from `commands.csv` | 0 |
+| M7 | Blind full locks | wheel at full lock for ≥ 1.2 s (the car turning without seeing the lane), per minute, from `commands.csv` | lower is better |
+| M8 | Loop time | frame in → command out, `timing_summary.json` | ≤ 40 ms (one frame at 25 fps) |
+| M9 | Frame rate | `timing_summary.json` | ≥ 15 fps |
 
-| # | Metric | How it is measured | Pass threshold | Source |
-|---|---|---|---|---|
-| M1 | Lap completed | lap counter (simulator) or start-line crossing (car) | at least 1 full lap | assignment |
-| M2 | Lap time | `lap_times_s` in `sim_summary.json`; stopwatch / video on the car | **< 60 s** | assignment, REQ-18 |
-| M3 | Laps in 1 minute | laps completed in a 60 s run | **≥ 1** (race goal: maximize) | assignment, REQ-18 |
-| M4 | Stays in the lane | simulator: max \|cte\|; real video: share of frames with cue `lost` or stopped | sim: max \|cte\| ≤ 3 **(proposal)**; car: no wheel crosses an edge line | NFR-01, REQ-18 |
-| M5 | Detection accuracy | center within TBD px of a hand label in at least TBD% of frames | TBD (no labels yet) | REQ-04, REQ-25 |
-| M6 | Detection rate (no labels needed) | share of frames per cue: `center`, `edges`, `one_edge`, `memory`, `lost` | `lost` ≤ 3% of frames **(proposal)** | ALGORITHM.md §10 |
-| M7 | Speed of the loop | processed frames per second | ≥ 15 fps | NFR-02 |
-| M8 | Latency | frame arrival → command sent | ≤ 100 ms | NFR-03 |
-| M9 | Smoothness | mean \|Wheel(t) − Wheel(t−1)\| over `commands.csv`, in % per frame | lower is better; no threshold yet (TBD) | **(proposal)** |
-
-**Off-lane rule.**
-- Car (NFR-01): leaving the lane means a wheel crosses an edge line.
-- Simulator **(proposal)**: a frame with \|cte\| > 3 is off the lane. This is the
-  value SIMULATOR.md §4.6 already used; SIMULATOR.md §7 item 5 and the SRS §4.4
-  still list the rule as open. A run passes only if it has a full lap in under
-  60 s and **no** off-lane frame.
-- Real video **(proposal)**: there is no cte on a video, so a run is flagged when
-  the cue is `lost` or the car stops (REQ-11) for more than 0.5 s in a row.
-
-### 4.2 What is saved per run
-`commands.csv` (`time,frame,wheel,speed,processed`) for every run; with
-`--record` also `original.mp4` and `overlay.mp4`; simulator runs also
-`sim_telemetry.csv` and `sim_summary.json`. M7 and M8 need the timing log
-(`timing.csv`, written by a local tool that is **not in GitHub yet**); until it
-is added, M7 and M8 are TBD.
-
-### 4.3 Benchmark set
+### 4.2 Benchmark sets
 | Set | Where | Items |
 |---|---|---|
-| Training | simulator | scene `warren` |
-| Check | simulator | scene `generated_track` (other scenes optional) |
-| Training | real videos | the 3 course FPV videos `2026110811243200`, `2026110811251900`, `2026110811270800` (ALGORITHM.md §10) |
-| Negative check | real video | `20260629103348` (lab floor, no track): the car must **not** follow a track that is not there, so `lost` should stay high |
-| Final | real car | the class track, on the day |
+| Simulator, closed loop | our simulator ([SIMULATOR.md](SIMULATOR.md)) | 8 tracks: the pink board (`pink_b`), the home board both ways, and 5 small tracks (oval, tight, U-turn, hairpin, chicane); 12 seeds each; delay 0.24 s; 40 s per run |
+| Simulator, look | Donkey Car Simulator | scenes `warren` and `generated_track` |
+| Real videos, open loop | the course FPV videos and all our recorded runs | detection rate (M5) and replay of new rules |
+| Real car | the pink board, 70 x 100 cm | full runs, all recorded ([races/](../races/)) |
 
-Videos are kept in the course Drive folder, not in git (README).
+### 4.3 What is saved per run
+`commands.csv` (`time,frame,wheel,speed,processed`, one row per video frame), `original.mp4`, `overlay.mp4`, `timing.csv` and `timing_summary.json` (M8, M9), and for newer demos a detection CSV (M5) and `lap_map.json` (laps seen by the map, display only).
 
-## 5. Current results
-Only numbers that are already in this repository.
+## 5. Results
+### 5.1 Simulator: the Donkey Car Simulator (2026-12-01)
+| Scene | Run | Laps | Lap time (s) | Max \|cte\| | Result |
+|---|---|---|---|---|---|
+| `warren` | `run_20261201_173105` | 1 | 38.61 | 0.48 | pass |
+| `warren` | `run_20261201_173418` | 1 | 38.68 | 0.51 | pass |
+| `generated_track` | `run_20261201_184455` | 2 | 30.99; 26.89 | 4.07 | fail (off the lane on 131 frames) |
 
-**Simulator (Mac, 2026-12-01; SIMULATOR.md §4.6, §8).** The simulator
-`real_time_factor` was 1.0.
+Video of the first run: [media/sim_warren_lap.mp4](media/sim_warren_lap.mp4).
 
-| Scene | Run | Laps | Lap time (s) | Max \|cte\| | Off-lane frames (cte > 3) | Result by §4.1 |
-|---|---|---|---|---|---|---|
-| `warren` | `run_20261201_173105` | 1 | 38.61 | 0.48 | none (max 0.48) | pass |
-| `warren` | `run_20261201_173418` | 1 | 38.68 | 0.51 | none (max 0.51) | pass |
-| `warren` | `run_20261201_183640` | 1 | 41.79 | 1.35 | none (max 1.35) | pass |
-| `generated_track` | `run_20261201_184455` | 2 | 30.99; 26.89 | 4.069 | 131 | **fail** (|cte| above 3 on 131 frames) |
+### 5.2 Simulator: 8 tracks with the measured car (2026-12-14)
+Each cell: clean first laps out of 12 runs, then exits. Delay 0.24 s, the car's measured turning circles.
 
-Other `warren` runs counted a lap under 60 s but with \|cte\| above 3
-(SIMULATOR.md §4.6). The recorded video of the first run is in
-[media/sim_warren_lap.mp4](media/sim_warren_lap.mp4).
-
-**Real videos, offline (ALGORITHM.md, section v0.6).** Center-line detection `center`
-91.0% and 94.7% on `2026110811243200` and `2026110811270800`; `lost` 0.3% and
-0.4%. The v0.2 table in ALGORITHM.md §10 lists the same videos with all cues.
-
-**Real car: not measured yet (TBD).** No lap on the real car has been recorded
-in this repository. Detection accuracy (M5), latency (M8) and fps (M7) are TBD.
-
-## 6. Procedure and results table
-1. Copy `config/default.json` to a new file, change **one** parameter (§2).
-2. Simulator: start `donkey_sim` (SIMULATOR.md §2), then
-   ```bash
-   python run.py --sim warren --seconds 60 --record --config my.json
-   python run.py --sim generated_track --seconds 60 --config my.json
-   ```
-   or `./run_sim.command warren 60`. Read `outputs/run_<date>_<time>/sim_summary.json`.
-3. Real videos: for each video in §4.3
-   ```bash
-   python run.py --video <video.mp4> --config my.json
-   ```
-   Read `commands.csv`. The cue shares (M6) come from the same pipeline; today
-   they are produced by a local script that is **not in GitHub yet**.
-4. Real car (only after steps 2-3 pass, car on a stand first):
-   `python run.py --rtsp --drive --record --config my.json`.
-5. Add one row to the table, keep or undo the change.
-
-| Date | Config | Changed | Where | Scene / video | Laps | Lap time (s) | Max \|cte\| | Lost % | Pass? | Kept? |
+| Config (demo) | pink board | home | home reversed | oval | tight | U-turn | hairpin | chicane | **Total clean** | **Exits** |
 |---|---|---|---|---|---|---|---|---|---|---|
-| | | | | | | | | | | |
+| `universal_pink` (base, demo 1) | 11, X4 | 12, X0 | 12, X0 | 12, X0 | 11, X2 | 12, X0 | 12, X0 | 8, X7 | 90/96 | 13 |
+| `universal_pink_curveside` (demo 2) | 11, X3 | 12, X0 | 12, X0 | 12, X0 | 11, X3 | 12, X0 | 12, X0 | 8, X7 | 90/96 | 13 |
+| `universal_pink_steady` (demo 7) | 12, X0 | 12, X1 | 11, X1 | 12, X0 | 11, X3 | 12, X0 | 12, X2 | 10, X4 | **92/96** | **11** |
 
-## 7. Open points (TBD)
-1. Off-lane rule in the simulator (\|cte\| > 3) and on videos is a proposal; the SRS §4.4 still lists the pixel tolerance and the % of frames (REQ-04/05/06) as TBD.
-2. M5 needs labelled frames. None exist yet, so REQ-25 is not measured.
-3. M7 / M8 need the timing log tool to be added to the repository.
-4. The cue shares (M6) and the open-loop replay are done by local scripts; they are not in GitHub yet.
-5. Real car: no benchmark run yet. The class track and laptop are not yet measured.
-6. M9 (smoothness) has no threshold.
-7. Linked from the README since 2026-12-14; the SRS traceability matrix (SRS §4.3) is still open.
+No run stopped. The chicane is the hardest track for every version.
 
+### 5.3 Real videos, open loop
+Centre-line detection on the course FPV videos `2026110811243200` and `2026110811270800`: centre found in 91.0 % and 94.7 % of frames, lane lost in 0.3 % and 0.4 % ([ALGORITHM.md](ALGORITHM.md), v0.6).
 
-## 8. Update 2026-12-14: the real car (DRAFT)
-Sections 1-7 above were written on 2026-12-08, before the real car drove. Since then the car drives the pink board; this section describes how it is tuned and measured now. Lines marked **TODO** still need a decision.
+### 5.4 Real car: recorded races on the pink board
+Computed from each run's files. "Laps (map)" is what the lap map counted; it is display only and only some demos have it. Laps and exits from the videos: **TODO**.
 
-### 8.1 What "training" means on the real car
-The car is driven by hand-written vision and control rules, not by a learned neural network. "Training" is therefore the loop that sets the rules' numbers from measurements:
+| Run | Demo | Length (s) | Stops (M6) | Blind locks / min (M7) | Loop time, mean (M8) | Laps (map) |
+|---|---|---|---|---|---|---|
+| **2026-12-14 21:16** | **The Golden Demo** | 78.8 | **0** | 7.6 | 13.5 ms | – |
+| 2026-12-13 12:15 | base (demo 1) | 77.4 | 1 | 7.8 | 11.2 ms | – |
+| 2026-12-13 13:23 | demo 1 + map | 55.2 | 0 | 9.8 | 11.4 ms | 3 |
+| 2026-12-13 14:29 | demo 1 + map | 58.6 | 0 | 9.2 | 10.8 ms | 4 |
+| 2026-12-13 17:17 | flip lock | 77.4 | 2 | 7.0 | 11.0 ms | – |
+| 2026-12-13 21:32 | base (demo 1) | 64.2 | 2 | 8.4 | 10.5 ms | – |
+| 2026-12-13 21:59 | curve side (demo 2) | 94.2 | 2 | 7.0 | 11.3 ms | – |
+| 2026-12-14 12:34 | steady (demo 7) | 53.0 | 1 | 6.8 | 15.1 ms | – |
+| 2026-12-14 13:25 | anchor (demo 9) | 62.5 | 0 | **4.8** | 16.1 ms | 3 |
+| 2026-12-14 15:41 | **TODO** | 125.1 | 3 | 9.6 | 14.8 ms | 6 |
+| 2026-12-14 20:03 | demo 100 | 139.6 | 3 | 8.6 | 17.7 ms | 5 |
 
-1. **Calibrate the car** ([tools/calibrate_car.py](../tools/calibrate_car.py), launcher `calibrate_my_car.command`). It measures, for each car on this laptop: the delay from camera to wheels, the steering dead zone, the straight-ahead value, and the left and right turning circles. The results are saved per car in `calibration/`.
-2. **Calibrate the board at start.** When a run starts on the board, the program samples the board's colour and balances the white of the picture, so the same code works in different rooms and light.
-3. **Tune on recordings.** Every real run is saved (`original.mp4` + `commands.csv`). A changed rule is replayed on all saved runs ([tools/replay_run.py](../tools/replay_run.py), [tools/eval_full.py](../tools/eval_full.py)). It is kept only if it fixes the failing frames and does not change the frames of good runs.
-4. **Tune in the simulator.** The same controller drives a simulated twin of the car and board (see section 2) with the measured delay and turning circles.
-5. **Confirm on the real car.** A change counts only after it works on the real track ([why](HISTORY.md)).
+The Golden Demo run: lane tracked (M5) in 68.0 % of frames; frame rate (M9) 24.9 fps; 0 frozen frames.
 
-**TODO:** do we also count the lap map (the car learns the track shape while driving, display only) as part of training?
+**What the numbers say**
+- **M8 and M9 pass in every run:** 11-18 ms per frame is well under the 40 ms between frames, so the laptop is never the bottleneck.
+- **The real bottleneck is driving blind in sharp turns (M7):** every run has 5-10 full locks of more than 1.2 s per minute, because in the tight turns the lane leaves the camera's view.
+- **Stops (M6) fell to 0** in The Golden Demo, which caps the speed at 20.5 for the first 25 s and at 22 after that.
+- **The spread between runs is large:** the same code gave very different runs on different days. That is why one good run is not enough, and every version is judged on several runs.
 
-### 8.2 Benchmark on the real car
-#### In the simulator
-| Tool | What it runs | Pass |
-|---|---|---|
-| [tools/bench_tracks.py](../tools/bench_tracks.py) | Every controller on 8 tracks (pink board, home board both ways, 5 small tracks) x several random seeds | A clean first lap: no wheel leaves the lane |
-| [tools/sim_matrix.py](../tools/sim_matrix.py) | Seeds x delay x speed | The car drives the whole minute with no exit (so at least 1 lap) |
-| [tools/sim_lap.py](../tools/sim_lap.py) | One 60 s run, with video | Laps in 60 s, exits |
-
-#### On real videos
-| Metric | From |
-|---|---|
-| Laps in 60 s, exits from the lane | The phone video from outside + the overlay video |
-| Stops (line lost) and video freezes | `commands.csv`, `timing_summary.json` |
-| % of frames where the lane was tracked (TRK) | the detection CSV |
-| Long full wheel locks per minute (driving blind in a turn) | `commands.csv` |
-| Time per frame (must stay well under 40 ms) | `timing.csv` |
-
-**TODO:** pick 2-3 headline numbers for the results table (suggestion: laps in 60 s, exits per minute, % TRK).
+## 6. Open points
+1. Laps and exits per real run (M1-M4) are counted by hand from the videos: **TODO** fill them in section 5.4.
+2. M5 (TRK) is in the detection CSV of the newer demos only.
+3. Detection accuracy against hand-labelled frames (REQ-25) was not measured; M5 is used instead.
