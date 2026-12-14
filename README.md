@@ -44,10 +44,10 @@ Root files: [requirements.txt](requirements.txt), [pytest.ini](pytest.ini). AI t
 | 4 | Optimal simulation | [docs/SIMULATOR.md](docs/SIMULATOR.md) section 0 and [simulator/](simulator/) | ok |
 | 5 | Control loop in the simulation | [docs/SIMULATOR.md](docs/SIMULATOR.md) section 8, video [docs/media/sim_warren_lap.mp4](docs/media/sim_warren_lap.mp4), [docs/ALGORITHM.md](docs/ALGORITHM.md) | ok |
 | 6 | Overlay on a real car video | Quick start step 1 ([run.py](run.py)); overlay videos of the races are on Drive, linked from [races/](races/) | partly: no overlay video or screenshot is in the repo itself; the Drive folder is public |
-| 7 | Training mechanism and benchmark | [docs/TRAINING_AND_BENCHMARK.md](docs/TRAINING_AND_BENCHMARK.md) | ok, but laps and exits per run are "not measured (video only)" except The Golden Demo |
+| 7 | Training mechanism and benchmark | [docs/TRAINING_AND_BENCHMARK.md](docs/TRAINING_AND_BENCHMARK.md) | ok, but laps and exits per run are "not measured (video only)" except The Golden Demo (4 laps in 60 s, 0 exits) |
 | 8 | Testing strategy | [docs/TESTING.md](docs/TESTING.md) and [tests/](tests/) | ok |
 | 9 | Recorded races: original video, overlay video, CSV | [races/](races/) (CSV in git) and the [Drive folder](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link) linked there | ok: CSV in git, videos on the public Drive folder |
-| 10 | Recorded class demo | [The Golden Demo video](https://github.com/user-attachments/assets/73dc85ff-8267-41ee-8f2c-f4f752d77e37) at the top of this README | partly: the video is a practice run (The Golden Demo), not a recording of the class demo |
+| 10 | Recorded class demo | [The Golden Demo video](https://github.com/user-attachments/assets/73dc85ff-8267-41ee-8f2c-f4f752d77e37) at the top of this README | ok: The Golden Demo video is the recorded class demo |
 | 11 | Conclusions | [docs/RESULTS.md](docs/RESULTS.md) | ok |
 
 ## The problem
@@ -65,6 +65,9 @@ git clone https://github.com/Haim-Barby/mobilcar
 cd mobilcar
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ```
+
+The launchers and the commands below use `.venv`, so create it once with the command above.
+Before a run with the real car, connect the laptop to the car's Wi-Fi.
 
 **1. Overlay on a video (no car needed).** This draws the lane centre in yellow and writes Wheel and Speed on every frame.
 ```bash
