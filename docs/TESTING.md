@@ -1,29 +1,78 @@
 # Testing strategy (To Do 8)
 
-> DRAFT. Lines marked **TODO** still need a decision from the team.
+Version 1.0, 2026-12-14, Haim Barby. **Traces to:** [SRS](SRS.md) section 3; the benchmark metrics M1-M9 in [TRAINING_AND_BENCHMARK.md](TRAINING_AND_BENCHMARK.md).
 
-We test at four levels, from fast and cheap to slow and real. A change moves to the next level only after it passes the one before.
+## 1. Approach
+We test at four levels, from fast and cheap to slow and real. A change moves to the next level only after it passes the one before. Only level 4 can show that the car passes; levels 1-3 stop bad changes before they reach the car.
 
-| Level | What | How to run | When |
+| Level | What is tested | How to run | Closed loop? | When | Pass |
+|---|---|---|---|---|---|
+| 1. Unit tests | detection, control, overlay, CSV and video output, car link and watchdog, video stream, simulator link, the rules of each demo | `.venv/bin/python -m pytest` | – | every change | all tests pass |
+| 2. Replay of recorded runs | the new code on the exact frames of real runs | [tools/replay_run.py](../tools/replay_run.py), [tools/eval_full.py](../tools/eval_full.py) | no | every change to detection or control | the failing frames change; good runs stay the same frame by frame |
+| 3. Simulator | the full loop on 8 tracks x 12 seeds, with the car's measured delay and turning circles | [tools/bench_tracks.py](../tools/bench_tracks.py), [tools/sim_matrix.py](../tools/sim_matrix.py) | yes | before a new demo goes to the car | no fewer clean first laps and no more exits than the current best version |
+| 4. Real car | full runs on the board, every run recorded | a launcher in [demo_run/](../demo_run/) | yes | last step | the assignment rule (section 4.2) |
+
+## 2. Level 1: unit tests
+- **Synthetic frames.** Most tests draw their own road picture (dark road, white dashed centre line, solid edges) with a known lane centre, so the right answer is known exactly ([tests/synthetic.py](../tests/synthetic.py)).
+- **Real cases.** Some tests rebuild the exact situation of a real run where a bug was found, so the bug cannot come back (for example, the single false detector jump that blocked the curve-side rule in run 19:44).
+- **Fakes instead of hardware.** The car is replaced by a local UDP socket and the simulator by a fake TCP server, so the tests run on any laptop without a car.
+- **Result (2026-12-14):** 528 tests in 48 files: 520 pass, 2 skipped, 6 fail. The 6 failures are all in `test_v42_clamp_ramp.py`. They pass when that file runs alone; they fail only in the full run, because an earlier test leaves a global setting behind. This is a test-isolation bug, not a driving bug. **TODO:** fix it.
+
+## 3. Levels 2 and 3
+- **Replay** is open loop: the video does not react to the new commands. It shows what the new code would decide on the frames where the car failed, not where the car would have gone. Example: the curve-side rule (run 21:32) was replayed on 30 runs; all 6 spins changed side, and no frame of a good run changed.
+- **Simulator** results per version are in [TRAINING_AND_BENCHMARK.md](TRAINING_AND_BENCHMARK.md) section 5.2 (for example 92/96 clean first laps for demo 7).
+- **Known gap:** some versions passed in the simulator and still failed on the car (the tight U-turns), so a simulator pass is never accepted on its own.
+
+## 4. Level 4: the real car
+### 4.1 Protocol
+1. Charge the car. Connect the laptop to the car's WiFi.
+2. Put the car on the board (it samples the board's colour in the first frames).
+3. Film the whole run with a phone from outside.
+4. Double-click the launcher. Let it run at least 60 s; stop with `q` or Ctrl+C.
+5. The run folder opens by itself: `original.mp4`, `overlay.mp4`, `commands.csv`, `timing.csv`, and a detection CSV.
+6. Write down laps in the first 60 s, exits, and where on the track each exit happened.
+7. Run every version at least 3 times: the spread between runs of the same code is large.
+
+### 4.2 Pass rule
+- **Pass:** one full lap in under 60 s without a wheel crossing the edge line (NFR-01).
+- **Race goal:** as many laps as possible in 60 s.
+
+### 4.3 Results
+See the race table in [TRAINING_AND_BENCHMARK.md](TRAINING_AND_BENCHMARK.md) section 5.4 and the recordings in [races/](../races/).
+
+## 5. Safety tests
+The stop rules that are on in The Golden Demo:
+
+| Rule | What happens | Requirement | Test |
 |---|---|---|---|
-| 1. Unit tests | Detection, control, overlay, CSV and video output, car link, simulator link, each demo's rules. Road frames are drawn by the test (synthetic) with a known lane centre. | `.venv/bin/python -m pytest` | Every change |
-| 2. Replay of real runs | A recorded run is fed again through the new code. Good runs must stay the same frame by frame; the failing frames must change. | [tools/replay_run.py](../tools/replay_run.py) | Every change to detection or control |
-| 3. Simulator | The closed loop on 8 tracks x seeds, and with more or less delay and speed (see [TRAINING_AND_BENCHMARK.md](TRAINING_AND_BENCHMARK.md)) | [tools/bench_tracks.py](../tools/bench_tracks.py) | Before a new demo goes to the car |
-| 4. Real car | Full runs on the board, every run recorded | a launcher in [demo_run/](../demo_run/) | Last step; the only one that decides |
+| Lane lost | the detector has no lane estimate → Speed 0 until the lane is tracked again | REQ-11, REQ-26 | `test_controller.py`, `test_asg_engine.py` |
+| Watchdog | no new frame or no new command for 0.3 s → Speed 0 | REQ-23 | `test_outputs.py`, `test_sim_link.py` |
+| Frozen video | a stream that repeats the same picture does not count as new frames, so the watchdog stops the car | REQ-23 | `test_latency_tools.py` |
+| Video drop | the UDP video falls back to RTSP and reconnects; no forward Speed until frames arrive | REQ-24 | `test_udp_video.py` |
+| Operator stop | `q` or Ctrl+C sends Speed 0 at once | REQ-20 (from the laptop, not a phone) | by hand, every run |
+| Speed cap | Speed ≤ 20.5 for the first 25 s, ≤ 22 after that | – | `test_pink30_detection.py` |
 
-## Real car test protocol
-1. Connect the laptop to the car's WiFi and check the wheels turn the right way.
-2. Start the car on the board. Film the run with a phone from outside.
-3. Run for at least 60 s. The run is saved in `outputs/` (original, overlay, CSV).
-4. Write down: laps, exits and where on the track each exit happened.
-
-**Pass:** one full lap in under 60 s without leaving the lane (the assignment minimum).
-**Goal:** as many laps as possible in 60 s.
-
-## Safety tests
-- The car stops if commands stop (watchdog), if the video freezes, and on `q` / Ctrl+C.
-- **TODO:** list the stop rules that are on in The Golden Demo.
-
-## Lessons
-- Replay is open loop: the video does not react to new commands. It shows what the code would decide, not where the car would go.
-- The simulator passed versions that failed on the car, so the real car is the final test.
+## 6. Traceability: requirement → test
+| Requirement | Level 1 (unit test) | Levels 2-4 | Status |
+|---|---|---|---|
+| REQ-01 live video | `test_udp_video.py` | every car run | verified |
+| REQ-02 recorded video, same pipeline | `test_outputs.py` | replay of every run | verified |
+| REQ-03 road crop | `test_crop.py`, `test_lane_detector.py` | – | verified |
+| REQ-04..06 centre line, two edges, one edge | `test_lane_detector.py`, `test_any_color.py`, `test_asg_engine.py` | course videos: centre found in 91.0 % / 94.7 % of frames | verified without hand labels (see REQ-25) |
+| REQ-07, REQ-08 Wheel and Speed every frame | `test_controller.py`, `test_asg_engine.py` | `commands.csv` has a row per frame | verified |
+| REQ-09 UDP to the car, no human | `test_outputs.py` | every car run | verified |
+| REQ-10, REQ-22 lane lost: slow down, keep direction | `test_controller.py` | – | verified |
+| REQ-11, REQ-26 stop when lost; restart after good frames | `test_controller.py`, `test_turn_fix.py`, `test_latency_comp.py` | stops counted per run (M6) | verified |
+| REQ-12, REQ-13 overlay: yellow centre, Wheel, Speed | `test_outputs.py` | every `overlay.mp4` | verified |
+| REQ-14..16 original video, overlay video, CSV | `test_outputs.py` | every run folder | verified |
+| REQ-17 simulator, same pipeline | `test_sim_link.py` | Donkey sim and our simulator | verified |
+| REQ-18 lap report | – | simulator: automatic; car: counted from the video | partly: by hand on the car |
+| REQ-19..21 smartphone web app | – | – | **TODO** |
+| REQ-23 watchdog | `test_outputs.py`, `test_sim_link.py`, `test_latency_tools.py` | – | verified |
+| REQ-24 reconnect | `test_udp_video.py` | seen on the car (video freezes) | verified |
+| REQ-25 detection accuracy on labelled frames | – | – | not done: no labelled frames; M5 (TRK) used instead |
+| NFR-01 one lap < 60 s in the lane | – | real car | **TODO** (class demo) |
+| NFR-02 ≥ 15 fps | – | 24.9 fps (run 21:16) | verified |
+| NFR-03 ≤ 100 ms frame → command | – | 11-18 ms mean in all races | verified |
+| NFR-05 same video, same CSV | `test_outputs.py` (`test_same_input_same_csv`) | replay of good runs gives the same commands | verified |
+| NFR-06 new track without re-tuning | – | simulator, 8 tracks; car on the pink and white boards | partly |
