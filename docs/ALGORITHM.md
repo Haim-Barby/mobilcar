@@ -684,4 +684,3 @@ By eye:
 6. Measure fps and delay on the race laptop (NFR-02, NFR-03). On the box the
    pipeline alone runs at about 85 fps (640x360), video decoding not included.
 7. Check whether the car firmware stops by itself when UDP stops (SRS 4.4).
-8. Build the phone web page (REQ-19..21).

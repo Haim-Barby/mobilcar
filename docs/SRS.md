@@ -103,13 +103,11 @@ A laptop with Python, on the car's WiFi network; the car's camera stream; the cl
 | REQ-23 | When no frame has been received for 300 ms, or no new command has been computed for 300 ms, the system shall send Speed = 0. | Must | Review, safety | UC-01 || test_outputs.py, test_sim_link.py, test_latency_tools.py (frozen video) |
 | REQ-24 | When the RTSP stream or WiFi connection drops, the system shall try to reconnect and shall not send forward Speed until frames arrive again. | Must | Review, safety | UC-01 || test_udp_video.py; seen on the car |
 
-**Operator app**
+**Operator stop**
 
 | ID | Requirement | Priority | Source | Use case | Verified by |
 |---|---|---|---|---|---|
-| REQ-19 | ~~The system shall provide a web page, usable from a smartphone, to start a run.~~ | Removed | The phone app requirement is not in the current assignment | – | – |
 | REQ-20 | The operator shall be able to stop the car at any time; the stop command shall be sent within 200 ms. | Must | Safety | UC-01 | `q` / Ctrl+C on the laptop: the drive loop sends Speed 0 at once (by hand, every run) |
-| REQ-21 | ~~The web page shall show the live overlay video.~~ | Removed | The phone app requirement is not in the current assignment | – | – |
 
 ### 3.2 External interface requirements
 - **Car video:** RTSP, default `rtsp://172.16.11.1/live/ch00_1` (starter code).
@@ -172,4 +170,3 @@ Requirement → test → status: [TESTING.md](TESTING.md) section 6. Results per
 - Car video: the final version reads the car's UDP video (delay ~0.2 s instead of ~0.5 s for RTSP) and falls back to RTSP.
 - NFR-04: time for a new student to start a run.
 - REQ-04/05/06: pixel tolerance and % of frames, to be set after labelling.
-- REQ-19 and REQ-21 (smartphone web app) were removed: the phone app is not in the current assignment. REQ-20 (stop at any time) is kept, from the laptop.

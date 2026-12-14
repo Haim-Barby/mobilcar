@@ -68,7 +68,6 @@ The stop rules that are on in The Golden Demo:
 | REQ-14..16 original video, overlay video, CSV | `test_outputs.py` | every run folder | verified |
 | REQ-17 simulator, same pipeline | `test_sim_link.py` | Donkey sim and our simulator | verified |
 | REQ-18 lap report | – | simulator: automatic; car: counted from the video | partly: by hand on the car |
-| REQ-19, REQ-21 smartphone web app | – | – | removed (not in the current assignment) |
 | REQ-20 operator stop | – | `q` / Ctrl+C on every car run | verified |
 | REQ-23 watchdog | `test_outputs.py`, `test_sim_link.py`, `test_latency_tools.py` | – | verified |
 | REQ-24 reconnect | `test_udp_video.py` | seen on the car (video freezes) | verified |

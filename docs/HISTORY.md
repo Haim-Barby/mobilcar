@@ -67,7 +67,7 @@ v0.2 — lane-following algorithm with look-ahead: the view reaches close to the
 horizon, the lane is drawn along the whole visible road, the speed rises on
 long straights and drops **before** curves, and in a curve the car moves toward
 the inner solid line. Steering is Pure Pursuit + a small PD term. Tested offline
-on the course FPV videos; not yet tested on the physical car. The web app (REQ-19..21) is not built yet.
+on the course FPV videos; not yet tested on the physical car.
 Details: [docs/ALGORITHM.md](docs/ALGORITHM.md).
 
 v0.5 — simulator link (ToDo 4): `python run.py --sim` drives the Donkey Car
