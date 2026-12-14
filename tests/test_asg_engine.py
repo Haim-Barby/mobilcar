@@ -163,6 +163,8 @@ LAUNCHERS = {
     "demo_run/pink_board/demo1_basic_version.command": ("universal_pink", True),   # base version (21:32)
     "demo_run/pink_board/demo21_pink_1215_exact.command": ("universal_pink", True),   # frozen copy of tag pink-1215 (12:15 run)
     "demo_run/pink_board/demo50_split_detection.command": ("universal_pink_anchor", True),   # demo 30 picture for ASG4 only + demo 9 steering + map 19
+    "demo_run/pink_board/demo51_pre_jump.command": ("universal_pink_prejump", True),   # demo 50 + cs_pre_ef_jump 2.0
+    "demo_run/pink_board/demo200_robust.command": ("universal_pink_prejump", True),   # demo 51 + freeze / spin stops (visual gyro)
     "demo_run/pink_board/demo2_curve_side.command": ("universal_pink_curveside", True),   # basic + curve side
     "demo_run/pink_board/demo5_left_budget.command": ("universal_pink_leftbudget", True),   # demo 2 + turn budget
     "demo_run/pink_board/demo6_turn_budget.command": ("universal_pink_turnbudget", True),   # demo 5 + whole-turn budget
