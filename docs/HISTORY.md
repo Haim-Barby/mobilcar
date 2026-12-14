@@ -21,7 +21,7 @@ in under 1 minute.
 - **Output:** Wheel 0–100% (50% = straight) and Speed 0–100% (no reverse),
   sent over UDP, plus an overlay with the lane center (yellow) and both values.
 - **Line lost:** slow down and search in the last known direction; stop if the
-  line is not found within a time limit (TBD).
+  line is not found within a time limit (see [SRS](SRS.md) REQ-11).
 - **Generality:** any track with a dark road and a white center line; no prior map.
 
 ## Out of scope

@@ -130,7 +130,7 @@ A laptop with Python, on the car's WiFi network; the car's camera stream; the cl
 
 | ID | Status | Evidence |
 |---|---|---|
-| NFR-01 | **Met on our board** | The Golden Demo, run 2026-12-14 21:16: 4 laps in 60 s on the pink board ([races/](../races/)); the class track: at the class demo |
+| NFR-01 | **Met** | The Golden Demo, run 2026-12-14 21:16 (the recorded class demo): 4 laps in 60 s with 0 lane exits on the pink board ([races/](../races/)) |
 | NFR-02 | Met | 24.9 fps on the car |
 | NFR-03 | Met | 11-18 ms mean from frame to command in all recorded races |
 | NFR-04 | Met | README quick start: install once, then one double-click on a Mac |

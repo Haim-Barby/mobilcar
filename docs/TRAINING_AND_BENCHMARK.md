@@ -107,7 +107,7 @@ Computed from each run's files. "Laps (map)" is what the lap map counted; it is 
 
 | Run | Demo | Length (s) | Stops (M6) | Blind locks / min (M7) | Loop time, mean (M8) | Laps (map) | Laps (video) | Exits (video) |
 |---|---|---|---|---|---|---|---|---|
-| **2026-12-14 21:16** | **The Golden Demo** | 78.8 | **0** | 7.6 | 13.5 ms | **4 in 60 s (video)** | **4 in 60 s** | not measured (video only) |
+| **2026-12-14 21:16** | **The Golden Demo** | 78.8 | **0** | 7.6 | 13.5 ms | **4 in 60 s (video)** | **4 in 60 s** | **0** |
 | 2026-12-13 12:15 | base (demo 1) | 77.4 | 1 | 7.8 | 11.2 ms | – | not measured (video only) | not measured (video only) |
 | 2026-12-13 13:23 | demo 1 + map | 55.2 | 0 | 9.8 | 11.4 ms | 3 | not measured (video only) | not measured (video only) |
 | 2026-12-13 14:29 | demo 1 + map | 58.6 | 0 | 9.2 | 10.8 ms | 4 | not measured (video only) | not measured (video only) |
@@ -128,6 +128,6 @@ The Golden Demo run: lane tracked (M5) in 68.0 % of frames; frame rate (M9) 24.9
 - **The spread between runs is large:** the same code gave very different runs on different days. That is why one good run is not enough, and every version is judged on several runs.
 
 ## 6. Open points
-1. Laps and exits per real run (M1-M4) are counted by hand from the videos. They are filled in section 5.4 only for The Golden Demo (4 laps in 60 s, from the video); the other runs are "not measured (video only)".
+1. Laps and exits per real run (M1-M4) are counted by hand from the videos. They are filled in section 5.4 only for The Golden Demo (4 laps in 60 s, 0 exits, from the video); the other runs are "not measured (video only)".
 2. M5 (TRK) is in the detection CSV of the newer demos only.
 3. Detection accuracy against hand-labelled frames (REQ-25) was not measured; M5 is used instead.
