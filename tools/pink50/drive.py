@@ -41,6 +41,7 @@ from mobilcar.room_map import RoomMapDrive  # noqa: E402
 from tools.pink50.enhancer import PinkBoardEnhancer  # noqa: E402
 
 PROFILE = ROOT / "config/universal_pink_anchor.json"
+LABEL = "DEMO 50"   # overlay title; demo 51 passes --label "DEMO 51" (same code, config universal_pink_prejump.json)
 
 
 class Demo50Pipeline:
@@ -125,7 +126,7 @@ class Demo50Pipeline:
         det_frame, board_frac, state, tier, curve_src = info
         col = (35, 125, 55) if state == "TRACKING" else (35, 115, 175) if state == "HOLD" else (40, 55, 185)
         cv2.rectangle(out, (0, 0), (out.shape[1], 22), col, -1)
-        cv2.putText(out, f"DEMO 50 | {state} T{tier} | curve {curve_src} | board {board_frac * 100:.0f}%",
+        cv2.putText(out, f"{LABEL} | {state} T{tier} | curve {curve_src} | board {board_frac * 100:.0f}%",
                     (8, 16), cv2.FONT_HERSHEY_SIMPLEX, 0.46, (255, 255, 255), 1, cv2.LINE_AA)
         ih, iw, y1 = 76, 152, 210
         if det_frame is not None and y1 + ih < out.shape[0] - 26:
@@ -181,7 +182,9 @@ def main() -> None:
     ap.add_argument("--config", type=Path, default=PROFILE)
     ap.add_argument("--board-cm", type=float, nargs=2, default=[70.0, 100.0])
     ap.add_argument("--out", type=Path, default=ROOT / "outputs")
+    ap.add_argument("--label", default=LABEL, help="overlay title (demo 51: DEMO 51)")
     args = ap.parse_args()
+    globals()["LABEL"] = args.label
     board_cm = (float(args.board_cm[0]), float(args.board_cm[1]))
     if args.video is not None:
         print(f"Demo 50 offline results saved to {run_offline(args.video, args.out, cfg_path=args.config, board_cm=board_cm)}")
@@ -194,7 +197,7 @@ def main() -> None:
     run_folder = None
     try:
         asg_engine.make_pipeline = lambda _cfg: d50
-        print("DEMO 50 | split detection (ASG4 enhanced, curve lane wb) + demo 9 steering + map 19. q / Ctrl+C to stop.")
+        print(f"{LABEL} | {args.config.name} | split detection (ASG4 enhanced, curve lane wb) + demo 9 steering + map 19. q / Ctrl+C to stop.")
         run_folder = pipeline.run_live(cfg.video.rtsp_url, cfg, str(args.out), drive=args.drive, record=True)
     finally:
         asg_engine.make_pipeline = orig_factory

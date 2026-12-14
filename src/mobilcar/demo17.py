@@ -86,6 +86,12 @@ class MirrorGuardConfig:
                                 # lane mirrored to LEFT in the last frames -> wrong flips; the spins: -0.6..-1.04).
                                 # Also no fire if the window holds a sharp-turn cue for the HOLD's OWN side too
                                 # (13:23 42.2 s: cue R61 then mirrored L63 within 0.3 s).
+    cs_pre_ef_jump: float = 0.0  # Demo 51 (2026-12-14, run 19:44 demo 50 52.3 s; 0 = off = demos 2-50): before the cs_pre_ef
+                                # max, drop a frame whose e_far is >= cs_pre_ef_jump away from the median of the last 3
+                                # (one ASG4 jump frame), so it cannot block the curve side for the whole HOLD (19:44:
+                                # +0.63, +0.49, then one -3.0 -> 3 anchored turn-R votes ignored, full LEFT 2 s off the
+                                # board). Not a plain median: 12-13 16:20 17.9 s a real right bend read +0.91 +1.08 +1.39
+                                # and must still block (replay of 48 runs).
     cs_need_turn: bool = True   # fire only if at least one of the votes is the curve lane's sharp-turn cue (>= 60 deg):
                                 # replay 21:32 18.08 s, e_far votes +0.6..+0.9 alone mid-way through the left bend
     # Demo 8 (2026-12-14, run 12:34 lap 1; 0 = off = demos 2-7). A HOLD ends only after cs_blip_n tracked frames in a
@@ -249,6 +255,16 @@ class HoldSide:
         return wheel, False
 
 
+def _pre_ef(pre: list[tuple[float, float]], jump: float = 0.0) -> float:
+    """Max |e_far| of the frames before a HOLD (the curve side's cs_pre_ef check); demo 51 (jump > 0) first drops frames
+    whose e_far is >= jump away from the median (one ASG4 jump frame)."""
+    e = [ef for _, ef in pre]
+    if jump > 0.0 and len(e) >= 3:
+        med = sorted(e)[len(e) // 2]
+        e = [x for x in e if abs(x - med) < jump] or e
+    return max(abs(x) for x in e)
+
+
 class CurveSide:
     """Per-pipeline state of the demo 2 (basic version + curve side) rule; apply() runs after the mirror guard."""
 
@@ -303,7 +319,7 @@ class CurveSide:
             pre = [(w, ef) for tw, w, ef in self.tracked if t - tw <= c.cs_pre_s + 0.15]
             self.pre_ok = c.cs_pre_s <= 0.0 or (
                 bool(pre) and abs(sum(w for w, _ in pre) / len(pre) - 50.0) < c.cs_pre_d
-                and max(abs(ef) for _, ef in pre[-3:]) < c.cs_pre_ef)
+                and _pre_ef(pre[-3:], c.cs_pre_ef_jump) < c.cs_pre_ef)
         if self.side == 0 and self.pre_ok:
             hold = wheel - 50.0
             recent = [(sd, turn) for tv, sd, turn in self.votes if t - tv <= c.cs_s]
