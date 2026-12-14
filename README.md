@@ -55,7 +55,7 @@ Each run is saved in `outputs/run_<date>_<time>/`:
 | 4 | Our simulation | [docs/SIMULATOR.md](docs/SIMULATOR.md) |
 | 5 | Control loop | [docs/ALGORITHM.md](docs/ALGORITHM.md) |
 | 6 | Overlay | Quick start step 1 and [races/](races/) |
-| 7 | Training and benchmark | [docs/TRAINING_BENCHMARK.md](docs/TRAINING_BENCHMARK.md) |
+| 7 | Training and benchmark | [docs/TRAINING_AND_BENCHMARK.md](docs/TRAINING_AND_BENCHMARK.md) |
 | 8 | Testing strategy | [docs/TESTING.md](docs/TESTING.md) |
 | 9 | Recorded races | [races/](races/) |
 | 10 | Class demo | _video link_ |

@@ -8,7 +8,7 @@ We test at four levels, from fast and cheap to slow and real. A change moves to 
 |---|---|---|---|
 | 1. Unit tests | Detection, control, overlay, CSV and video output, car link, simulator link, each demo's rules. Road frames are drawn by the test (synthetic) with a known lane centre. | `.venv/bin/python -m pytest` | Every change |
 | 2. Replay of real runs | A recorded run is fed again through the new code. Good runs must stay the same frame by frame; the failing frames must change. | [tools/replay_run.py](../tools/replay_run.py) | Every change to detection or control |
-| 3. Simulator | The closed loop on 8 tracks x seeds, and with more or less delay and speed (see [TRAINING_BENCHMARK.md](TRAINING_BENCHMARK.md)) | [tools/bench_tracks.py](../tools/bench_tracks.py) | Before a new demo goes to the car |
+| 3. Simulator | The closed loop on 8 tracks x seeds, and with more or less delay and speed (see [TRAINING_AND_BENCHMARK.md](TRAINING_AND_BENCHMARK.md)) | [tools/bench_tracks.py](../tools/bench_tracks.py) | Before a new demo goes to the car |
 | 4. Real car | Full runs on the board, every run recorded | a launcher in [demo_run/](../demo_run/) | Last step; the only one that decides |
 
 ## Real car test protocol
