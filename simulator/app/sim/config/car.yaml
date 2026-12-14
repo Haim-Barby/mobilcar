@@ -1,0 +1,27 @@
+# Vehicle and camera estimates for the simulator (S6). No System ID yet, so every value
+# is a guess with a wide range. The benchmark samples each run uniformly from `range`
+# (domain randomisation); `nominal` is used with --no-randomize.
+# S13/S14 replace these with measurements from the real car.
+wheelbase_m:      {nominal: 0.26, range: [0.20, 0.34]}
+track_m:          {nominal: 0.19, range: [0.15, 0.24]}   # wheel track (left to right)
+max_steer_deg:    {nominal: 25.0, range: [18.0, 32.0]}   # front wheel angle at wheel 0 / 100
+steer_rate_dps:   {nominal: 300.0, range: [150.0, 600.0]}
+steer_deadzone:   {nominal: 3.0, range: [0.0, 8.0]}      # wheel % around 50 with no effect
+steer_bias_deg:   {nominal: 0.0, range: [-2.0, 2.0]}     # mechanical trim error
+latency_s:        {nominal: 0.10, range: [0.05, 0.25]}   # command -> actuator (radio + servo/ESC)
+speed_scale:      {nominal: 1.0, range: [0.6, 1.4]}      # multiplies the speed curve
+tau_v_s:          {nominal: 0.35, range: [0.15, 0.7]}    # first-order speed-up time constant
+a_max:            {nominal: 3.0, range: [1.5, 5.0]}      # m/s^2, acceleration limit
+a_coast:          {nominal: 1.2, range: [0.6, 2.5]}      # m/s^2, deceleration with no throttle (no brakes)
+cam_forward_m:    {nominal: 0.30, range: [0.22, 0.38]}   # camera ahead of the rear axle
+hfov_deg:         {nominal: 120.0, range: [95.0, 145.0]} # camera horizontal field of view
+lane_w_m:         {nominal: 0.35, range: [0.28, 0.45]}   # one lane, centre line to edge line
+
+# speed % -> m/s (before speed_scale). Below the first non-zero point the car does not move (stiction).
+speed_curve:
+  - [0, 0.0]
+  - [15, 0.0]
+  - [25, 0.6]
+  - [50, 1.6]
+  - [75, 2.6]
+  - [100, 3.5]

@@ -10,7 +10,7 @@ import json, math, sys
 from pathlib import Path
 import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "src"), str(ROOT / "sim/ASG4_OOP")]
+sys.path[:0] = [str(ROOT / "src"), str(ROOT / "simulator")]
 from mobilcar.config import load_config
 from mobilcar.pipeline import LanePipeline
 

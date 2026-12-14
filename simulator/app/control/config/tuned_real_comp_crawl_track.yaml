@@ -1,0 +1,22 @@
+# S14p: tuned_real_comp_crawl_floor.yaml + the tracked-edge fallback (app/vision/edge_track.py).
+# Phone video 2026-12-06 (S hairpin): at the apex no line is accepted and the held stale centre steered the
+# wrong way, then a lone edge was given the wrong side. Untrusted frames now follow the edge tracked since
+# the last trusted frame (target 0.5 lane widths toward the road), then hold the turn, then stop.
+# Use: python -m app.web.server --source real --config app/control/config/tuned_real_comp_crawl_track.yaml
+# (page speed cap >= 30 %, as for the floor file)
+pd:
+  k_bend: 2.6154
+  k_curv: 3.1231
+  k_err: 2.0981
+  kd: 0.0777
+  kf: 0.3061
+  kp: 0.2078
+  v_max: 30.0
+  v_min: 22.0
+  lat_comp: 1
+  hold_v_floor: 18.0
+  hold_floor_s: 2.0
+selector:
+  relock_frames: 2
+edge_track:
+  enabled: true

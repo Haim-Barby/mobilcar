@@ -1,0 +1,19 @@
+# S13s: tuned_real_comp_crawl.yaml + a speed floor while the lane is held at low confidence.
+# Phone video 2026-12-06 (S hairpin): the confidence governor cut the speed to 2.7-5 % (CH2 at the deadzone)
+# and the car stalled at full lock. Floor 18 % for at most 2 s after the last trusted frame (conf >= 0.5).
+# Use: python -m app.web.server --source real --config app/control/config/tuned_real_comp_crawl_floor.yaml
+# (the page's speed cap still caps the race: set it >= 30 %, a 10 % cap hides the floor)
+pd:
+  k_bend: 2.6154
+  k_curv: 3.1231
+  k_err: 2.0981
+  kd: 0.0777
+  kf: 0.3061
+  kp: 0.2078
+  v_max: 30.0
+  v_min: 22.0
+  lat_comp: 1
+  hold_v_floor: 18.0
+  hold_floor_s: 2.0
+selector:
+  relock_frames: 2

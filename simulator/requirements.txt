@@ -1,0 +1,10 @@
+opencv-python==5.1.0.95
+av==16.1.0  # RealCar decode; 19.0.2 / 18.1.1 crash natively (S13 soak)
+numpy==2.5.5
+optuna==5.1.0
+pytest==9.2.0
+fastapi==0.165.0
+uvicorn==0.55.0
+PyYAML==6.0.4
+httpx==0.29.0
+websockets==17.4

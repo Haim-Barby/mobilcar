@@ -27,7 +27,7 @@ import cv2
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-UPSTREAM = ROOT / "sim/ASG4_OOP"
+UPSTREAM = ROOT / "simulator"
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(UPSTREAM))

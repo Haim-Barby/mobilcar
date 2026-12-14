@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0c0f">
+<title>Amazing Race</title>
+<style>
+  /* One page, two layouts.
+     Phone: one column (video, status, KILL, modes, telemetry, thumb pads), no page scroll.
+     Desktop >= 900 px: cockpit. Left: video + telemetry deck. Right: 420 px control panel with
+     KILL / Arm, a 2x2 mode grid, the keyboard drive card and the race bundles. */
+  :root { --bg:#0a0c0f; --panel:#13171d; --panel2:#181d25; --line:#252d38; --line2:#323c4a;
+          --fg:#e8edf2; --mut:#8d99aa; --dim:#5b6676;
+          --green:#22c55e; --blue:#3b82f6; --amber:#f59e0b; --yellow:#eab308; --red:#ef4444; --r:10px;
+          --mono:ui-monospace,"Cascadia Mono",Consolas,monospace; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg);
+              font:15px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif; touch-action:manipulation;
+              overscroll-behavior:none; -webkit-user-select:none; user-select:none; overflow:hidden; }
+  [hidden] { display:none !important; }
+
+  /* ---------- phone (base): one flex column; the two wrappers dissolve ---------- */
+  .app { display:flex; flex-direction:column; gap:6px; height:100dvh; padding-bottom:6px; }
+  .left, .side { display:contents; }
+  .app > * , .left > *, .side > * { margin-inline:6px; }
+  .view { position:relative; background:#000; margin-inline:0 !important; order:1; flex:0 0 auto; }
+  #video { display:block; width:100%; aspect-ratio:16/9; object-fit:contain; background:#000; }
+  .status { order:2; } .killrow { order:3; } .cmds { order:4; } .deck { order:5; }
+  #pads { order:6; } .bundles { order:7; } .drive { display:none; }
+
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); }
+  .lbl { color:var(--mut); font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.07em; }
+
+  /* status bar */
+  .status { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .badge { font-weight:800; letter-spacing:.06em; padding:5px 11px; border-radius:7px; background:#333; font-size:15px; }
+  .badge.idle { background:var(--yellow); color:#1a1400; }
+  .badge.manual { background:var(--blue); color:#fff; }
+  .badge.race { background:var(--green); color:#04140a; }
+  .badge.killed { background:var(--red); color:#fff; animation:pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity:.55; } }
+  .chip { font:600 12px var(--mono); padding:4px 8px; border-radius:6px; border:1px solid var(--line2);
+          color:var(--mut); white-space:nowrap; }
+  .chip.ok { color:var(--green); border-color:#1d4d31; background:#0c1f14; }
+  .chip.bad { color:#fff; background:var(--red); border-color:var(--red); }
+  .chip.warn { color:#111; background:var(--amber); border-color:var(--amber); }
+  .chip.rec { color:#fff; background:#7f1d1d; border-color:var(--red); }
+  .chip.rec::before { content:""; display:inline-block; width:8px; height:8px; margin-right:6px; border-radius:50%;
+                      background:#ff5a5a; vertical-align:0; animation:pulse 1s infinite; }
+  .grow { flex:1; }
+
+  /* buttons */
+  button { font:inherit; color:var(--fg); background:#222a35; border:1px solid var(--line2); border-radius:var(--r);
+           padding:10px 4px; cursor:pointer; touch-action:manipulation; }
+  button:hover:not(:disabled) { background:#2a3340; }
+  button:focus-visible { outline:3px solid #93c5fd; outline-offset:2px; }
+  button:disabled { opacity:.35; cursor:not-allowed; }
+  kbd { font:600 11px/1 var(--mono); padding:3px 6px; border:1px solid #4a5566; border-bottom-width:2px;
+        border-radius:5px; background:#141920; color:var(--fg); white-space:nowrap; }
+  button kbd { display:none; }
+
+  .killrow { display:flex; gap:6px; }
+  #kill { flex:1; background:var(--red); border:1px solid #ff8080; color:#fff; font-weight:900; font-size:24px;
+          letter-spacing:.1em; padding:14px 8px; box-shadow:0 3px 0 #7f1d1d; }
+  #kill:hover { background:#f25555; }
+  #kill:active { transform:translateY(2px); box-shadow:none; }
+  #kill.latched { background:#3d0f0f; border-color:var(--red); color:#ffb4b4; font-size:17px; letter-spacing:.05em;
+                  box-shadow:0 0 0 2px #7f1d1d inset; }
+  #b-arm { flex:0 0 88px; font-weight:800; letter-spacing:.06em; }
+  #b-arm.attn { background:var(--yellow); color:#1a1400; border-color:var(--yellow); animation:pulse 1.2s infinite; }
+
+  .cmds { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+  .cmds button { font-weight:600; white-space:nowrap; }
+  button[aria-pressed="true"] { font-weight:800; }
+  #b-manual[aria-pressed="true"] { background:var(--blue); color:#fff; border-color:var(--blue); }
+  #b-race[aria-pressed="true"] { background:var(--green); color:#04140a; border-color:var(--green); }
+  #b-rec[aria-pressed="true"] { background:var(--red); color:#fff; border-color:var(--red); }
+
+  /* telemetry deck */
+  .deck { display:grid; grid-template-columns:auto auto 1fr; gap:6px 14px; align-items:center; padding:7px 10px; }
+  .big { font:800 24px/1.05 var(--mono); font-variant-numeric:tabular-nums; }
+  .big small { font-size:.5em; font-weight:600; color:var(--mut); margin-left:2px; }
+  .gauges { display:grid; gap:5px; }
+  .gauge { display:grid; grid-template-columns:46px 1fr 40px; gap:8px; align-items:center; }
+  .track { position:relative; height:10px; background:#0b0e12; border:1px solid var(--line); border-radius:5px; overflow:hidden; }
+  .fill { position:absolute; top:0; bottom:0; background:var(--green); transition:width .08s, left .08s; }
+  #g-wheel .fill { background:var(--blue); }
+  #g-wheel .track::after { content:""; position:absolute; left:50%; top:0; bottom:0; width:1px; background:var(--mut); }
+  .num { text-align:right; font:700 14px var(--mono); font-variant-numeric:tabular-nums; }
+  .pills { grid-column:1/-1; display:grid; grid-template-columns:repeat(4,1fr); gap:5px; }
+  .pill { display:flex; align-items:baseline; justify-content:center; gap:4px; padding:3px 4px; border-radius:6px;
+          background:var(--panel2); border:1px solid var(--line); white-space:nowrap; }
+  .pill b { font:700 13px var(--mono); font-variant-numeric:tabular-nums; }
+  .pill i { font-style:normal; font-size:11px; color:var(--mut); text-transform:uppercase; letter-spacing:.05em; }
+  .pill.na { opacity:.45; } .pill.warn b { color:var(--amber); } .pill.bad { border-color:var(--red); } .pill.bad b { color:#ff7b7b; }
+  .msg { grid-column:1/-1; color:var(--mut); font:12px var(--mono); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .msg:empty { display:none; }
+
+  /* touch / mouse pads */
+  #pads { flex:1 1 auto; min-height:140px; display:flex; gap:6px; }
+  .pad { position:relative; flex:1; background:var(--panel); border:1px solid var(--line); border-radius:12px;
+         touch-action:none; cursor:crosshair; }
+  #speedpad { flex:0 0 32%; }
+  .pad .knob { position:absolute; width:52px; height:52px; margin:-26px 0 0 -26px; border-radius:50%;
+               background:#cfd6df; opacity:.85; pointer-events:none; box-shadow:0 2px 8px #000a; }
+  .pad .lbl { position:absolute; left:10px; top:8px; pointer-events:none; }
+  .pad::after { content:""; position:absolute; left:50%; top:10%; bottom:10%; width:1px; background:var(--line); }
+  #speedpad::after { display:none; }
+
+  /* race bundles: a header row; on the phone the list opens as a bottom sheet */
+  .bundles { display:flex; flex-direction:column; min-height:0; }
+  .bhead { display:flex; align-items:center; gap:8px; width:100%; padding:6px 10px; background:transparent;
+           border:0; color:var(--mut); font-size:13px; text-align:left; }
+  .bhead::before { content:"▸"; transition:transform .15s; }
+  .bundles.open .bhead::before { transform:rotate(90deg); }
+  .bhead .count { margin-left:auto; font:12px var(--mono); }
+  #bundles { display:none; font-size:13px; }
+  .bundles.open #bundles { display:block; position:fixed; left:6px; right:6px; bottom:44px; max-height:45dvh; overflow:auto;
+                           background:var(--panel2); border:1px solid var(--line2); border-radius:var(--r); padding:6px 10px;
+                           box-shadow:0 -8px 30px #000c; z-index:5; }
+  #bundles a { color:#7cc4ff; text-decoration:none; font-family:var(--mono); }
+  #bundles a:hover { text-decoration:underline; }
+  #bundles div { display:flex; justify-content:space-between; gap:8px; padding:6px 2px; border-bottom:1px solid var(--line); }
+  #bundles div:last-child { border-bottom:0; }
+  #bundles span { color:var(--mut); white-space:nowrap; }
+
+  #toast { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); background:#000e; color:#fff; z-index:9;
+           padding:9px 16px; border-radius:8px; font-size:14px; pointer-events:none; opacity:0; transition:opacity .2s;
+           border:1px solid var(--line2); }
+  #toast.show { opacity:1; }
+
+  /* ---------- desktop / laptop cockpit ---------- */
+  @media (min-width: 900px) {
+    html,body { font-size:15px; }
+    .app { display:grid; grid-template-columns:minmax(0,1fr) 420px; grid-template-rows:minmax(0,1fr); gap:0; padding:0; }
+    .app > *, .left > *, .side > * { margin-inline:0; order:0; }
+    .left { display:flex; flex-direction:column; min-width:0; min-height:0; }
+    .side { display:flex; flex-direction:column; gap:10px; padding:12px; min-height:0; overflow-y:auto;
+            border-left:1px solid var(--line); background:#0d1014; }
+    .view { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; }
+    #video { width:100%; height:100%; aspect-ratio:auto; }
+    .lbl { font-size:13px; }
+
+    /* telemetry deck under the video */
+    .deck { flex:0 0 auto; border-radius:0; border-width:1px 0 0; padding:12px 18px; gap:10px 28px;
+            grid-template-columns:auto auto minmax(220px,1fr) minmax(260px,330px); background:var(--panel); }
+    .big { font-size:40px; }
+    .stat .lbl { margin-bottom:4px; }
+    #s-left { min-width:7ch; }
+    .gauges { gap:10px; }
+    .gauge { grid-template-columns:64px 1fr 56px; }
+    .track { height:14px; border-radius:7px; }
+    .num { font-size:20px; }
+    .pills { grid-column:auto; grid-template-columns:repeat(2,1fr); gap:6px; }
+    .pill { justify-content:space-between; padding:6px 10px; }
+    .pill b { font-size:17px; }
+    .pill i { font-size:12px; order:-1; }
+    .msg { font-size:13px; }
+
+    /* control panel */
+    .badge { font-size:17px; padding:6px 14px; }
+    .chip { font-size:13px; }
+    button kbd { display:inline-block; }
+    #kill { font-size:30px; padding:16px 12px; display:flex; align-items:center; justify-content:center; gap:14px; }
+    #kill kbd { font-size:12px; background:#7f1d1d; border-color:#ffb4b4; color:#fff; }
+    #kill.latched { font-size:20px; white-space:nowrap; } #kill.latched kbd { display:none; }
+    #b-arm { flex:0 0 112px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font-size:17px; }
+    .cmds { grid-template-columns:1fr 1fr; gap:8px; }
+    .cmds button { display:flex; align-items:center; justify-content:space-between; padding:13px 14px; font-size:16px; text-align:left; }
+
+    .drive { display:flex; flex-direction:column; gap:12px; padding:12px 14px; }
+    .drive header { display:flex; align-items:center; justify-content:space-between; }
+    #b-pads { padding:5px 10px; font-size:13px; color:var(--mut); }
+    #b-pads[aria-expanded="true"] { color:var(--fg); border-color:var(--blue); }
+    .kbrow { display:flex; gap:16px; align-items:center; }
+    .cluster { display:grid; grid-template-columns:repeat(3,48px); grid-template-rows:repeat(2,44px); gap:5px; flex:0 0 auto; }
+    .key { display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:7px;
+           background:#1b212a; border:1px solid var(--line2); border-bottom-width:3px; font:800 16px/1 var(--mono);
+           transition:background .05s, transform .05s; }
+    .key small { font-size:12px; color:var(--mut); font-weight:600; margin-top:3px; }
+    .key[data-k="up"] { grid-column:2; }
+    .key[data-k="left"] { grid-column:1; grid-row:2; }
+    .key[data-k="down"] { grid-column:2; grid-row:2; }
+    .key[data-k="right"] { grid-column:3; grid-row:2; }
+    .key.on { background:var(--blue); border-color:#93c5fd; color:#fff; transform:translateY(2px); border-bottom-width:1px; }
+    .key.on small { color:#dbeafe; }
+    .key[data-k="up"].on { background:var(--green); border-color:#86efac; color:#04140a; }
+    .key[data-k="up"].on small { color:#04140a; }
+    .key[data-k="down"].on { background:var(--red); border-color:#fca5a5; }
+    .legend { display:grid; gap:7px; font-size:14px; color:var(--mut); }
+    .legend b { color:var(--fg); font-weight:700; }
+
+    .cap { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; }
+    .capbar { display:grid; grid-template-columns:repeat(10,1fr); gap:3px; }
+    .capbar button { padding:5px 0; font:700 12px var(--mono); color:var(--dim); background:#161b22; border-radius:4px; }
+    .capbar button.lit { background:#1f3a2a; color:#86efac; border-color:#2b5a3d; }
+    .capbar button.cur { background:var(--green); color:#04140a; border-color:var(--green); }
+    #kbmax { font:800 18px var(--mono); font-variant-numeric:tabular-nums; min-width:5ch; text-align:right; }
+    .deadman { margin:0; font-size:13px; color:var(--mut); display:flex; gap:8px; align-items:center;
+               padding:7px 10px; border-radius:7px; background:#1c1708; border:1px solid #4a3a10; }
+    .kbcruise { margin:0; font-weight:700; color:var(--amber); min-height:1em; }
+    .deadman::before { content:"⚠"; color:var(--amber); font-size:15px; }
+
+    /* mouse pads: a drawer on desktop (opened from the drive card); always shown on touch screens */
+    #pads { flex:0 0 150px; min-height:0; order:0; }
+    .app:not(.pads-on) #pads { display:none; }
+
+    .bundles { flex:1 1 auto; min-height:120px; }
+    .bhead { padding:10px 14px; font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:.07em; border-bottom:1px solid transparent; }
+    .bundles.open .bhead { border-bottom-color:var(--line); }
+    .bundles.open #bundles { position:static; box-shadow:none; background:transparent; border:0; border-radius:0;
+                             flex:1; min-height:0; max-height:none; overflow-y:auto; padding:2px 14px 8px; }
+  }
+  @media (min-width: 900px) and (pointer: coarse) {
+    .app #pads { display:flex; }
+    #b-pads { display:none; }
+  }
+  /* Laptop with a short screen (1366x768 and below): tighter vertical rhythm. */
+  @media (min-width: 900px) and (max-height: 800px) {
+    .side { gap:8px; padding:10px; }
+    #kill { padding:12px; font-size:27px; }
+    .cmds button { padding:10px 14px; }
+    .drive { gap:9px; padding:10px 12px; }
+    .cluster { grid-template-rows:repeat(2,40px); }
+    .deck { padding:10px 18px; }
+    .big { font-size:34px; }
+  }
+  /* Phone held sideways: the same two columns with a narrower side panel. */
+  @media (max-width: 899px) and (orientation: landscape) and (max-height: 500px) {
+    .app { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:0; padding:0; }
+    .app > *, .left > *, .side > * { margin-inline:0; order:0; }
+    .left { display:flex; flex-direction:column; min-width:0; }
+    .side { display:flex; flex-direction:column; gap:6px; padding:6px; overflow-y:auto; }
+    .view { flex:1; min-height:0; display:flex; align-items:center; }
+    #video { height:100%; aspect-ratio:auto; }
+    .deck { border-radius:0; padding:4px 8px; } .big { font-size:18px; } #pads { order:0; }
+    #kill { padding:8px; font-size:18px; } button { padding:8px 2px; }
+  }
+</style>
+</head>
+<body>
+<main class="app" id="app">
+  <div class="left">
+    <section class="view" aria-label="Live FPV overlay">
+      <img id="video" src="/video.mjpg" alt="Live FPV overlay video">
+    </section>
+
+    <section class="deck card" aria-label="Race telemetry">
+      <div class="stat" id="s-left"><div class="lbl">Race left</div><div class="big"><span id="left">–</span><small id="left-u" hidden>s</small></div></div>
+      <div class="stat"><div class="lbl">Laps</div><div id="laps" class="big">–</div></div>
+      <div class="gauges">
+        <div class="gauge" id="g-wheel"><span class="lbl">Wheel</span><div class="track"><div class="fill"></div></div><span class="num" id="wheel">–</span></div>
+        <div class="gauge" id="g-speed"><span class="lbl">Speed</span><div class="track"><div class="fill"></div></div><span class="num" id="speed">–</span></div>
+      </div>
+      <div class="pills">
+        <span class="pill" id="p-fps"><b id="t-fps">–</b><i>fps</i></span>
+        <span class="pill" id="p-ms"><b id="t-ms">–</b><i>step ms</i></span>
+        <span class="pill" id="p-exits"><b id="t-exits">–</b><i>exits</i></span>
+        <span class="pill" id="p-cte"><b id="t-cte">–</b><i>cte cm</i></span>
+      </div>
+      <div class="msg" id="extra"></div>
+    </section>
+  </div>
+
+  <aside class="side">
+    <div class="status" role="status" aria-live="polite">
+      <span id="mode" class="badge idle">–</span>
+      <span id="link" class="chip bad">OFFLINE</span>
+      <span id="rec" class="chip rec" hidden>REC</span>
+      <span id="wd" class="chip warn" hidden>NO FRAMES</span>
+      <span id="client" class="chip warn" hidden title="No page message for 1 s; the race goes on (60 s cap, laptop kill)">PHONE LINK LOST</span>
+      <span id="errs" class="chip warn" hidden></span>
+      <span class="grow"></span>
+      <span id="killinfo" class="chip" hidden></span>
+    </div>
+
+    <div class="killrow">
+      <button id="kill" type="button" aria-label="Emergency stop (Space or Escape)"><span id="killtxt">KILL</span><kbd>Space</kbd></button>
+      <button type="button" data-cmd="arm" id="b-arm" title="Arm (E): leave Killed">ARM<kbd>E</kbd></button>
+    </div>
+
+    <div class="cmds">
+      <button type="button" data-cmd="manual" id="b-manual" aria-pressed="false" title="Manual driving (M)">Manual<kbd>M</kbd></button>
+      <button type="button" data-cmd="race" id="b-race" aria-pressed="false" title="Start the 60 s autonomous race (R)">Race 60s<kbd>R</kbd></button>
+      <button type="button" data-cmd="idle" id="b-stop" title="Stop race / manual (X)">Stop<kbd>X</kbd></button>
+      <button type="button" id="b-rec" aria-pressed="false" title="Record a bundle (C)">Rec<kbd>C</kbd></button>
+    </div>
+
+    <section class="drive card" aria-label="Keyboard driving">
+      <header><span class="lbl">Keyboard drive</span>
+        <button type="button" id="b-pads" aria-expanded="false" title="Show the mouse steer / speed pads">Mouse pads ▾</button></header>
+      <div class="kbrow">
+        <div class="cluster" aria-hidden="true">
+          <span class="key" data-k="up">W<small>↑</small></span>
+          <span class="key" data-k="left">A<small>←</small></span>
+          <span class="key" data-k="down">S<small>↓</small></span>
+          <span class="key" data-k="right">D<small>→</small></span>
+        </div>
+        <div class="legend">
+          <span><b>W ↑</b> throttle (hold)</span>
+          <span><b>A D ← →</b> steer</span>
+          <span><b>S ↓</b> brake, no reverse</span>
+          <span><b>Q</b> cruise at the cap (no W needed)</span>
+          <span><b>1-0</b> cap 10-100 % · <b>- =</b> ±5 %</span>
+        </div>
+      </div>
+      <div class="cap"><span class="lbl">Speed cap</span><div class="capbar" id="capbar"></div><b id="kbmax">60 %</b></div>
+      <p class="kbcruise" id="kbcruise"></p>
+      <p class="deadman">Dead man: W up (unless cruise), S, Space or leaving the window stops the car.</p>
+    </section>
+
+    <div id="pads">
+      <div class="pad" id="steerpad" aria-label="Steering pad"><span class="lbl">Steer</span><div class="knob"></div></div>
+      <div class="pad" id="speedpad" aria-label="Speed pad (release = stop)"><span class="lbl">Speed</span><div class="knob"></div></div>
+    </div>
+
+    <section class="bundles card" id="bundlebox">
+      <button type="button" class="bhead" id="b-bundles" aria-expanded="false" aria-controls="bundles">Race bundles<span class="count" id="bcount"></span></button>
+      <div id="bundles">–</div>
+    </section>
+  </aside>
+</main>
+<div id="toast" role="alert"></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const TICK_MS = 50;                 // joystick / heartbeat rate (20 Hz); the server dead man is 0.5 s
+let ws = null, st = {}, lastMsg = 0, retry = 500;
+
+// ---------- link ----------
+function connect() {
+  if (ws && ws.readyState <= 1) return;
+  ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+  ws.onopen = () => { retry = 500; };
+  ws.onclose = () => { ws = null; setTimeout(connect, retry); retry = Math.min(retry * 2, 3000); };
+  ws.onerror = () => ws && ws.close();
+  ws.onmessage = e => {
+    lastMsg = performance.now();
+    const m = JSON.parse(e.data);
+    if (m.reply) onReply(m); else show(m);
+  };
+}
+function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+function cmd(c) { send({type: "cmd", cmd: c}); }
+function kill() {                     // two paths: WebSocket and HTTP, whichever is up
+  setCruise(false);
+  cmd("kill");
+  fetch("/api/kill", {method: "POST", keepalive: true}).catch(() => {});
+  toast("KILL sent");
+}
+function linkOk() { return ws && ws.readyState === 1 && performance.now() - lastMsg < 1500; }
+
+// ---------- driving input: touch / mouse pads and keyboard ----------
+const pad = {steer: false, speed: false, wheel: 50, v: 0};
+const kb = {wheel: 50, v: 0, max: 60, cruise: false};
+const held = new Set();
+const approach = (x, target, step) => x < target ? Math.min(x + step, target) : Math.max(x - step, target);
+const RAMP_PER_TICK = 3;              // % per 50 ms tick: 60 % in 1 s, so a human can feather the throttle (S13b)
+
+function stepKeys() {
+  const target = 50 + (held.has("right") ? 50 : 0) - (held.has("left") ? 50 : 0);
+  kb.wheel = approach(kb.wheel, target, 18);                       // full lock in ~0.15 s
+  if (held.has("down")) setCruise(false);                         // S / brake always ends cruise
+  const go = (held.has("up") || kb.cruise) && !held.has("down");
+  kb.v = go ? approach(kb.v, kb.max, RAMP_PER_TICK) : 0;           // ramp up (or down to a lower cap), stop at once
+}
+function setCruise(on) {              // cruise: hold the speed cap without holding W; every dead-man path ends it
+  if (kb.cruise === on) return;
+  kb.cruise = on;
+  $("kbcruise").textContent = on ? "cruise ON" : "";
+  if (on) toast(`Cruise at ${kb.max} % (S / Space stops)`);
+}
+function command() {
+  return {wheel: Math.round(pad.steer ? pad.wheel : kb.wheel), speed: Math.round(pad.speed ? pad.v : kb.v)};
+}
+function sendJoy() {
+  if (st.mode !== "manual") setCruise(false);       // leaving manual (kill, race, idle) ends cruise
+  send(st.mode === "manual" ? {type: "joy", ...command(), cap: kb.max} : {type: "ping", cap: kb.max});  // cap also caps the race
+}
+function paintKeys() {                // live keycap cluster on the desktop drive card
+  document.querySelectorAll(".key").forEach(k => k.classList.toggle("on", held.has(k.dataset.k)));
+}
+
+function releaseAll() {               // dead man: blur, hidden tab, page leaving, context menu
+  held.clear(); kb.v = 0; kb.wheel = 50; setCruise(false);
+  pad.steer = pad.speed = false; pad.wheel = 50; pad.v = 0;
+  resetKnobs(); sendJoy(); paintKeys();
+}
+setInterval(() => { stepKeys(); sendJoy(); showLink(); }, TICK_MS);
+addEventListener("blur", releaseAll);
+addEventListener("pagehide", releaseAll);
+// A context menu (right click, Menu key, long press) swallows the throttle keyup: release now.
+addEventListener("contextmenu", e => { releaseAll(); if (e.target.closest && e.target.closest(".pad, .view")) e.preventDefault(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); else keepAwake(); });
+
+const DRIVE = {KeyW: "up", ArrowUp: "up", KeyS: "down", ArrowDown: "down",
+               KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right"};
+const KEYCMD = {KeyM: "manual", KeyR: "race", KeyX: "idle", KeyE: "arm"};
+const isKill = e => e.code === "Space" || e.code === "Escape";
+
+addEventListener("keydown", e => {
+  if (isKill(e)) { e.preventDefault(); if (!e.repeat) kill(); return; }
+  if (e.metaKey) { releaseAll(); return; }          // macOS drops keyups while Cmd is held
+  if (e.ctrlKey || e.altKey) return;
+  const d = DRIVE[e.code];
+  if (d) {
+    e.preventDefault();
+    if (!held.has(d)) { held.add(d); stepKeys(); sendJoy(); paintKeys(); }
+    if (!e.repeat && st.mode !== "manual" && d === "up") toast("Press M for manual driving");
+    return;
+  }
+  if (e.repeat) return;
+  if (KEYCMD[e.code]) { e.preventDefault(); cmd(KEYCMD[e.code]); }
+  else if (e.code === "KeyC") { e.preventDefault(); toggleRec(); }
+  else if (/^Digit\d$/.test(e.code)) { setCap(+e.code.slice(5)); toast(`Speed cap ${kb.max} % (manual + race)`); }
+  else if (e.code === "Minus" || e.code === "Equal") {
+    e.preventDefault(); setCapPct(kb.max + (e.code === "Equal" ? 5 : -5)); toast(`Speed cap ${kb.max} % (manual + race)`);
+  } else if (e.code === "KeyQ") {
+    e.preventDefault();
+    if (st.mode !== "manual") toast("Press M for manual driving"); else setCruise(!kb.cruise);
+    if (!kb.cruise) { stepKeys(); sendJoy(); }                      // cruise off without W held: stop now
+  }
+});
+addEventListener("keyup", e => {
+  if (isKill(e)) { e.preventDefault(); return; }    // no button "click" from Space
+  const d = DRIVE[e.code];
+  if (d) { held.delete(d); stepKeys(); sendJoy(); paintKeys(); }  // throttle released -> speed 0 now
+});
+
+// keyboard speed cap: keys 1-9 = 10-90 %, 0 = 100 %; the bar mirrors it and is clickable
+function setCap(n) { setCapPct(n === 0 ? 100 : n * 10); }
+function setCapPct(v) {               // - / = step it by 5 % (5..100); the cruise speed follows it
+  kb.max = Math.min(100, Math.max(5, v));
+  kb.v = Math.min(kb.v, kb.max);      // a lower cap applies at once, not ramped down
+  $("kbmax").textContent = kb.max + " %";
+  document.querySelectorAll("#capbar button").forEach(b => {
+    const v = +b.dataset.v; b.classList.toggle("lit", v < kb.max); b.classList.toggle("cur", v === kb.max);
+  });
+}
+for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]) {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = n; b.dataset.v = n === 0 ? 100 : n * 10; b.title = `Speed cap ${b.dataset.v} % (${n})`;
+  b.addEventListener("click", () => { setCap(n); b.blur(); });
+  $("capbar").append(b);
+}
+setCap(6);
+
+function makePad(el, axis) {
+  const knob = el.querySelector(".knob");
+  const move = e => {
+    const r = el.getBoundingClientRect();
+    const fx = Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1);
+    const fy = Math.min(Math.max((e.clientY - r.top) / r.height, 0), 1);
+    placeKnob(knob, fx, fy);
+    if (axis === "steer") pad.wheel = fx * 100; else pad.v = (1 - fy) * 100;
+  };
+  el.addEventListener("pointerdown", e => { e.preventDefault(); el.setPointerCapture(e.pointerId); pad[axis] = true; move(e); sendJoy(); });
+  el.addEventListener("pointermove", e => { if (el.hasPointerCapture(e.pointerId)) move(e); });
+  const up = () => { pad[axis] = false; if (axis === "steer") pad.wheel = 50; else pad.v = 0; resetKnobs(); sendJoy(); };
+  el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up); el.addEventListener("lostpointercapture", up);
+}
+function placeKnob(k, fx, fy) {   // keep the whole knob inside its pad
+  k.style.left = `calc(26px + (100% - 52px) * ${fx})`; k.style.top = `calc(26px + (100% - 52px) * ${fy})`;
+}
+function resetKnobs() {   // steering springs back to centre; speed springs back to 0 (release = stop)
+  if (!pad.steer) placeKnob($("steerpad").querySelector(".knob"), 0.5, 0.5);
+  if (!pad.speed) placeKnob($("speedpad").querySelector(".knob"), 0.5, 1);
+}
+makePad($("steerpad"), "steer"); makePad($("speedpad"), "speed"); resetKnobs();
+
+// ---------- buttons ----------
+$("kill").addEventListener("pointerdown", e => { e.preventDefault(); kill(); });
+$("kill").addEventListener("keydown", e => { if (e.key === "Enter") kill(); });
+document.querySelectorAll("button[data-cmd]").forEach(b => b.addEventListener("click", () => { cmd(b.dataset.cmd); b.blur(); }));
+$("b-rec").addEventListener("click", () => { toggleRec(); $("b-rec").blur(); });
+function toggleRec() { cmd(st.recording ? "stop_record" : "record"); }
+$("b-pads").addEventListener("click", () => {
+  const on = $("app").classList.toggle("pads-on");
+  $("b-pads").setAttribute("aria-expanded", on); $("b-pads").blur();
+});
+function openBundles(on) { $("bundlebox").classList.toggle("open", on); $("b-bundles").setAttribute("aria-expanded", on); }
+$("b-bundles").addEventListener("click", () => { openBundles(!$("bundlebox").classList.contains("open")); $("b-bundles").blur(); });
+openBundles(matchMedia("(min-width: 900px)").matches);   // desktop: list shown; phone: tap to open a sheet
+
+// ---------- status ----------
+const MODE_TEXT = {idle: "ARMED · IDLE", manual: "MANUAL", race: "RACE", killed: "KILLED"};
+function show(m) {
+  const was = st.recording; st = m;
+  const killed = m.mode === "killed";
+  $("mode").textContent = MODE_TEXT[m.mode] || (m.mode || "–").toUpperCase(); $("mode").className = "badge " + m.mode;
+  $("wd").hidden = !m.watchdog;
+  $("client").hidden = m.client_ok !== false || !["race", "manual"].includes(m.mode);
+  $("errs").hidden = !m.errors; $("errs").textContent = `${m.errors} errors`; $("errs").title = m.message || "";
+  $("rec").hidden = !m.recording; $("rec").title = m.recording || "";
+  $("killinfo").hidden = m.last_kill_ms == null;
+  $("killinfo").textContent = killed ? `${m.kill_reason} · ${m.last_kill_ms} ms` : `last kill ${m.last_kill_ms} ms`;
+  $("kill").classList.toggle("latched", killed);
+  $("killtxt").textContent = killed ? "KILLED · press Arm" : "KILL";
+  $("b-arm").classList.toggle("attn", killed);
+  $("b-manual").disabled = $("b-race").disabled = killed;
+  $("b-manual").setAttribute("aria-pressed", m.mode === "manual");
+  $("b-race").setAttribute("aria-pressed", m.mode === "race");
+  $("b-rec").setAttribute("aria-pressed", !!m.recording);
+  $("left").textContent = m.race_left_s == null ? "–" : m.race_left_s.toFixed(1); $("left-u").hidden = m.race_left_s == null;
+  $("laps").textContent = !m.lap_counting ? "N/A" : (m.laps == null ? "–" : m.laps);   // REQ-69
+  gauge("g-wheel", m.wheel, true); $("wheel").textContent = m.wheel.toFixed(0) + "%";
+  gauge("g-speed", m.speed, false); $("speed").textContent = m.speed.toFixed(0) + "%";
+  $("t-fps").textContent = m.fps ?? "–";
+  $("t-ms").textContent = m.proc_ms ?? "–";
+  const sim = m.sim_exits != null;
+  $("t-exits").textContent = sim ? m.sim_exits : "–"; $("t-cte").textContent = sim ? m.sim_cte_cm : "–";
+  $("p-exits").className = "pill" + (!sim ? " na" : m.sim_exits > 0 ? " bad" : "");
+  $("p-cte").className = "pill" + (!sim ? " na" : Math.abs(m.sim_cte_cm) > 10 ? " warn" : "");
+  $("extra").textContent = m.message || "";
+  if (was && !m.recording) setTimeout(loadBundles, 800);
+}
+function gauge(id, v, centred) {
+  const f = $(id).querySelector(".fill");
+  if (centred) { f.style.left = Math.min(v, 50) + "%"; f.style.width = Math.abs(v - 50) + "%"; }
+  else { f.style.left = "0"; f.style.width = v + "%"; }
+}
+function showLink() {
+  const ok = linkOk();
+  $("link").textContent = ok ? "LIVE" : "OFFLINE"; $("link").className = "chip " + (ok ? "ok" : "bad");
+}
+function onReply(m) {
+  if (m.ok === false) toast(st.mode === "killed" ? "Killed: press Arm (E) first" : `${m.reply} refused`);
+  if (m.reply === "kill" && m.kill_ms != null) toast(`Killed in ${m.kill_ms} ms`);
+  if (m.reply === "record" || m.reply === "stop_record") loadBundles();
+}
+let toastT = 0;
+function toast(text) { const t = $("toast"); t.textContent = text; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 1400); }
+
+async function loadBundles() {
+  try {
+    const list = await (await fetch("/api/bundles")).json();
+    $("bcount").textContent = list.length ? list.length : "";
+    $("bundles").innerHTML = list.length ? list.slice(0, 10).map(b =>
+      `<div><a href="/api/bundle/${encodeURIComponent(b.id)}">${b.id}.zip</a><span>${b.files.length} files</span></div>`).join("") : "none yet";
+  } catch (_) { /* offline: keep the old list */ }
+}
+
+// Keep the phone screen on where the browser allows it (secure context only: localhost / https).
+let wake = null;
+async function keepAwake() {
+  try { if ("wakeLock" in navigator && !document.hidden && !wake) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } } catch (_) {}
+}
+addEventListener("pointerdown", keepAwake);
+
+connect(); loadBundles(); keepAwake();
+</script>
+</body>
+</html>

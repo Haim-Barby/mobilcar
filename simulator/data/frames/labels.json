@@ -1,0 +1,404 @@
+{
+ "proc_size": [
+  640,
+  360
+ ],
+ "rows": [
+  335,
+  290,
+  245
+ ],
+ "target": "road centre = centre of the dashed middle line",
+ "convention": "rows[y] = x of the road centre at proc row y (px), null = not labelled; unusable = true means the frame has no ground truth",
+ "frames": {
+  "2026110811243200_0000.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 264.5,
+    "290": 292.5,
+    "245": 315.0
+   }
+  },
+  "2026110811243200_0012.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 266.5,
+    "290": 293.5,
+    "245": 316.0
+   }
+  },
+  "2026110811243200_0021.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 265.5,
+    "290": 292.0,
+    "245": 315.0
+   }
+  },
+  "2026110811243200_0059.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 269.0,
+    "290": 292.5,
+    "245": 316.0
+   }
+  },
+  "2026110811243200_0074.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 269.0,
+    "290": 292.0,
+    "245": 315.0
+   }
+  },
+  "2026110811243200_0118.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 165.5,
+    "290": 192.0,
+    "245": 228.5
+   }
+  },
+  "2026110811243200_0136.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 593.5,
+    "290": 592.0,
+    "245": 590.0
+   }
+  },
+  "2026110811243200_0177.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 645.0,
+    "290": 561.0,
+    "245": 478.0
+   }
+  },
+  "2026110811243200_0236.png": {
+   "split": "calibration",
+   "unusable": true,
+   "rows": {}
+  },
+  "2026110811243200_0293.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 451.0,
+    "290": 431.5,
+    "245": 345.5
+   }
+  },
+  "2026110811243200_0340.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 487.5,
+    "290": 419.0,
+    "245": null
+   }
+  },
+  "2026110811243200_0426.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 637.0,
+    "290": 332.0,
+    "245": 171.0
+   }
+  },
+  "2026110811243200_0467.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 182.5,
+    "290": 337.0,
+    "245": null
+   }
+  },
+  "2026110811243200_0632.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 267.5,
+    "290": 275.0,
+    "245": null
+   }
+  },
+  "2026110811243200_0689.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 286.0,
+    "290": 375.5,
+    "245": 609.0
+   }
+  },
+  "2026110811270800_0006.png": {
+   "split": "holdout",
+   "unusable": false,
+   "rows": {
+    "335": 468.0,
+    "290": 376.0,
+    "245": 309.0
+   }
+  },
+  "2026110811270800_0036.png": {
+   "split": "holdout",
+   "unusable": false,
+   "rows": {
+    "335": 450.5,
+    "290": 362.0,
+    "245": 294.5
+   }
+  },
+  "2026110811270800_0044.png": {
+   "split": "holdout",
+   "unusable": false,
+   "rows": {
+    "335": 394.0,
+    "290": 337.5,
+    "245": 282.5
+   }
+  },
+  "2026110811270800_0098.png": {
+   "split": "holdout",
+   "unusable": false,
+   "rows": {
+    "335": 563.0,
+    "290": 544.0,
+    "245": 540.5
+   }
+  },
+  "2026110811270800_0147.png": {
+   "split": "holdout",
+   "unusable": false,
+   "rows": {
+    "335": 252.0,
+    "290": 210.0,
+    "245": 191.5
+   }
+  },
+  "2026110811270800_0164.png": {
+   "split": "holdout",
+   "unusable": false,
+   "rows": {
+    "335": 436.5,
+    "290": 399.5,
+    "245": 366.5
+   }
+  },
+  "2026110811270800_0196.png": {
+   "split": "holdout",
+   "unusable": false,
+   "rows": {
+    "335": 415.5,
+    "290": 366.5,
+    "245": 335.5
+   }
+  },
+  "2026110811270800_0241.png": {
+   "split": "holdout",
+   "unusable": false,
+   "rows": {
+    "335": 517.5,
+    "290": 473.0,
+    "245": 437.5
+   }
+  },
+  "2026110811270800_0294.png": {
+   "split": "holdout",
+   "unusable": false,
+   "rows": {
+    "335": 552.0,
+    "290": 532.0,
+    "245": null
+   }
+  },
+  "2026110811270800_0341.png": {
+   "split": "holdout",
+   "unusable": false,
+   "rows": {
+    "335": 481.5,
+    "290": 454.5,
+    "245": 400.0
+   }
+  },
+  "2026110811270800_0363.png": {
+   "split": "holdout",
+   "unusable": true,
+   "rows": {}
+  },
+  "2026110811270800_0394.png": {
+   "split": "holdout",
+   "unusable": false,
+   "rows": {
+    "335": 283.5,
+    "290": 296.0,
+    "245": 306.5
+   }
+  },
+  "2026110811270800_0453.png": {
+   "split": "holdout",
+   "unusable": false,
+   "rows": {
+    "335": 326.0,
+    "290": 321.0,
+    "245": 296.0
+   }
+  },
+  "2026110811270800_0520.png": {
+   "split": "holdout",
+   "unusable": false,
+   "rows": {
+    "335": 618.0,
+    "290": 523.0,
+    "245": 436.0
+   }
+  },
+  "2026110811270800_0655.png": {
+   "split": "holdout",
+   "unusable": false,
+   "rows": {
+    "335": 406.5,
+    "290": 399.0,
+    "245": 386.0
+   }
+  },
+  "sample_fpv_0000.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": null,
+    "290": 513.0,
+    "245": 432.5
+   }
+  },
+  "sample_fpv_0030.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 615.5,
+    "290": 537.5,
+    "245": 473.0
+   }
+  },
+  "sample_fpv_0040.png": {
+   "split": "calibration",
+   "unusable": true,
+   "rows": {}
+  },
+  "sample_fpv_0061.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 399.5,
+    "290": 369.5,
+    "245": 334.5
+   }
+  },
+  "sample_fpv_0094.png": {
+   "split": "calibration",
+   "unusable": true,
+   "rows": {}
+  },
+  "sample_fpv_0141.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 590.5,
+    "290": 524.5,
+    "245": 477.5
+   }
+  },
+  "sample_fpv_0190.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 336.0,
+    "290": 319.0,
+    "245": 304.5
+   }
+  },
+  "sample_fpv_0235.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 585.5,
+    "290": 583.0,
+    "245": 579.5
+   }
+  },
+  "sample_fpv_0282.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 419.5,
+    "290": 387.0,
+    "245": null
+   }
+  },
+  "sample_fpv_0336.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 531.5,
+    "290": 486.0,
+    "245": 444.0
+   }
+  },
+  "sample_fpv_0350.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": null,
+    "290": 346.0,
+    "245": 319.5
+   }
+  },
+  "sample_fpv_0427.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 302.5,
+    "290": 234.0,
+    "245": 154.5
+   }
+  },
+  "sample_fpv_0525.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 425.0,
+    "290": 367.0,
+    "245": 310.5
+   }
+  },
+  "sample_fpv_0621.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 373.0,
+    "290": 367.5,
+    "245": 360.5
+   }
+  },
+  "sample_fpv_0708.png": {
+   "split": "calibration",
+   "unusable": false,
+   "rows": {
+    "335": 298.5,
+    "290": 284.0,
+    "245": 266.5
+   }
+  }
+ }
+}

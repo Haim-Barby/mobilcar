@@ -95,13 +95,11 @@ in a row, and videos are saved only with `--record`.
 
 ## Compare controllers on ASG4_OOP's physical-board simulator
 
-Use this benchmark for tight turns and lane exits. It runs on the external
-simulator with the `x_home` track and `real_board` car, using an ASG4 PD baseline
+Use this benchmark for tight turns and lane exits. It runs on the
+simulator in `simulator/` with the `x_home` track and `real_board` car, using an ASG4 PD baseline
 and the Mobilcar v0.10 pipeline. It needs no Donkey Car process.
 
 ```bash
-git clone https://github.com/aviya1221/ASG4_OOP.git sim/ASG4_OOP
-git -C sim/ASG4_OOP checkout --detach 5ebb9116aec2c1940b4f90cc291ea9e51eb2ce2e
 .venv/bin/python -m pip install 'PyYAML>=6,<7'
 .venv/bin/python tools/compare_asg4.py
 ```

@@ -33,7 +33,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python run.py --video path/to/fpv_video.mp4 --show --record
 ```
 
-**2. Simulator.** Double-click a launcher in [demo_run/simulator/](demo_run/simulator/). See [docs/SIMULATOR.md](docs/SIMULATOR.md).
+**2. Simulator.** Our board simulator is included ([simulator/](simulator/)). Double-click [demo_run/simulator/demo3_sim_universal.command](demo_run/simulator/demo3_sim_universal.command) or see [docs/SIMULATOR.md](docs/SIMULATOR.md) section 0.
 
 **3. The real car.** Connect the laptop to the car's WiFi, put the car on the track, and double-click
 [demo_run/pink_board/The_Golden_Demo.command](demo_run/pink_board/The_Golden_Demo.command). Press `q` or Ctrl+C to stop.
@@ -73,6 +73,7 @@ run.py            command-line entry (video / live car / simulator)
 src/mobilcar/     detection, control, overlay, recording, car link
 config/           parameters (JSON); config/archive/ = old versions
 demo_run/         double-click launchers, one folder per board
+simulator/        our board simulator (camera, car model, tracks, referee)
 tools/            drivers, simulator bench, replay and analysis tools
 tests/            pytest unit tests
 races/            selected recorded runs (CSV in git, videos on Drive)

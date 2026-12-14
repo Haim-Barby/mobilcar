@@ -1,0 +1,20 @@
+# S14b: Pure Pursuit FIXED fields for the real micro car (S14 open item "PP fixed fields = the real car").
+# Physical / measured values only, no tuned gain: L0, k_v, a_lat_max, v_max, steer_gain, k_err, conf_*,
+# err_axle, k_i, i_max, L_max keep the PurePursuitConfig defaults (S9 big-car tune).
+# Units: PP works in LANE WIDTHS; one lane (centre line to edge line) = 0.05 m (car_real.yaml lane_w_m).
+# Sources: app/sim/config/car_real.yaml (S13 ruler / sysid, S13b latency), findings §4, §8, §10.
+# Use: --pp-config app/control/config/pp_real_base.yaml (benchmark) or --pp-base (tune.py).
+# Before S14b the defaults were the car.yaml guesses (wheelbase 0.26 m, max steer 25 deg, latency 0.1 s):
+# PP maps wheel = 50 + 50 delta / max_steer, so 25 deg on the 18.7 deg car commanded ~75 % of the angle.
+wheelbase: 0.88           # 0.044 m / 0.05 m (ruler, S13)
+cam_forward: 0.72         # 0.036 m / 0.05 m: camera ahead of the rear axle (ruler)
+max_steer_deg: 18.7       # sysid run 2, both sides (R_min 0.13 m)
+latency_s: 0.18           # glass -> wheel motion: camera -> loop 157.5 ms p50 (S13b) + command -> wheel 22.5 ms (S13a)
+steer_deadzone: 2.0       # wheel %, car_real.yaml nominal (steering deadzone NOT measured; S13r sysid)
+a_coast: 30.0             # 1.5 m/s^2 / 0.05 m: neutral stops the car from ~0.37 m/s in 0.2-0.3 s
+# speed % -> lane widths / s: car_real.yaml speed_curve (sysid run 2: 0.16 / 0.37 / 0.47 m/s at 25 / 58 / 100 %) / 0.05
+speed_curve:
+  - [5, 0.0]
+  - [25, 3.2]
+  - [58, 7.4]
+  - [100, 9.4]

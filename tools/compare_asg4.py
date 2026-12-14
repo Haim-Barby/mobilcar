@@ -146,7 +146,7 @@ def run(args, upstream, mode, start, seconds):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--upstream", type=Path, default=ROOT / "sim/ASG4_OOP")
+    parser.add_argument("--upstream", type=Path, default=ROOT / "simulator")
     parser.add_argument("--config", type=Path, default=ROOT / "config/archive/real_car_slow_v10.json")
     parser.add_argument("--asg4-config", default="app/control/config/tuned_real_comp_crawl_s14y.yaml")
     parser.add_argument("--seconds", type=float, default=60.0)

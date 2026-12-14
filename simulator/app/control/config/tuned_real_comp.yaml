@@ -1,0 +1,18 @@
+# S14c: tuned_real.yaml (S14, PD t70) + command-history latency compensation (lat_comp: 1).
+# Gains are NOT retuned. The history models the nominal car of the profile (car_real.yaml: latency 0.18 s).
+# Hold-out cars 100-139, bypass, 60 s, drawn latency, `--car real`: m_tight exits 101 -> 8 (p10 1.0 -> 11.5 m),
+#   m_holdout 0 -> 0 (p10 13.07 -> 13.32 m), mean speed 0.245 -> 0.252 m/s; sub-R_min corners (m_uturn,
+#   x_friend) +10-60 % exits at the same p10 (S14w). Report: races/sim_s14_calibration/report.md section 7.
+# Use: --config app/control/config/tuned_real_comp.yaml (PD).
+pd:
+  k_bend: 2.6154
+  k_curv: 3.1231
+  k_err: 2.0981
+  kd: 0.0777
+  kf: 0.3061
+  kp: 0.2078
+  v_max: 87.8988
+  v_min: 35.9208
+  lat_comp: 1
+selector:
+  relock_frames: 2

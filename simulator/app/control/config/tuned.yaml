@@ -1,0 +1,31 @@
+# Tuned controller parameters (S9, app/training/tune.py on the bypass sim, Optuna TPE).
+# Objective: p10 distance to the first exit, 60 s runs, 8 training tracks x 6 cars each
+# (randomised car.yaml + perception noise), real-video guard (app/training/real_guard.py).
+# Picked from the top-3 by the hold-out report (hold-out track, cars 100-119, full render):
+#   pd = study trial #3 of top-3, pp = #2 of top-3. Report: races/sim_s9_tuning/report.md
+# Use: --pd-config app/control/config/tuned.yaml [--controller pp --pp-config <same file>]
+# Fixed (not tuned): latency_s 0.1, steer_deadzone 3 (car.yaml nominals), geometry, speed curve.
+pd:
+  k_bend: 0.8105
+  k_curv: 3.1403
+  k_err: 1.3552
+  kd: 0.0303
+  kf: 0.1825
+  kp: 0.7166
+  v_max: 67.5399
+  v_min: 25.6288
+pp:
+  L0: 2.1519
+  a_lat_max: 5.0888
+  conf_full: 0.2966
+  k_err: 0.9879
+  k_v: 0.1656
+  steer_gain: 1.2658
+  v_max: 59.8977
+# S9b: selector re-lock ramp. Real video: every >= 50 % wheel step was the first frame after a
+# held run; a 2-frame ramp caps them at 50 % (PD 12 -> 1, PP 11 -> 1 at exactly 50 %). 3 frames
+# removed them all but cost a Gate 2b exit (chicane s2 PP), so 2. Trust and BEV sanity stay at
+# their defaults: looser bend limits / slower trust lost the hold-out tail (fresh cars p10
+# 41 -> 3-13 m). See races/sim_s9b_selector/report.md and tuned_calibrated.yaml.
+selector:
+  relock_frames: 2

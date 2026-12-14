@@ -2,9 +2,9 @@
 
 Uses ASG4's app.tools.trace_track steps (ink_dark, chain, smooth_loop) but takes the SCALE from the board size
 the user gave (70 cm wide), not from an assumed lane width. Writes, every 1 cm (x_m, y_m, lane_w_m):
-  sim/ASG4_OOP/app/sim/tracks/pink_a.csv  route A (counter-clockwise seen from above)
-  sim/ASG4_OOP/app/sim/tracks/pink_b.csv  route B (clockwise: start bottom-left heading up, top straight to the right)
-  sim/ASG4_OOP/app/sim/tracks/x_home_rev.csv  the old home board driven the other way (x_home reversed)
+  simulator/app/sim/tracks/pink_a.csv  route A (counter-clockwise seen from above)
+  simulator/app/sim/tracks/pink_b.csv  route B (clockwise: start bottom-left heading up, top straight to the right)
+  simulator/app/sim/tracks/x_home_rev.csv  the old home board driven the other way (x_home reversed)
 Both pink files start on the left straight beside the car's spot in the photo.
 
 usage: .venv/bin/python tools/trace_pink_board.py PHOTO [--plot OUT.png]
@@ -19,7 +19,7 @@ import cv2
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-UP = ROOT / "sim/ASG4_OOP"
+UP = ROOT / "simulator"
 sys.path.insert(0, str(UP))
 from app.tools.trace_track import _tf, chain, homography_corners, smooth_loop  # noqa: E402
 

@@ -1,7 +1,6 @@
-# Vendored: ASG4_OOP (perception, control, real-car capture)
+# vendor/asg4: lane engine (perception, control, real-car capture)
 
-Source: https://github.com/aviya1221/ASG4_OOP, commit `65c800d20884aa7bd5c55afdf63bf7722127ba45`
-(2026-12-08 23:53), copied unchanged on 2026-12-09.
+Our team's lane engine, copied here on 2026-12-09 (same code as `simulator/app`).
 
 Copied: `app/pipeline.py`, `app/control/{latency_comp,pd_image,pure_pursuit,selector}.py` + `config/*.yaml`,
 `app/vision/{bev,camera_model,edge_track,lane_detector,lane_filter,lane_state}.py` + `config/`,

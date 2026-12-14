@@ -7,11 +7,11 @@ Version 1.0, 2026-12-14: section 0 is the simulator we used to tune the real car
 The Donkey Car Simulator (sections 1-8) runs our pipeline in a closed loop, but it is not like our car: a grey road with a yellow line, a big car, no measured delay, and tracks much wider than the board. Our first versions drove it well and then failed on the real board in the tight turns. To be close to the real video **and** to the way the real car moves, we needed the real board, the real car's turning and the real delay.
 
 ### 0.2 What we use
-Our FPV board simulator (**ASG4_OOP**, our team's simulator repository, [github.com/aviya1221/ASG4_OOP](https://github.com/aviya1221/ASG4_OOP); cloned into `sim/ASG4_OOP`, kept out of this repository), driven by [tools/sim_lap.py](../tools/sim_lap.py). What makes it close to our car:
+Our FPV board simulator, in [simulator/](../simulator/) (camera renderer, car model, noise model, referee and tracks), driven by [tools/sim_lap.py](../tools/sim_lap.py). What makes it close to our car:
 
 | Part | How it matches the real car |
 |---|---|
-| **Track** | Traced from a photo of our real board, 70 x 100 cm, 1 cm steps ([tools/trace_pink_board.py](../tools/trace_pink_board.py)): `pink_b` (the pink board), `x_home` and `x_home_rev` (the first home board, both ways). |
+| **Track** | Traced from a photo of our real board, 70 x 100 cm, 1 cm steps ([tools/trace_pink_board.py](../tools/trace_pink_board.py); files in `simulator/app/sim/tracks/`): `pink_b` (the pink board), `x_home` and `x_home_rev` (the first home board, both ways). |
 | **Camera picture** | Each frame is drawn from the car's position with a pinhole camera at the car's height, pitch and field of view, so the lane appears where it appears in the real video. |
 | **Car motion** | The turning limits measured on our car (`SIM_CAR_SET=max_steer_left_deg=20.7,max_steer_right_deg=24.5`; the default car file is our first, faulty car). |
 | **Delay** | 0.24 s from frame to wheels, close to the measured delay with UDP video (section 1.1 of [TRAINING_AND_BENCHMARK.md](TRAINING_AND_BENCHMARK.md)). |
@@ -22,8 +22,9 @@ Our FPV board simulator (**ASG4_OOP**, our team's simulator repository, [github.
 To check that a rule is not tuned to one board, every version also runs on 5 small tracks at the real car's scale (oval, tight, U-turn, hairpin, chicane) that were never used for tuning.
 
 ### 0.3 How to run
+Everything is in this repository (no download needed).
+
 ```bash
-git clone https://github.com/aviya1221/ASG4_OOP.git sim/ASG4_OOP
 # one run with video, the pink board, 60 s (also: double-click demo_run/simulator/demo3_sim_universal.command)
 SIM_CAR_SET=max_steer_left_deg=20.7,max_steer_right_deg=24.5 .venv/bin/python tools/sim_lap.py \
   --config config/universal_pink_anchor.json --track pink_b --latency 0.24 --seeds 0 --seconds 60 --video --out outputs/sim_pink
