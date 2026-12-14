@@ -1,0 +1,91 @@
+{
+  "_comment": "Demo 11 ANCHOR SMOOTH (2026-12-14) = universal_pink_anchor.json (demo 9) + ONE change: asg.pd.inside_max_share 2.0 (the k_inside centring pull <= 2 x the far term |kf * e_far|, so it fades out as e_far -> 0 instead of jumping on and off). Run 13:25: on straights e_far ~ 0 changes sign from noise and the uncapped pull (6 x e_near x gain 2) switched between full right and full left in single frames (1.49 s 45->99->32, 2.03 s 0->72): the wobble. Replay of 38 runs: full-lock reversals within 0.15 s 309 -> 37, mean |wheel step| 8.4 -> 6.3. Sim: pink_b 22/24 seeds clean (demo 9: 24/24): it keeps the car less far from the inner line in the sim's U, so run demo 9 first and this one only if the car still wobbles on straights. Previous comment: Demo 9 ANCHOR (2026-12-14, after run 13:25 of demo 8) = universal_pink_blip.json (demo 8) + TWO general changes (src/mobilcar/demo17.py, keys default off): (1) cs_anchor_z 0.13 / cs_anchor_x 0.05: a curve-lane reading votes for the curve side only if its dash chain STARTS at the car (first dash <= 0.13 m ahead, <= 0.05 m aside). Run 13:25 lap 1 (6.70 s): the chain lay on another part of the track crossing in front of the car (the 'two lines' on the overlay) and locked full RIGHT 1.3 s in a correct left HOLD -> off the board; 15.56 s the next line over -> onto the edge. Replay of 38 runs: every helpful curve-side fire kept, 11 removed (all lines elsewhere on the board). (2) anchored turn clamp ac_z 0.13: while ASG4 tracks and an anchored sharp-turn cue is in view, the wheel may not steer > 5 % the other way (not if the car is already 0.5 lane widths inside, not if ASG4's far point is >= 0.8 the other way). Run 13:25 every lap: the right U by the sign was seen by the curve lane 0.2-0.4 s before ASG4 (wheel stayed LEFT 19-31) -> U entered from the outside, onto the board's edge; 33.6 s: full RIGHT burst at the 90-deg left entry (k_inside) -> 55. Sim (new car locks, 8 tracks x 12 seeds): clean 90/96, exits 13 (demo 8 92, 11); pink_b 24/24 seeds clean, 0 exits (= demo 8). Previous comment: Demo 8 BLIP (2026-12-14, run 12:34) = universal_pink_steady.json (demo 7) + ONE change: cs_blip_n 2. A HOLD ends only after 2 tracked frames in a row; ONE tracked frame is a blip: the curve side keeps its decision and its lock. Run 12:34 lap 1: the curve side locked RIGHT before the sign hump, ONE tracked ASG4 frame ended the HOLD, the new HOLD failed the cs_pre_d check by 0.8 (35.8 > 35) -> stale LEFT 1.9 s -> off the board; laps 2-3 had no such frame and passed. Not 3: replay of run 22:48 19.9 s, a WRONG curve-side lock was ended by 2 real tracked frames. Launcher demo_run/pink_board/demo8_blip.command also runs map 19 (room map, display only, own thread) with --board-cm 70 100. Previous comment: Demo 7 STEADY (2026-12-14, research over all 38 runs of 2026-12-13) = universal_pink_curveside.json (demo 2 = demo 1 basic version + curve side) + two general changes, nothing else: (1) contra gate (gate_*): after the car turned 0.2-2.5 s at a lock to one side and lost the line, a line that appears far on the OTHER side (|e_far| > 1.2) is believed only after 3 such frames within 0.4 s; until then the turn goes on and the flip / mirror guards do not see those frames (runs 22:48 x3, 21:59 7-10 s, 22:51: 1-3 false frames, then the guards locked the wrong side -> off the board). (2) adaptive board white balance (wb_*): the gains follow the board's colour during the run (hallway runs 22:50 / 22:51: the start gains made the board green and the curve lane, which curve side needs, was blind 80-90 % of the time; replay with (2): 9-21 %). src/mobilcar/demo17.py ContraGate, AdaptiveBalance. Previous comment: DEMO 2 = basic version (universal_pink.json, tag basic-v1) + ONE change: curve side (src/mobilcar/demo17.py CurveSide, mirror_guard cs_* keys). When ASG4 goes blind (HOLD) holding a lock to one side while the curve lane (dashes on the ground) saw the line/turn on the OTHER side, lock to the curve lane's side until the line is tracked again. Run 21:32: fixes the 2 spins before the right U by the sign. PINK board, black or blue marker: = universal.json + asg.view \"wb\" (white balance on the board, gains from the lowest quarter of the first 8 frames: START ON THE BOARD). Offline check tools/surface_trials.py: same detection as the white board on 8 floors, also light blue marker.",
+  "_demo17": {
+    "mirror_guard": {
+      "_comment": "see src/mobilcar/demo17.py",
+      "enabled": true,
+      "pre_ef": 1.0,
+      "jump": 2.0,
+      "max_s": 2.0,
+      "wheel_right": 100.0,
+      "wheel_left": 0.0,
+      "cs_s": 0.4,
+      "cs_ef": 0.6,
+      "cs_votes": 2,
+      "cs_d": 25.0,
+      "cs_max_s": 2.0,
+      "cs_pre_s": 0.3,
+      "cs_pre_d": 35.0,
+      "cs_pre_ef": 1.2,
+      "cs_need_turn": true,
+      "cs_blip_n": 2,
+      "gate_hold_s": 0.2,
+      "gate_ef": 1.2,
+      "gate_n": 3,
+      "gate_count_s": 0.4,
+      "gate_run_max_s": 2.5,
+      "gate_window_s": 0.8,
+      "wb_rate": 0.05,
+      "wb_ratio_max": 1.6,
+      "wb_v_lo": 0.5,
+      "wb_v_hi": 1.6,
+      "cs_anchor_z": 0.13,
+      "cs_anchor_x": 0.05,
+      "ac_z": 0.13,
+      "ac_x": 0.05,
+      "ac_allow": 5.0,
+      "ac_e_max": 0.5,
+      "ac_ef": 0.8
+    }
+  },
+  "asg": {
+    "enabled": true,
+    "config": "vendor/asg4/app/control/config/tuned_real_comp_crawl_s14z.yaml",
+    "pd": {
+      "inside_cap": 0.0,
+      "k_inside": 6.0,
+      "inside_max_share": 2.0,
+      "v_min": 20.0,
+      "hold_v_floor": 20.0,
+      "lock_v_floor": 20.0
+    },
+    "lock_guard_s": 4.5,
+    "lock_guard_gap_s": 0.3,
+    "hold_flip_s": 0.3,
+    "curve": {
+      "enabled": true,
+      "vet": false,
+      "fill": false,
+      "prefer_chain": false,
+      "relock": false,
+      "far_override": false,
+      "turn_clamp": false
+    },
+    "sharp_k": 2.0,
+    "sharp_lock": false,
+    "sharp_speed": 16.0,
+    "sharp_view": 0.25,
+    "view": "wb"
+  },
+  "car": {
+    "command_map": "asg4",
+    "asg_throttle_deadzone": 16
+  },
+  "stream": {
+    "source": "udp",
+    "udp_fallback_rtsp": true,
+    "rtsp_latency_s": 0.35,
+    "low_delay": true,
+    "validate_frames": true,
+    "frozen_check": true
+  },
+  "live": {
+    "lean": true
+  },
+  "timing": {
+    "enabled": true,
+    "csv": true,
+    "console_every_s": 2.0,
+    "overlay": true
+  }
+}

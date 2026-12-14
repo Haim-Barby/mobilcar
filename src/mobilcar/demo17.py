@@ -96,6 +96,29 @@ class MirrorGuardConfig:
     # (pre_ok) and a fired side are kept, and a fired side stays locked during the blip itself (same continuity idea
     # as the contra gate: real re-acquisitions last 10-15 frames, false ones 1-2).
     cs_blip_n: int = 0
+    # Demo 9 ANCHOR (2026-12-14, run 13:25 of demo 8; cs_anchor_z 0 = off = demos 2-8). A curve-lane reading votes for
+    # the curve side only if its dash chain STARTS at the car: first dash <= cs_anchor_z m ahead of the rear axle and
+    # <= cs_anchor_x m to the side. Run 13:25 lap 1 (6.70 s) the chain lay on ANOTHER part of the track that crossed
+    # in front of the car (first dash 0.14-0.17 m ahead, the "two lines" of the overlay) and its right cue locked full
+    # RIGHT 1.3 s during a correct left HOLD -> off the board; 15.56 s the chain started 0.06-0.10 m to the side (the
+    # next line over) -> full right 0.5 s onto the edge. Every curve-side fire that saved a run (21:32 x2, 12:34 laps
+    # 1-2, 13:23) had its chain starting 0.09-0.12 m ahead and within 0.04 m to the side.
+    cs_anchor_z: float = 0.0
+    cs_anchor_x: float = 0.05
+    # Demo 9 anchored turn clamp (ac_z 0 = off). While ASG4 is tracking (not HOLD) and the curve lane shows a sharp
+    # turn cue whose dash chain is anchored (same test: first dash <= ac_z ahead, <= ac_x aside), the wheel may not
+    # steer more than ac_allow % to the OTHER side, unless the car is already ac_e_max lane widths on the turn's inside.
+    # Run 13:25, the right U by the sign after the left bend (25.0, 36.05, 58.8 s, every lap): the anchored cue R70-87
+    # came 0.2-0.4 s before ASG4's far point changed side, the wheel stayed LEFT 19-31 meanwhile, the car entered the
+    # U from its outside and the HOLD carried it onto the board's edge. (The old v4 turn_clamp acted on any cue,
+    # including chains on another part of the track, and was worse in the sim.)
+    ac_z: float = 0.0
+    ac_x: float = 0.05
+    ac_allow: float = 5.0
+    ac_e_max: float = 0.5
+    ac_ef: float = 0.8          # ... and never while ASG4's own far point is >= ac_ef lane widths on the OTHER side: run
+                                # 13:25 36.43-36.56 the curve lane still held an old LEFT cue (turn_hold_s) while ASG4
+                                # read the right U at +0.9..+1.2; a clamp there would have blocked the U turn-in
     # Turn budget (2026-12-13 21:59, demo 5 = demo 2 + this; tb_left 0 and tb_right 0 = off). On the pink board the
     # only left turn is the U at the bottom; the sharp right hump by the sign comes right after it. Every known
     # fall there (16:20 7.6 + 56.5, 17:17 53.7, 17:18 15.4, 21:32 19.95, 21:59 46.4 + 69.8) was a HOLD at full LEFT
@@ -152,6 +175,29 @@ class MirrorGuardConfig:
     wb_ratio_max: float = 1.6
     wb_v_lo: float = 0.5
     wb_v_hi: float = 1.6
+
+
+def anchored(cr, z_max: float, x_max: float) -> bool:
+    """Demo 9: the curve lane's dash chain starts at the car (first dash <= z_max m ahead, <= x_max m aside), so its
+    cues belong to the car's own lane and not to another part of the track seen across the board."""
+    ch = getattr(cr, "chain", None)
+    if ch is None or len(ch) == 0:
+        return False
+    return float(ch[0][1]) <= z_max and abs(float(ch[0][0])) <= x_max
+
+
+def anchored_clamp(cad, wheel: float, e_near: float, cr, e_far: float = 0.0) -> float:
+    """Demo 9 (ac_*): no steering against an anchored sharp-turn cue while ASG4 is tracking (see MirrorGuardConfig)."""
+    c = _installed
+    if cr is None or cr.turn == 0 or getattr(cad.inner.edge_track, "mode", "") == "hold":
+        return wheel
+    if not anchored(cr, c.ac_z, c.ac_x) or e_far * cr.turn <= -c.ac_ef:
+        return wheel
+    if cr.turn > 0 and wheel < 50.0 - c.ac_allow and e_near > -c.ac_e_max:
+        return 50.0 - c.ac_allow
+    if cr.turn < 0 and wheel > 50.0 + c.ac_allow and e_near < c.ac_e_max:
+        return 50.0 + c.ac_allow
+    return wheel
 
 
 class HoldSide:
@@ -221,7 +267,7 @@ class CurveSide:
 
     def note(self, t: float, cr) -> None:
         c = self.cfg
-        if cr is not None:
+        if cr is not None and (c.cs_anchor_z <= 0.0 or anchored(cr, c.cs_anchor_z, c.cs_anchor_x)):
             if cr.turn:
                 self.votes.append((t, 1 if cr.turn > 0 else -1, True))
             elif cr.source in ("center", "edges") and cr.e_far is not None and abs(cr.e_far) >= c.cs_ef:
@@ -519,6 +565,19 @@ def install(cfg: MirrorGuardConfig) -> None:
     _installed = cfg
     hold_flip = asg_engine.AsgPipeline.hold_flip
     step = asg_engine.AsgPipeline.step
+    clamp = asg_engine.CurveAdapter.clamp
+    step_v4 = asg_engine._step_v4
+
+    def step_v4_ef(inner, outside, cad, frame, t):
+        out = step_v4(inner, outside, cad, frame, t)
+        cad.__dict__["_ef_now"] = float(out[0].cmd.e_far)   # ASG4's far point of this frame, for clamp_ac
+        return out
+
+    def clamp_ac(self, wheel, e_near, cr, t=0.0):
+        wheel = clamp(self, wheel, e_near, cr, t)
+        if _installed.ac_z > 0.0:
+            wheel = anchored_clamp(self, wheel, e_near, cr, self.__dict__.get("_ef_now", 0.0))
+        return wheel
 
     def hold_flip_mg(self, wheel, t, mode, tracked, e_far=0.0):
         if _installed.gate_hold_s > 0.0:
@@ -605,3 +664,5 @@ def install(cfg: MirrorGuardConfig) -> None:
 
     asg_engine.AsgPipeline.hold_flip = hold_flip_mg
     asg_engine.AsgPipeline.step = step_mg
+    asg_engine.CurveAdapter.clamp = clamp_ac
+    asg_engine._step_v4 = step_v4_ef
