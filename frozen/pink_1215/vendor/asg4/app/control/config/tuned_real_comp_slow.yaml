@@ -1,0 +1,16 @@
+# S13r diagnostic: tuned_real_comp.yaml with v_max 88 -> 60 (gains, v_min and lat_comp unchanged).
+# Home board, 2026-12-06: at v_max 88 the car crossed the lane in every bend (0 laps, ~13 exits in 92 s).
+# A slow race separates speed / latency (slow clears the bends) from radius / perception (slow still exits).
+# Use: python -m app.web.server --source real --config app/control/config/tuned_real_comp_slow.yaml
+pd:
+  k_bend: 2.6154
+  k_curv: 3.1231
+  k_err: 2.0981
+  kd: 0.0777
+  kf: 0.3061
+  kp: 0.2078
+  v_max: 60.0
+  v_min: 35.9208
+  lat_comp: 1
+selector:
+  relock_frames: 2

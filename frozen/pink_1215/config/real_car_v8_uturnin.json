@@ -1,0 +1,55 @@
+{
+  "_comment": "Demo 13 (v8.0) = demo 12 (real_car_v7_uentry.json) + U turn-in fixes from run 22:45 (U failed 4/4: full left at byte 147 from turn-in, yet the car reached the U's bottom on the outer line and left over the edge). (1) u_turn_in: after the hump the U starts at e_far <= 0.4 (earlier, before the far point reads a sharp left) and the wheel is held full left until the line is tracked with e_far > -0.4 for 0.25 s (max 4 s): no wrong-way frame at turn-in, no release on a false relock at the exit. (2) u_right_speed 13: byte 147 already in the hump (lateness = speed x delay). (3) u_speed 9 = byte 146 in the U, with a stall check: picture unchanged 0.3 s -> byte 148. (4) u_offset 0 (the car was already on the outside).",
+  "asg": {
+    "enabled": true,
+    "config": "vendor/asg4/app/control/config/tuned_real_comp_crawl_s14z.yaml",
+    "pd": {
+      "inside_cap": 0.0,
+      "k_inside": 6.0,
+      "inside_max_share": 0.0,
+      "v_min": 20.0,
+      "hold_v_floor": 20.0,
+      "lock_v_floor": 20.0
+    },
+    "left_cap_speed": 16.0,
+    "left_cap_ef": -0.4,
+    "lock_guard_s": 4.5,
+    "lock_guard_gap_s": 0.3,
+    "hold_flip_s": 0.3,
+    "u_after_right_s": 1.5,
+    "u_speed": 9.0,
+    "u_offset": 0.0,
+    "u_turn_in": true,
+    "u_early_ef": 0.4,
+    "u_lock_wheel": 0.0,
+    "u_exit_s": 0.25,
+    "u_lock_max_s": 4.0,
+    "u_right_speed": 13.0,
+    "u_stall_motion": 2.5,
+    "u_stall_s": 0.3,
+    "u_stall_speed": 16.0
+  },
+  "car": {
+    "command_map": "asg4",
+    "asg_steer_right_max": 60,
+    "asg_steer_right_sat": 60,
+    "asg_throttle_deadzone": 16
+  },
+  "stream": {
+    "source": "udp",
+    "udp_fallback_rtsp": true,
+    "rtsp_latency_s": 0.35,
+    "low_delay": true,
+    "validate_frames": true,
+    "frozen_check": true
+  },
+  "live": {
+    "lean": true
+  },
+  "timing": {
+    "enabled": true,
+    "csv": true,
+    "console_every_s": 2.0,
+    "overlay": true
+  }
+}

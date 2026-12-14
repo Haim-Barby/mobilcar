@@ -1,0 +1,20 @@
+# Tuned controller for the REAL micro car (S14): `python -m app.training.tune --controller pd --car real
+#   --start app/control/config/tuned.yaml --trials 80 --seeds 6` (Optuna TPE on the calibrated bypass:
+# car_real.yaml + noise_real.yaml, 8 micro tracks incl. 0.115 m bends < R_min, real-video guard on).
+# Picked trial #70 of the top-3 by the hold-out (cars 100-139, never seen in tuning): fewest exits.
+#   m_holdout p10 9.59 -> 13.07 m, 0 exits (S9 tuned.yaml -> this), mean speed 0.18 -> 0.25 m/s;
+#   tight bends (m_tight + m_uturn, 80 runs): exits 357 -> 263; other micro tracks 0 exits.
+#   Same ordering at fixed latency 0.155 s and 0.22 s. Report: races/sim_s14_calibration/report.md
+# Use: --config app/control/config/tuned_real.yaml (PD). PP is not tuned for the real car: its BEV camera
+# still comes from real.yaml (big-car geometry), see S14b.
+pd:
+  k_bend: 2.6154
+  k_curv: 3.1231
+  k_err: 2.0981
+  kd: 0.0777
+  kf: 0.3061
+  kp: 0.2078
+  v_max: 87.8988
+  v_min: 35.9208
+selector:
+  relock_frames: 2

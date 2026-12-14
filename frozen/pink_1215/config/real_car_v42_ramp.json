@@ -1,0 +1,42 @@
+{
+  "_comment": "Demo 13 (v4.2): = demo 12 (real_car_v4_curve.json) + continuous turn clamp (asg.curve.clamp_ramp). The clamp is a strength 0..1: on at once when the turn cue appears (no entry lag), partial from the dash chain's own bend 40-60 deg, released over 0.3 s instead of in one step, and faded out over e 0.5-0.65 instead of a hard gate at 0.5. Replay (open loop): wheel jumps > 30 129 -> 115 (video_phone/original.mp4), 92 -> 65 (run 08:20); turn entries not later (median 0); the 100 bursts at the 08:20 left U become 60-82. far_smooth and inside_max_share were measured and left off.",
+  "asg": {
+    "enabled": true,
+    "config": "vendor/asg4/app/control/config/tuned_real_comp_crawl_s14z.yaml",
+    "pd": {
+      "inside_cap": 0.0,
+      "k_inside": 6.0,
+      "inside_max_share": 0.0,
+      "v_min": 20.0,
+      "hold_v_floor": 20.0
+    },
+    "curve": {
+      "enabled": true,
+      "vet": true,
+      "fill": true,
+      "far_override": true,
+      "turn_clamp": true,
+      "clamp_ramp": true
+    }
+  },
+  "car": {
+    "command_map": "asg4"
+  },
+  "stream": {
+    "source": "udp",
+    "udp_fallback_rtsp": true,
+    "rtsp_latency_s": 0.35,
+    "low_delay": true,
+    "validate_frames": true,
+    "frozen_check": true
+  },
+  "live": {
+    "lean": true
+  },
+  "timing": {
+    "enabled": true,
+    "csv": true,
+    "console_every_s": 2.0,
+    "overlay": true
+  }
+}

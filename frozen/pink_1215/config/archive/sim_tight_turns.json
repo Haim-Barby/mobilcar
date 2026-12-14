@@ -1,0 +1,11 @@
+{
+  "controller": {
+    "speed_straight_max": 80,
+    "speed_curve_min": 35,
+    "slow_down": 0.3
+  },
+  "sim": {
+    "steering_scale": 0.9,
+    "throttle_max": 0.16
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "_comment": "Demo 16 (v11.0, wide entry) = demo 13 (real_car_v8_uturnin.json) + the left U taken WIDE: after the hump, the car first aims ~3.5 cm RIGHT of the line (u_offset 0.7 centre-to-edge widths), then full left. Why (12-11 research, phone paths on board #1): full left turns the car at R ~14.5 cm, the U is R ~12.4 cm, so from the centre the car's circle cannot follow the U; from ~2-3 cm outside it is about concentric with it. Also: the U starts later (e_far <= -0.8; demo13 0.4 was ~0.35 s early and cut inside), the full-left hold ends after 150 deg of rotation measured from the picture (the line is not seen in the U's second half; demo13/15 held 180-200 deg), then straight while still blind; no U start while the car still turns right (> 70 deg/s). Sim with the measured car, 16 runs x 40 s: 4 exits / 32 laps (demo12 3/20, demo13 29/16). Normal direction only.",
+  "asg": {
+    "enabled": true,
+    "config": "vendor/asg4/app/control/config/tuned_real_comp_crawl_s14z.yaml",
+    "pd": {
+      "inside_cap": 0.0,
+      "k_inside": 6.0,
+      "inside_max_share": 0.0,
+      "v_min": 20.0,
+      "hold_v_floor": 20.0,
+      "lock_v_floor": 20.0
+    },
+    "left_cap_speed": 16.0,
+    "left_cap_ef": -0.4,
+    "lock_guard_s": 4.5,
+    "lock_guard_gap_s": 0.3,
+    "hold_flip_s": 0.3,
+    "u_after_right_s": 1.5,
+    "u_speed": 9.0,
+    "u_offset": 0.7,
+    "u_turn_in": true,
+    "u_early_ef": -0.8,
+    "u_lock_wheel": 0.0,
+    "u_exit_s": 0.25,
+    "u_lock_max_s": 4.0,
+    "u_right_speed": 13.0,
+    "u_stall_motion": 2.5,
+    "u_stall_s": 0.3,
+    "u_stall_speed": 16.0,
+    "u_offset_ef": -0.8,
+    "u_left_ef": -0.8,
+    "u_gyro_deg": 150.0,
+    "u_start_right_dps": 70.0
+  },
+  "car": {
+    "command_map": "asg4",
+    "asg_steer_right_max": 60,
+    "asg_steer_right_sat": 60,
+    "asg_throttle_deadzone": 16
+  },
+  "stream": {
+    "source": "udp",
+    "udp_fallback_rtsp": true,
+    "rtsp_latency_s": 0.35,
+    "low_delay": true,
+    "validate_frames": true,
+    "frozen_check": true
+  },
+  "live": {
+    "lean": true
+  },
+  "timing": {
+    "enabled": true,
+    "csv": true,
+    "console_every_s": 2.0,
+    "overlay": true
+  }
+}

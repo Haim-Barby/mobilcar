@@ -1,0 +1,46 @@
+{
+  "_comment": "Demo 12 (v7.0) = demo 11 (real_car_v6_rightcap.json) + three fixes from run 20:58. (1) U entry after the S: a right lock held >= 0.6 s (the S's right lobe) arms a 1.5 s window; in it and through the left U that starts in it, speed <= 13 % (byte 147; demo 11 sent 148-149 in the S and the U alike) and, before the U starts, the target line is 0.15 lane widths right of the line (run 20:58: turn-in ~0.15 lane widths LEFT of centre, every lap left the U wide). Nothing else on the track follows a right lock. (2) HOLD flip guard 0.3 s: a HOLD steering the other way than the turn just tracked keeps the tracked wheel (lap 3 mid-S: right lobe tracked, one bad fit, HOLD full LEFT for 3 s and off the board). (3) spin guard counts through dips <= 0.3 s (lap 3: 8 s right spin never eased). If the car stalls in the U at 147, set u_speed 16 (148).",
+  "asg": {
+    "enabled": true,
+    "config": "vendor/asg4/app/control/config/tuned_real_comp_crawl_s14z.yaml",
+    "pd": {
+      "inside_cap": 0.0,
+      "k_inside": 6.0,
+      "inside_max_share": 0.0,
+      "v_min": 20.0,
+      "hold_v_floor": 20.0,
+      "lock_v_floor": 20.0
+    },
+    "left_cap_speed": 16.0,
+    "left_cap_ef": -0.4,
+    "lock_guard_s": 4.5,
+    "lock_guard_gap_s": 0.3,
+    "hold_flip_s": 0.3,
+    "u_after_right_s": 1.5,
+    "u_speed": 13.0,
+    "u_offset": 0.15
+  },
+  "car": {
+    "command_map": "asg4",
+    "asg_steer_right_max": 60,
+    "asg_steer_right_sat": 60,
+    "asg_throttle_deadzone": 16
+  },
+  "stream": {
+    "source": "udp",
+    "udp_fallback_rtsp": true,
+    "rtsp_latency_s": 0.35,
+    "low_delay": true,
+    "validate_frames": true,
+    "frozen_check": true
+  },
+  "live": {
+    "lean": true
+  },
+  "timing": {
+    "enabled": true,
+    "csv": true,
+    "console_every_s": 2.0,
+    "overlay": true
+  }
+}

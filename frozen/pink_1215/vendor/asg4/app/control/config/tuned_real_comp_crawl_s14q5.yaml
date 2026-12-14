@@ -1,0 +1,30 @@
+# S14q5 (drive 20261207_093301 / _093404 + phone races/s14q4_phone_a/_b.mp4, decided with the user): = _s14q4 with
+# steer_gain 1.6 -> 2.0 and inside_hold on. The S and the corner after it passed 3 of 4 times, always on the outer
+# line at the corner: after the right U the car is on the inside of the coming left bend and kp * e pulled it out
+# (W57-74 for ~0.6 s), then full left lock came ~0.8 s after the bend showed. Replay estimate (open loop), the lap
+# that fell: full left lock 35.47 -> 35.13 (gain 2.0) -> 34.83 (+ inside hold), ~10 cm earlier at ~0.17 m/s.
+# Steering saturation in real_car.yaml stays ON (left lock yaw 49-57 deg/s already at 16 %).
+# Use: python -m app.web.server --source real --config app/control/config/tuned_real_comp_crawl_s14q5.yaml
+# (page speed cap 30 %)
+pd:
+  k_bend: 2.6154
+  k_curv: 3.1231
+  k_err: 2.0981
+  kd: 0.0777
+  kf: 0.3061
+  kp: 0.2078
+  steer_gain: 2.0
+  inside_hold: 1
+  v_max: 30.0
+  v_min: 16.0
+  lat_comp: 1
+  hold_v_floor: 16.0
+  hold_floor_s: 2.0
+selector:
+  relock_frames: 2
+edge_track:
+  enabled: true
+  keep_offset: true
+  prefer_inner: true
+  track_s: 0.0
+  hold_s: 2.0

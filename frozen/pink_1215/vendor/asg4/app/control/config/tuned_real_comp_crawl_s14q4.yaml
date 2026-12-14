@@ -1,0 +1,30 @@
+# S14q4 (drive 20261207_085635 / _085743 + phone races/s14q3_phone.mp4, decided with the user): = _s14q3 with
+# v_min 22 -> 16 and no lock floor (yaw at full lock scales with speed: no slip, and no stall at 15 %; a late turn-in
+# costs distance ~ speed: 0.65 s at 22 % = ~8.5 cm before the corner after the S), hold_s 2.5 -> 2.0 (reversed
+# direction: a 3 s left hold ran past the U into the book). Steering saturation in real_car.yaml is ON from this block
+# (steer_right_sat 96 / steer_left_sat 127: smaller radius at full lock).
+# Earlier steps: _s14q3 = hold-only fallback (track_s 0); _s14q2 = steer_gain 1.6; _s14q = tracker continuity
+# (keep_offset + prefer_inner); see ROADMAP S14q.
+# Use: python -m app.web.server --source real --config app/control/config/tuned_real_comp_crawl_s14q4.yaml
+# (page speed cap 30 %)
+pd:
+  k_bend: 2.6154
+  k_curv: 3.1231
+  k_err: 2.0981
+  kd: 0.0777
+  kf: 0.3061
+  kp: 0.2078
+  steer_gain: 1.6
+  v_max: 30.0
+  v_min: 16.0
+  lat_comp: 1
+  hold_v_floor: 16.0
+  hold_floor_s: 2.0
+selector:
+  relock_frames: 2
+edge_track:
+  enabled: true
+  keep_offset: true
+  prefer_inner: true
+  track_s: 0.0
+  hold_s: 2.0

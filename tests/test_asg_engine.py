@@ -161,6 +161,7 @@ LAUNCHERS = {
     "demo_run/simulator/demo2_sim_mini_monaco.command": ("sim_mini_monaco", False),
     "demo_run/simulator/demo3_sim_universal.command": ("universal", False),
     "demo_run/pink_board/demo1_basic_version.command": ("universal_pink", True),   # base version (21:32)
+    "demo_run/pink_board/demo21_pink_1215_exact.command": ("universal_pink", True),   # frozen copy of tag pink-1215 (12:15 run)
     "demo_run/pink_board/demo2_curve_side.command": ("universal_pink_curveside", True),   # basic + curve side
     "demo_run/pink_board/demo5_left_budget.command": ("universal_pink_leftbudget", True),   # demo 2 + turn budget
     "demo_run/pink_board/demo6_turn_budget.command": ("universal_pink_turnbudget", True),   # demo 5 + whole-turn budget
