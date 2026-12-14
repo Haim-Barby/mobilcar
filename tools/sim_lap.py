@@ -3,7 +3,7 @@
 Track x_home = the user's home board (traced from a phone video, 70 x 100 cm; it is the board
 seen from the other end, so the S is on the right here). Car real_board = the user's car
 (steering locks, wheelbase, camera). The delay is set to the one measured on THIS Mac with the
-user's car (calibration/mine: command -> camera sees it 0.54 s), not ASG4's 0.18 s.
+user's car (old car, measured before the 2026-12-09 swap; calibration/mine, since deleted: command -> camera sees it 0.54 s), not ASG4's 0.18 s.
 
 A lap passes when the car goes round the whole track and the referee counts no exit
 (exit = both front or both rear wheels past one edge line = the car left the lane).
@@ -38,7 +38,7 @@ from mobilcar.config import load_config  # noqa: E402
 from mobilcar.mapped_drive import MappedDrive, map_line  # noqa: E402
 from mobilcar.pipeline import LanePipeline  # noqa: E402
 
-# the user's car on this Mac (calibration/mine/delay.json: command -> camera half-way 0.54 s)
+# the user's car on this Mac (old car, measured before the 2026-12-09 swap; calibration/mine/delay.json, since deleted: command -> camera half-way 0.54 s)
 REAL_LATENCY_S = 0.53
 # the user's car at Speed 50 %: ~0.12-0.125 m/s on the board (dash flow 133 bird px/s at
 # 1070 px/m; phone lap ~25 s / 3.05 m). real_board gives 0.162 m/s there -> scale 0.77
