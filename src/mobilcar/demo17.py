@@ -88,6 +88,14 @@ class MirrorGuardConfig:
                                 # (13:23 42.2 s: cue R61 then mirrored L63 within 0.3 s).
     cs_need_turn: bool = True   # fire only if at least one of the votes is the curve lane's sharp-turn cue (>= 60 deg):
                                 # replay 21:32 18.08 s, e_far votes +0.6..+0.9 alone mid-way through the left bend
+    # Demo 8 (2026-12-14, run 12:34 lap 1; 0 = off = demos 2-7). A HOLD ends only after cs_blip_n tracked frames in a
+    # row. Run 12:34 10.03 s: the curve side locked RIGHT for one frame, then ONE tracked ASG4 frame (conf 0.75, far
+    # -0.62) ended the HOLD; the next HOLD re-checked cs_pre_d, which now included that frame (|14.2 - 50| = 35.8 >
+    # 35) -> no curve side -> stale far LEFT 1.9 s -> off the board (laps 2 and 3 at the same spot had no such frame:
+    # right lock, fine). With this, fewer than cs_blip_n tracked frames are a blip: the HOLD's first-frame decision
+    # (pre_ok) and a fired side are kept, and a fired side stays locked during the blip itself (same continuity idea
+    # as the contra gate: real re-acquisitions last 10-15 frames, false ones 1-2).
+    cs_blip_n: int = 0
     # Turn budget (2026-12-13 21:59, demo 5 = demo 2 + this; tb_left 0 and tb_right 0 = off). On the pink board the
     # only left turn is the U at the bottom; the sharp right hump by the sign comes right after it. Every known
     # fall there (16:20 7.6 + 56.5, 17:17 53.7, 17:18 15.4, 21:32 19.95, 21:59 46.4 + 69.8) was a HOLD at full LEFT
@@ -207,6 +215,9 @@ class CurveSide:
         self.tracked: list[tuple[float, float, float]] = []   # (t, wheel, ASG4 e_far) of the last tracked frames
         self.in_hold = False
         self.pre_ok = False                             # decided on the first HOLD frame
+        self.blip = 0                                   # demo 8: tracked frames in a row inside a HOLD
+        self.blipping = False                           # demo 8: this frame is a blip with a fired side kept locked
+        self.blips = 0                                  # demo 8: blips that kept a fired side
 
     def note(self, t: float, cr) -> None:
         c = self.cfg
@@ -219,12 +230,28 @@ class CurveSide:
 
     def apply(self, wheel: float, t: float, mode: str, tracked: bool = True, e_far: float = 0.0) -> tuple[float, bool]:
         c = self.cfg
+        self.blipping = False
         if mode != "hold":
-            self.side, self.in_hold = 0, False
+            if c.cs_blip_n > 0 and self.in_hold and tracked:
+                self.blip += 1
+                self.tracked.append((t, wheel, e_far))  # as in demo 7: a later HOLD's pre check sees these frames
+                self.tracked = [x for x in self.tracked if t - x[0] <= c.cs_pre_s]
+                if self.blip < c.cs_blip_n:            # a blip: the HOLD goes on
+                    if self.side != 0 and t - self.t0 <= c.cs_max_s:
+                        if self.blip == 1:
+                            self.blips += 1
+                        self.blipping = True
+                        lock = c.wheel_right if self.side > 0 else c.wheel_left
+                        return lock, lock != wheel
+                    return wheel, False
+                self.side, self.in_hold, self.blip = 0, False, 0   # cs_blip_n tracked frames in a row: HOLD over
+                return wheel, False
+            self.side, self.in_hold, self.blip = 0, False, 0
             if tracked:
                 self.tracked.append((t, wheel, e_far))
                 self.tracked = [x for x in self.tracked if t - x[0] <= c.cs_pre_s]
             return wheel, False
+        self.blip = 0
         if not self.in_hold:                        # first HOLD frame: was the car already at a lock before it?
             self.in_hold = True
             pre = [(w, ef) for tw, w, ef in self.tracked if t - tw <= c.cs_pre_s + 0.15]
@@ -559,7 +586,12 @@ def install(cfg: MirrorGuardConfig) -> None:
             cs = self.__dict__.get("_curve_side")
             if cs is None:
                 cs = self.__dict__["_curve_side"] = CurveSide(_installed)
-            if cs.active and res.command.state == "HOLD":
+            if cs.blipping and res.command.state == "TRACKING":   # demo 8: a 1-2 frame blip inside a curve-side HOLD
+                res.detection.source += "/cside/blip"
+                res.command.state = "HOLD"
+                if kw.get("render", True):
+                    res.overlay = self._draw(res.frame, res)
+            elif cs.active and res.command.state == "HOLD":
                 res.detection.source += "/cside"
             cs.note(t, res.curve)                  # read every frame, HOLD included; used from the next frame
         if _installed.tb_left > 0.0 or _installed.tb_right > 0.0:

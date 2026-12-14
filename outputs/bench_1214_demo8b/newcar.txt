@@ -1,0 +1,4 @@
+latency 0.24 s, 40 s per run, seeds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+config                             pink_b       x_home   x_home_rev       m_oval      m_tight      m_uturn    m_hairpin    m_chicane   total
+universal_pink_blip          12/12 L12 X0 S0 12/12 L12 X1 S0 11/12 L12 X1 S0 12/12 L24 X0 S0 11/12 L24 X3 S0 12/12 L36 X0 S0 12/12 L24 X2 S0 10/12 L12 X4 S0   clean 92 laps 156 exits 11 stops 0
+cell = clean first laps / runs, L laps, X exits (car left the lane), S runs that ended standing still

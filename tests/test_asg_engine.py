@@ -165,6 +165,7 @@ LAUNCHERS = {
     "demo_run/pink_board/demo5_left_budget.command": ("universal_pink_leftbudget", True),   # demo 2 + turn budget
     "demo_run/pink_board/demo6_turn_budget.command": ("universal_pink_turnbudget", True),   # demo 5 + whole-turn budget
     "demo_run/pink_board/demo7_steady.command": ("universal_pink_steady", True),   # demo 2 + contra gate + adaptive wb
+    "demo_run/pink_board/demo8_blip.command": ("universal_pink_blip", True),   # demo 7 + blip-tolerant curve side + map 19
     "demo_run/white_board/demo1_universal_white.command": ("universal", True),
     "demo_run/white_board/demo2_universal_watch.command": ("universal", False),   # watch only
     "demo_run/white_board/demo3_unique_u_demo13.command": ("real_car_v8_uturnin", True),
@@ -202,6 +203,43 @@ def test_launcher_config_drive_flag_and_executable(name):
     assert ("--drive" in text) == drives
     if cfg is not None:
         assert f"config/{cfg}.json" in text and (ROOT / "config" / f"{cfg}.json").exists()
+
+
+def test_demo_8_is_demo_7_with_blip_config_and_room_map():
+    folder = ROOT / "demo_run/pink_board"
+    def commands(name):
+        return [line for line in (folder / name).read_text().splitlines() if line and not line.startswith("#")]
+    d7, d8 = commands("demo7_steady.command"), commands("demo8_blip.command")
+    assert d8 == [d7[0], d7[1].replace("universal_pink_steady", "universal_pink_blip") + " --map-drive 19 --board-cm 70 100",
+                  *d7[2:]]
+    c7 = json.loads((ROOT / "config/universal_pink_steady.json").read_text())
+    c8 = json.loads((ROOT / "config/universal_pink_blip.json").read_text())
+    mg8 = dict(c8["_demo17"]["mirror_guard"])
+    assert mg8.pop("cs_blip_n") == 2
+    assert mg8 == c7["_demo17"]["mirror_guard"]
+    assert {k: v for k, v in c8.items() if k not in ("_comment", "_demo17")} == \
+        {k: v for k, v in c7.items() if k not in ("_comment", "_demo17")}
+
+
+def test_curve_side_blip_keeps_the_lock_only_with_cs_blip_n():
+    from types import SimpleNamespace
+    from mobilcar import demo17
+    cfg7 = demo17.load_demo17(ROOT / "config/universal_pink_steady.json")
+    cfg8 = demo17.load_demo17(ROOT / "config/universal_pink_blip.json")
+    def run(cfg, n_blip):
+        cs, t, out = demo17.CurveSide(cfg), 0.0, []
+        for _ in range(8):                             # tracked, wheel 20 (not a lock), curve lane sees a right turn
+            t += 0.033; cs.note(t, SimpleNamespace(turn=80, source="center", e_far=0.9)); cs.apply(20.0, t, "track", True, -0.6)
+        seq = ["hold"] * 3 + ["track"] * n_blip + ["hold"] * 3 + ["track"] * 3
+        for m in seq:
+            t += 0.033
+            cs.note(t, SimpleNamespace(turn=80, source="center", e_far=0.9))
+            w, _ = cs.apply(0.0 if m == "hold" else 5.0, t, m, True, -0.6)
+            out.append(w)
+        return out
+    assert run(cfg7, 1)[3] == 5.0                     # demo 7: one tracked frame ends the curve side
+    assert run(cfg8, 1)[:7] == [100.0] * 7            # demo 8: the blip and the HOLD after it stay right
+    assert run(cfg8, 2)[3:5] == [100.0, 5.0]          # 2 tracked frames in a row end it
 
 
 def test_watch_launcher_runs_the_universal_pipeline_without_driving():
@@ -336,7 +374,7 @@ ACTIVE_CONFIGS = ("default", "sim_mini_monaco", "real_car_slow", "real_car_slow_
                   "universal", "universal_pink", "universal_black_white", "universal_black_yellow",
                   "universal_paper140", "universal_pink_veto", "universal_pink_fliplock",
                   "universal_pink_holdside", "universal_pink_curveside",
-                  "universal_pink_leftbudget", "universal_pink_turnbudget", "universal_pink_steady")
+                  "universal_pink_leftbudget", "universal_pink_turnbudget", "universal_pink_steady", "universal_pink_blip")
 
 
 def test_config_folder_holds_only_the_active_configs():
