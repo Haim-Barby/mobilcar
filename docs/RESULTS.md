@@ -1,6 +1,6 @@
 # Results and conclusions (To Do 11)
 
-Version 1.0, 2026-12-14, Haim Barby.
+Version 1.0, 2026-12-15, Haim Barby.
 
 ## Final result
 - **The Golden Demo, run 2026-12-14 21:16: 4 laps in the first 60 s** (overhead video; about 15 s a lap) on the pink board, with the computer driving alone. 78.8 s of driving in total, 0 stops, lane tracked in 68 % of frames, 24.9 frames a second, 13.5 ms per frame.

@@ -3,7 +3,7 @@
 Version 4.0, 2026-12-14. The section "Final version" below is what drives the car now. The sections after it (v3.0 back to v0.2) are kept as the development history of the control loop.
 
 ## Final version: The Golden Demo (2026-12-14)
-Launcher: [demo_run/pink_board/The_Golden_Demo.command](../demo_run/pink_board/The_Golden_Demo.command) → [tools/pink30/drive.py](../tools/pink30/drive.py) with [config/universal_pink_anchor.json](../config/universal_pink_anchor.json). Best run: 2026-12-14 21:16, 4 laps in 60 s, 0 stops.
+Launcher: [demo_run/pink_board/The_Golden_Demo.command](../demo_run/pink_board/The_Golden_Demo.command) → [tools/pink30/drive.py](../tools/pink30/drive.py) with [config/universal_pink_anchor.json](../config/universal_pink_anchor.json). Best run: 2026-12-14 21:16, 4 laps in 60 s (overhead video), 0 stops.
 
 ### The loop, once per camera frame (25 per second)
 ```
@@ -23,7 +23,7 @@ car ◄──UDP 25/s + watchdog── 6. Wheel / Speed ◄── 5. speed ◄�
 | **4. Steering** | PD on the lane-centre error near and far, read at the position the car will have when the command acts (delay compensation). Inside a bend the car is pulled back to the lane centre (`k_inside 6`). | `asg_engine.py` |
 | **4a. Turn rules** | For the blind moments in sharp turns: **mirror guard** (a first blind frame that suddenly reads the line on the other side is ignored); **curve side** (when blind and locked one way while the curve lane saw a sharp turn the other way, lock to the curve lane's side); **anchor** (the curve lane counts only if its dash chain starts at the car, not on another part of the board); **contra gate** and **blip** (one or two odd frames do not flip the lock). | `src/mobilcar/demo17.py` |
 | **5. Speed** | Slower in curves and when the line is far from the centre, with a floor of 20 in turns and at full lock (the car stalls lower). Cap 20.5 for the first 25 s, 22 after that. Speed 0 when there is no lane estimate (LOST). | `asg_engine.py`, `tools/pink30/drive.py` |
-| **6. Out** | Wheel and Speed are sent over UDP 25 times a second. Watchdog: no new frame or no new command for 0.3 s → Speed 0. `q` / Ctrl+C stops at once. | `src/mobilcar/car_link.py` |
+| **6. Out** | Wheel and Speed are sent over UDP on every processed frame (about 25 times a second) and re-sent by a 20 Hz heartbeat. Watchdog: no new frame or no new command for 0.3 s → Speed 0. `q` / Ctrl+C stops at once. | `src/mobilcar/car_link.py` |
 
 **Board colour.** At the start the program samples the board's colour from the first frames (start the car on the board) and keeps adapting it during the run, so the same code works in different rooms and light.
 

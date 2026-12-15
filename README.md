@@ -146,4 +146,4 @@ archive/          older demos and code, kept for the record              (README
 ```
 
 ## What we used
-Python, OpenCV, NumPy, pytest, and the Donkey Car Simulator (not in git; see [docs/SIMULATOR.md](docs/SIMULATOR.md)). The car receives Wheel / Speed over UDP at about 25 commands per second.
+Python, OpenCV, NumPy, pytest, and the Donkey Car Simulator (not in git; see [docs/SIMULATOR.md](docs/SIMULATOR.md)). The car receives Wheel / Speed over UDP on every processed frame (about 25 a second), re-sent by a 20 Hz heartbeat.

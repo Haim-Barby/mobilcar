@@ -4,7 +4,7 @@ Every launcher first goes to the project folder, so it can be started from anywh
 
 | Folder | Launcher | What it does |
 |---|---|---|
-| `pink_board/` | **[The_Golden_Demo.command](pink_board/The_Golden_Demo.command)** | **The final version.** Best run: 4 laps in 60 s |
+| `pink_board/` | **[The_Golden_Demo.command](pink_board/The_Golden_Demo.command)** | **The final version.** Best run: 4 laps in 60 s (overhead video) |
 | | [demo1_basic_version.command](pink_board/demo1_basic_version.command) | The base version (2026-12-13) |
 | | [demo9_anchor.command](pink_board/demo9_anchor.command) | The steering of The Golden Demo, without the pink-board view and the speed caps |
 | | [demo30_detection.command](pink_board/demo30_detection.command) | The Golden Demo without the speed caps |

@@ -111,7 +111,7 @@ A laptop with Python, on the car's WiFi network; the car's camera stream; the cl
 
 ### 3.2 External interface requirements
 - **Car video:** RTSP, default `rtsp://172.16.11.1/live/ch00_1` (starter code).
-- **Car control:** UDP packets to `172.16.11.1:23458`, byte layout as in the starter code, re-sent about 20 times per second.
+- **Car control:** UDP packets to `172.16.11.1:23458`, byte layout as in the starter code, sent on every processed frame (about 25 a second) and re-sent by a 20 Hz heartbeat.
 - **Operator:** the laptop: a double-click launcher starts a run; `q` / Ctrl+C stops it. A live window shows the overlay.
 - **Output files:** original video, overlay video, CSV `time,frame,wheel,speed,processed`.
 

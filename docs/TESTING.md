@@ -72,7 +72,7 @@ The stop rules that are on in The Golden Demo:
 | REQ-23 watchdog | `test_outputs.py`, `test_sim_link.py`, `test_latency_tools.py` | – | verified |
 | REQ-24 reconnect | `test_udp_video.py` | seen on the car (video freezes) | verified |
 | REQ-25 detection accuracy on labelled frames | – | – | not done: no labelled frames; M5 (TRK) used instead |
-| NFR-01 one lap < 60 s in the lane | – | real car: 4 laps in 60 s with 0 lane exits (run 21:16, pink board, the recorded class demo) | met |
+| NFR-01 one lap < 60 s in the lane | – | real car: 4 laps in 60 s with 0 lane exits (overhead video; run 21:16, pink board, the recorded class demo) | met |
 | NFR-02 ≥ 15 fps | – | 24.9 fps (run 21:16) | verified |
 | NFR-03 ≤ 100 ms frame → command | – | 10.5-17.7 ms mean in all races | verified |
 | NFR-05 same video, same CSV | `test_outputs.py` (`test_same_input_same_csv`) | replay of good runs gives the same commands | verified |
