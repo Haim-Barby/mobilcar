@@ -67,6 +67,9 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ```
 
 The launchers and the commands below use `.venv`, so create it once with the command above.
+
+**Windows** (PowerShell; we tested on a Mac only): install with `py -m venv .venv` and `.venv\Scripts\pip install -r requirements.txt`, then use `.venv\Scripts\python` wherever this README says `.venv/bin/python`. The `.command` launchers are Mac-only, so run the command inside them instead, e.g. The Golden Demo: `.venv\Scripts\python tools\pink30\drive.py --drive --no-map --config config\universal_pink_anchor.json --start-max-speed 20.5 --start-cap-s 25 --max-speed 22.0`.
+
 Before a run with the real car, connect the laptop to the car's Wi-Fi.
 
 **1. Overlay on a video (no car needed).** This draws the lane centre in yellow and writes Wheel and Speed on every frame.
