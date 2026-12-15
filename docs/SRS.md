@@ -135,7 +135,7 @@ A laptop with Python, on the car's WiFi network; the car's camera stream; the cl
 | NFR-03 | Met | 11-18 ms mean from frame to command in all recorded races |
 | NFR-04 | Met | README quick start: install once, then one double-click on a Mac |
 | NFR-05 | Met | `test_outputs.py::test_same_input_same_csv` |
-| NFR-06 | Partly | simulator: 8 tracks with one config; car: pink and white boards, each with its own board-colour setting |
+| NFR-06 | Partly, by design | A detector for every board, colour, light and surface without any tuning was beyond the scope we set: it would need far more code, data and tuning, slow the loop and add failure modes. The base version ([config/universal.json](../config/universal.json)) moves between boards with a colour setting only (pink = [config/universal_pink.json](../config/universal_pink.json): white balance on the board). The Golden Demo adds rules tuned on the pink board ([config/universal_pink_anchor.json](../config/universal_pink_anchor.json)): steering rules (anchor, curve side, contra gate) and adaptive board white balance; a new board would need those rules checked in the simulator and on the board. Simulator: 8 tracks with one config |
 
 ## 4. Appendices
 ### 4.1 Use cases
