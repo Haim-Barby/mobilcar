@@ -1,6 +1,6 @@
 # Testing strategy (To Do 8)
 
-Version 1.0, 2026-12-14, Haim Barby. **Traces to:** [SRS](SRS.md) section 3; the benchmark metrics M1-M9 in [TRAINING_AND_BENCHMARK.md](TRAINING_AND_BENCHMARK.md).
+Version 1.0, 2026-12-15, Haim Barby. **Traces to:** [SRS](SRS.md) section 3; the benchmark metrics M1-M9 in [TRAINING_AND_BENCHMARK.md](TRAINING_AND_BENCHMARK.md).
 
 ## 1. Approach
 We test at four levels, from fast and cheap to slow and real. A change moves to the next level only after it passes the one before. Only level 4 can show that the car passes; levels 1-3 stop bad changes before they reach the car.
@@ -74,6 +74,6 @@ The stop rules that are on in The Golden Demo:
 | REQ-25 detection accuracy on labelled frames | – | – | not done: no labelled frames; M5 (TRK) used instead |
 | NFR-01 one lap < 60 s in the lane | – | real car: 4 laps in 60 s with 0 lane exits (run 21:16, pink board, the recorded class demo) | met |
 | NFR-02 ≥ 15 fps | – | 24.9 fps (run 21:16) | verified |
-| NFR-03 ≤ 100 ms frame → command | – | 11-18 ms mean in all races | verified |
+| NFR-03 ≤ 100 ms frame → command | – | 10.5-17.7 ms mean in all races | verified |
 | NFR-05 same video, same CSV | `test_outputs.py` (`test_same_input_same_csv`) | replay of good runs gives the same commands | verified |
 | NFR-06 new track without re-tuning | – | simulator, 8 tracks; car on the pink and white boards | partly |

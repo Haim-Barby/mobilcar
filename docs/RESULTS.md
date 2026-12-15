@@ -3,7 +3,7 @@
 Version 1.0, 2026-12-14, Haim Barby.
 
 ## Final result
-- **The Golden Demo, run 2026-12-14 21:16: 4 laps in the first 60 s** (about 15 s a lap) on the pink board, with the computer driving alone. 78.8 s of driving in total, 0 stops, lane tracked in 68 % of frames, 24.9 frames a second, 13.5 ms per frame.
+- **The Golden Demo, run 2026-12-14 21:16: 4 laps in the first 60 s** (overhead video; about 15 s a lap) on the pink board, with the computer driving alone. 78.8 s of driving in total, 0 stops, lane tracked in 68 % of frames, 24.9 frames a second, 13.5 ms per frame.
 - **The assignment minimum (one lap in under 60 s) is met four times over in one minute.**
 - Video: see the top of the [README](../README.md). All recorded races: [races/](../races/). How each number was measured: [TRAINING_AND_BENCHMARK.md](TRAINING_AND_BENCHMARK.md).
 

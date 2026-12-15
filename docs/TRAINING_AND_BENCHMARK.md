@@ -1,6 +1,6 @@
 # Training mechanism and benchmark (To Do 7)
 
-Version 1.0, 2026-12-14, Haim Barby. (Version 0.1 of 2026-12-08, written before the real car drove, is in the git history.)
+Version 1.0, 2026-12-15, Haim Barby. (Version 0.1 of 2026-12-08, written before the real car drove, is in the git history.)
 
 **Traces to:** Ex4 To Do 7; [SRS](SRS.md) REQ-02, REQ-04, REQ-17, REQ-18, REQ-25, NFR-01, NFR-02, NFR-03, NFR-05, NFR-06.
 **Goal:** pass = one full lap in under 60 s without leaving the lane; race goal = as many laps as possible in 60 s.
@@ -51,7 +51,7 @@ real car run (recorded)  ←  simulator, 8 tracks  ←  replay all recorded runs
 2. **Change.** New rule "curve side": when the car is blind and locked to one side, but the curve detector saw a sharp turn the other way, lock to the curve detector's side (`universal_pink_curveside.json`, demo 2).
 3. **Replay.** On 30 recorded runs: all 6 spins changed to the right side, and 0 frames of the good runs changed.
 4. **Simulator.** 90/96 clean first laps, the same as the base version (no harm).
-5. **Real car.** Run 21:59: about 5 clean laps in 94 s; the rule fired once, at the sign hump, and saved that turn.
+5. **Real car.** Run 21:59: about 5 laps in 94 s (Drive folder name), exits not measured; the rule fired once, at the sign hump, and saved that turn.
 
 ## 4. Benchmark
 ### 4.1 Metrics
@@ -103,7 +103,7 @@ No run stopped. The chicane is the hardest track for every version.
 Centre-line detection on the course FPV videos `2026110811243200` and `2026110811270800`: centre found in 91.0 % and 94.7 % of frames, lane lost in 0.3 % and 0.4 % ([ALGORITHM.md](ALGORITHM.md), v0.6).
 
 ### 5.4 Real car: recorded races on the pink board
-Computed from each run's files. In the simulator, laps and exits are counted by the referee (sim referee, section 5.2). On the real car, laps and exits (M1-M4) are counted by hand from the overhead phone video, not from the CSV. `commands.csv` holds only time, frame, wheel, speed and processed, so it cannot show a lap or an exit. "Laps the map saw (lap map)" is what the lap map counted while driving; it is not an exit count. The map is display only and runs only in demos with map 19. The map's own off-line check (`room_map._classify_off_lines`, `lap_map.json`) describes only the one lap chosen for the map, so it is not an exit count for the whole run. Where the overhead count is not recorded in the repo, the value is "not measured".
+Computed from each run's files. In the simulator, laps and exits are counted by the referee (sim referee, section 5.2). On the real car, laps and exits (M1-M4) are counted by hand from the overhead phone video, not from the CSV. `commands.csv` holds only time, frame, wheel, speed and processed, so it cannot show a lap or an exit. "Laps the map saw (lap map)" is what the lap map counted while driving; it is not an exit count. The map is display only and runs only in demos with map 19. The map's own off-line check (`room_map._classify_off_lines`, `lap_map.json`) describes only the one lap chosen for the map, so it is not an exit count for the whole run. Where the overhead count is not recorded in the repo, the value is "not measured". M6 and M7 were computed from `commands.csv` with the thresholds in section 4, and M8 from `timing_summary.json`; there is no script in the repo for this.
 
 | Run | Demo | Length (s) | Stops (M6) | Blind locks / min (M7) | Loop time, mean (M8) | Laps the map saw (lap map) | Laps (overhead video) | Exits (overhead video) |
 |---|---|---|---|---|---|---|---|---|
@@ -124,9 +124,9 @@ Computed from each run's files. In the simulator, laps and exits are counted by 
 The Golden Demo run: lane tracked (M5) in 68.0 % of frames; frame rate (M9) 24.9 fps; 0 frozen frames.
 
 **What the numbers say**
-- **M8 and M9 pass in every run:** 11-18 ms per frame is well under the 40 ms between frames, so the laptop is never the bottleneck.
-- **The real bottleneck is driving blind in sharp turns (M7):** every run has 5-10 full locks of more than 1.2 s per minute, because in the tight turns the lane leaves the camera's view.
-- **Stops (M6) fell to 0** in The Golden Demo, which caps the speed at 20.5 for the first 25 s and at 22 after that.
+- **M8 and M9 pass in every run:** 10.5-17.7 ms per frame is well under the 40 ms between frames, so the laptop is never the bottleneck.
+- **The real bottleneck is driving blind in sharp turns (M7):** every run has about 5-10 full locks (4.8-9.8) of more than 1.2 s per minute, because in the tight turns the lane leaves the camera's view.
+- **Stops (M6) were 0 in 4 runs** (13:23, 14:29, 13:25 and The Golden Demo); The Golden Demo is the longest of them (78.8 s). It caps the speed at 20.5 for the first 25 s and at 22 after that.
 - **The spread between runs is large:** the same code gave very different runs on different days. That is why one good run is not enough, and every version is judged on several runs.
 
 ## 6. Open points

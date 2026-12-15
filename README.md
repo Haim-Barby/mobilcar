@@ -10,7 +10,7 @@ https://github.com/user-attachments/assets/73dc85ff-8267-41ee-8f2c-f4f752d77e37
 |---|---|
 | [Drive: 01_pink_2026-12-14_21-16_GOLDEN_DEMO_4laps / original.mp4](https://drive.google.com/file/d/1gK12RAy4z6uVwEKoT2kcVbJNaFQTXAHj/view?usp=share_link) | [Drive: 01_pink_2026-12-14_21-16_GOLDEN_DEMO_4laps / overlay.mp4](https://drive.google.com/file/d/1HQEM1f812eqaNh-PmJ1VdEeC6zhq5IgA/view?usp=share_link) |
 
-**Best run (2026-12-14, 21:16, The Golden Demo):** **4 laps in the first 60 s**, 78.8 s of driving, 0 stops. Videos and CSV of the 10 best runs (pink and white boards): [Google Drive](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link).
+**Best run (2026-12-14, 21:16, The Golden Demo):** **4 laps in the first 60 s** (overhead video), 78.8 s of driving, 0 stops. Videos and CSV of the 10 best runs (pink and white boards): [Google Drive](https://drive.google.com/drive/folders/1ZpZ-VunZclJ6WtFm8SUjAm5C816Qvd6_?usp=share_link).
 
 ## Repository map
 Start here: this README (problem, scope, quick start), then the assignment checklist below.
