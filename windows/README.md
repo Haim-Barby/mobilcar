@@ -28,7 +28,7 @@ The time to turn one camera frame into a steering command (`step_ms`, median, fr
 
 | Computer | ms per frame | Frames steered per second |
 |---|---|---|
-| Mac, The Golden Demo (2026-12-14 21:16, [RESULTS.md](RESULTS.md)) | 13.5 | 24.9 |
+| Mac, The Golden Demo (2026-12-14 21:16, [RESULTS.md](../docs/RESULTS.md)) | 13.5 | 24.9 |
 | Windows laptop, 10 real-car runs (2026-12-21 to 2026-12-22) | 18 to 29 | 24 to 25 |
 | Windows laptop, busy or on battery (2 runs, 2026-12-22) | 51 to 53 | 17 to 24 |
 
