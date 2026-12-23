@@ -68,7 +68,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 The launchers and the commands below use `.venv`, so create it once with the command above.
 
-**Windows** (PowerShell; tested on Windows 11 with the real car in December 2026, see [docs/WINDOWS.md](docs/WINDOWS.md) for the differences from the Mac): install with `py -m venv .venv` and `.venv\Scripts\pip install -r requirements.txt`, then use `.venv\Scripts\python` wherever this README says `.venv/bin/python`. The `.command` launchers are Mac-only, so run the command inside them instead, e.g. The Golden Demo: `.venv\Scripts\python tools\pink30\drive.py --drive --no-map --config config\universal_pink_anchor.json --start-max-speed 20.5 --start-cap-s 25 --max-speed 22.0`.
+**Windows** (PowerShell; tested on Windows 11 with the real car in December 2026, see [windows/README.md](windows/README.md) for the differences from the Mac): install with `py -m venv .venv` and `.venv\Scripts\pip install -r requirements.txt`, then use `.venv\Scripts\python` wherever this README says `.venv/bin/python`. The `.command` launchers are Mac-only, so run the command inside them instead, e.g. The Golden Demo: `.venv\Scripts\python tools\pink30\drive.py --drive --no-map --config config\universal_pink_anchor.json --start-max-speed 20.5 --start-cap-s 25 --max-speed 22.0`.
 
 Before a run with the real car, connect the laptop to the car's Wi-Fi.
 
@@ -113,7 +113,7 @@ Every launcher is listed in [demo_run/README.md](demo_run/README.md).
 | 11 | Results and conclusions | [docs/RESULTS.md](docs/RESULTS.md) |
 
 ## Extra: real-car runs on Windows (May Caspi)
-Phone videos from above and the car's camera of real-car runs on Windows (2026-12-22), good runs and runs that left the lane: [Drive folder](https://drive.google.com/drive/folders/1ri2O8B_a-8NH2SU_ASEzmrAbCXNJEaLO?usp=drive_link). These runs were made with May's fork ([Maycaspi110/mobilcar](https://github.com/Maycaspi110/mobilcar), go.py race --fix 7 to 9), not with the code of this repository; they are not part of the results above. Differences between Windows and the Mac: [docs/WINDOWS.md](docs/WINDOWS.md).
+Phone videos from above and the car's camera of real-car runs on Windows (2026-12-22), good runs and runs that left the lane: [Drive folder](https://drive.google.com/drive/folders/1ri2O8B_a-8NH2SU_ASEzmrAbCXNJEaLO?usp=drive_link). These runs were made with May's fork ([Maycaspi110/mobilcar](https://github.com/Maycaspi110/mobilcar), go.py race --fix 7 to 9), not with the code of this repository; they are not part of the results above. Differences between Windows and the Mac: [windows/README.md](windows/README.md).
 
 ## Extra: building the track map in real time
 While it drives, the car also builds a map of the track from its own camera, with no map given in advance. After one lap the map closes and is saved, and the car keeps driving on it. Click the animation for the full video (86 s); details and the map from the real car are in [extras/live_track_mapping/](extras/live_track_mapping/).

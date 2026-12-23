@@ -4,6 +4,13 @@ This project was built and tested on a Mac. May Caspi ran it on Windows with the
 This page lists what was different on Windows and what made it slower or faster.
 It changes no code and no result of the assignment.
 
+This folder holds only Windows files; nothing in it is used on the Mac:
+
+| File | What it is |
+|---|---|
+| [setup.bat](setup.bat) | one-time setup: creates `.venv` and installs `requirements.txt` (double-click) |
+| [The_Golden_Demo.bat](The_Golden_Demo.bat) | The Golden Demo, the same command as [The_Golden_Demo.command](../demo_run/pink_board/The_Golden_Demo.command) on the Mac (double-click; the run's folder opens at the end) |
+
 Machine: Windows 11 Pro, AMD Ryzen laptop, Python 3.13.5, the same `requirements.txt`.
 
 ## 1. Install and start
@@ -12,7 +19,7 @@ Machine: Windows 11 Pro, AMD Ryzen laptop, Python 3.13.5, the same `requirements
 |---|---|---|
 | Create the environment | `python3 -m venv .venv` | `py -m venv .venv` |
 | Python of the project | `.venv/bin/python` | `.venv\Scripts\python` |
-| Launchers (`*.command`) | double-click | Mac only: run the command written inside the launcher |
+| Launchers | `*.command`, double-click | `windows\*.bat`, double-click |
 | The Golden Demo | [The_Golden_Demo.command](../demo_run/pink_board/The_Golden_Demo.command) | `.venv\Scripts\python tools\pink30\drive.py --drive --no-map --config config\universal_pink_anchor.json --start-max-speed 20.5 --start-cap-s 25 --max-speed 22.0` |
 
 ## 2. Speed: time per camera frame
