@@ -129,7 +129,7 @@ def test_http_and_websocket(tmp_path):
     s = DriveSession(car, Pipeline(), SessionConfig(require_client=False, races_dir=tmp_path)).start()
     try:
         with TestClient(create_app(s)) as c:
-            assert c.get("/").status_code == 200
+            assert c.get("/").status_code == 404           # the phone page was removed (2026-12-23)
             assert c.get("/api/status").json()["mode"] == "idle"
             with c.websocket_connect("/ws") as ws:
                 assert "mode" in ws.receive_json()
@@ -172,14 +172,12 @@ def test_race_lap_count_in_status(tmp_path):
 
 
 def test_no_lap_counting_reports_na(fake):
-    """REQ-69: a source without lap counting (video, real car) -> no count, page shows N/A."""
+    """REQ-69: a source without lap counting (video, real car) -> no count."""
     s, _ = fake
     assert s.start_race()
     assert _wait(lambda: s.status.race_left_s is not None)
     snap = s.snapshot()
     assert snap["lap_counting"] is False and snap["laps"] is None
-    page = (Path(__file__).parents[1] / "web" / "static" / "index.html").read_text(encoding="utf-8")
-    assert 'id="laps"' in page and '"N/A"' in page
 
 
 def test_sim_session_counts_laps(tmp_path):
@@ -457,34 +455,6 @@ def test_bundle_names_unique_within_one_second(tmp_path):
     assert len(set(names)) == 3
 
 
-PAGE = Path(__file__).parents[1] / "web" / "static" / "index.html"
-
-
-def test_page_has_desktop_layout_keyboard_and_dead_man():
-    """Responsive page (phone + desktop cockpit), keyboard driving with kill keys, dead man on
-    blur / hidden tab, Stop button (REQ-63), KILL on the only screen (REQ-64)."""
-    page = PAGE.read_text(encoding="utf-8")
-    assert 'name="viewport"' in page and "@media (min-width: 900px)" in page
-    assert page.count('id="kill"') == 1 and 'data-cmd="idle"' in page          # KILL, Stop
-    for key in ('KeyW', 'ArrowUp', 'KeyA', 'ArrowRight', '"Space"', '"Escape"'):
-        assert key in page
-    assert 'addEventListener("blur", releaseAll)' in page
-    assert '"visibilitychange"' in page and '"/api/kill"' in page
-
-
-def test_page_script_parses():
-    import re
-    import shutil
-    import subprocess
-    node = shutil.which("node")
-    if node is None:
-        pytest.skip("node not installed")
-    script = re.search(r"<script>(.*)</script>", PAGE.read_text(encoding="utf-8"), re.S).group(1)
-    r = subprocess.run([node, "--check", "--input-type=commonjs", "-"], input=script, text=True,
-                       capture_output=True, timeout=30)
-    assert r.returncode == 0, r.stderr
-
-
 def test_video_source_session(tmp_path):
     """REQ-01: the recorded-video operating mode; it has no lap counting (REQ-69 N/A)."""
     import cv2
@@ -595,19 +565,3 @@ def test_slow_websocket_command_does_not_block_http_kill(tmp_path):
             car.slow.clear()
     finally:
         s.close()
-
-
-def test_page_dead_man_kill_and_cap_behaviour():
-    """Runs the page script under Node with a stub DOM (web_page_harness.js): throttle ramp and
-    release, key auto-repeat, one WS + one HTTP kill per Space press, dead man on context menu,
-    blur, hidden tab and Cmd, speed cap 1-9 / 0 with a lower cap applied at once, pad
-    pointercancel, no joystick command outside manual mode."""
-    import shutil
-    import subprocess
-    node = shutil.which("node")
-    if node is None:
-        pytest.skip("node not installed")
-    harness = Path(__file__).with_name("web_page_harness.js")
-    r = subprocess.run([node, str(harness), str(PAGE)], text=True, capture_output=True, timeout=30)
-    assert r.returncode == 0, r.stdout + r.stderr
-    assert r.stdout.count("ok ") == 10

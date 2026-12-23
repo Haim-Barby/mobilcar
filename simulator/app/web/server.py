@@ -1,19 +1,16 @@
-"""Web app (S11): phone UI for driving, racing and recording, over one `DriveSession`.
+"""Web server (S11) over one `DriveSession`: HTTP / WebSocket commands, live MJPEG overlay, race bundles.
+The phone page for manual driving (static/index.html) was removed on 2026-12-23; the session and this API
+are kept because the real-car tests and the replay tools use them.
 
     python -m app.web.server [--source sim|video|real] [--track video] [--video data/raw/sample_fpv.mp4]
         [--real-config app/real/config/real_car.yaml]
         [--controller pd|pp] [--config app/control/config/tuned_real_comp.yaml] [--host 0.0.0.0] [--port 8000] [--no-client-watchdog]
         [--race-client-watchdog]
 
-The page works on a phone (touch pads) and on a laptop (cockpit layout, keyboard driving:
-W/A/S/D or arrows, Space/Esc = KILL). A page that goes silent for 1 s kills manual driving;
-during an autonomous race it only shows "phone link lost" (`--race-client-watchdog` kills).
-
-Open http://<laptop-ip>:8000 on the phone (USB tethering: the laptop's address on the
-tethering interface; allow the port in the Windows firewall for it), or http://localhost:8000.
+A client that goes silent for 1 s kills manual driving; during an autonomous race it does not
+(`--race-client-watchdog` kills).
 
 Endpoints
-- `GET /`                 single touch page (static/index.html)
 - `GET /video.mjpg`       live overlay, MJPEG
 - `WS  /ws`               client -> server: {"type": "joy", "wheel", "speed"}, {"type": "ping"},
                           any message may carry "cap" (0..100 %: the speed cap, also applied in a race),
@@ -44,7 +41,6 @@ from app.car_interface import VideoFileCar
 from app.pipeline import Pipeline
 from app.web.session import DriveSession, SessionConfig
 
-STATIC = Path(__file__).parent / "static"
 COMMANDS = ("kill", "arm", "manual", "idle", "race", "record", "stop_record")
 
 
@@ -82,10 +78,6 @@ def parse_message(text: str | None) -> dict | None:
 def create_app(session: DriveSession) -> FastAPI:
     app = FastAPI(title="Amazing Race")
     app.state.session = session
-
-    @app.get("/")
-    def index():
-        return FileResponse(STATIC / "index.html")
 
     @app.get("/api/status")
     def status():
