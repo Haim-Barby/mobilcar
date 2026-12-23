@@ -113,7 +113,7 @@ Every launcher is listed in [demo_run/README.md](demo_run/README.md).
 | 11 | Results and conclusions | [docs/RESULTS.md](docs/RESULTS.md) |
 
 ## Extra: real-car runs on Windows (May Caspi)
-Phone videos from above and the car's camera of real-car runs on Windows (2026-12-22), good runs and runs that left the lane: [Drive folder](https://drive.google.com/drive/folders/1ri2O8B_a-8NH2SU_ASEzmrAbCXNJEaLO?usp=drive_link). These runs were made with May's fork ([Maycaspi110/mobilcar](https://github.com/Maycaspi110/mobilcar), go.py race --fix 7 to 9), not with the code of this repository; they are not part of the results above. Differences between Windows and the Mac: [windows/README.md](windows/README.md).
+Videos of The Golden Demo program (tools/pink30/drive.py) running on Windows with the real car (May Caspi, 2026-12-22), from above and from the car's camera: [Drive folder](https://drive.google.com/drive/folders/1ri2O8B_a-8NH2SU_ASEzmrAbCXNJEaLO?usp=drive_link). They are not part of the results above. Differences between Windows and the Mac: [windows/README.md](windows/README.md).
 
 ## Extra: building the track map in real time
 While it drives, the car also builds a map of the track from its own camera, with no map given in advance. After one lap the map closes and is saved, and the car keeps driving on it. Click the animation for the full video (86 s); details and the map from the real car are in [extras/live_track_mapping/](extras/live_track_mapping/).
